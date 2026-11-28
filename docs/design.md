@@ -135,3 +135,47 @@ app itself, which was not connected.
 
 - All on-screen quotations must be checked against the modern ICS editions
   before release; the research used older public-domain translations.
+
+# The whole game (proposed 2026-11-28, awaiting approval)
+
+Everything below is Claude's proposal. It follows Teresa's seven dwelling
+places and John's two nights as read in the research notes. The match
+between a dwelling and a game rule is a teaching sketch, not doctrine, and a
+Carmelite should correct it.
+
+## Shape
+
+| Part | Source | What the player meets | Guide |
+|---|---|---|---|
+| Dwelling I (built) | Interior Castle I | Reptiles crowd in. Relics tie cords. The narrow gate wants empty hands. | John |
+| Dwelling II | IC II: the soul begins to hear the call | The Carmel's bell reaches into the ruins. Creatures try to drown it. One trip is not enough: the friar must go home, pray, and come back. | Teresa |
+| Dwelling III | IC III: the ordered life, the rich young man | Everything goes well and the game starts counting the friar's good deeds. A proud creature feeds on that count. It weakens only when he serves with no count shown. | Teresa |
+| First night | Dark Night I | Moves here from the end of Dwelling I. Drops, numbers and recovery are withdrawn. | John |
+| Dwelling IV | IC IV: the two fountains | A second strength fills by itself and no key triggers it. Few creatures remain. At home the well now rises without the rope. | The monk of the Cloud |
+| Dwelling V | IC V: the silkworm; "the most certain sign" | Almost no fighting. The work is at home: a difficult brother to love. | Teresa |
+| Dwelling VI and second night | IC VI; Dark Night II | Trials and misunderstanding. Unasked visions that advance nothing. Then control is taken from the player. | John |
+| Dwelling VII | IC VII: Martha and Mary | No final enemy and no treasure. Control returns in the Carmel at dawn, for ordinary work. | Teresa |
+
+## Rules that hold to the end
+
+- Relics thin out from Dwelling IV and stop after V.
+- Each dwelling asks less of the player's hands than the one before
+  (Teresa's four waters, from the well to the rain).
+- No bar fills toward union. Dwellings IV to VII open on a schedule the
+  player cannot see or force.
+- The only record kept is still the brother's candles.
+
+## Also needed
+
+- Progress saved in the browser.
+- A Spanish version using the saints' original Spanish.
+- Words for the monk of the Cloud from a public-domain edition, checked
+  before use.
+
+## Order of work
+
+1. Dwellings II and III, Teresa as guide, saved progress, the night moved
+   to follow III.
+2. Dwellings IV and V, the monk of the Cloud.
+3. Dwelling VI, the second night, Dwelling VII and the ending.
+4. Spanish, phones, and a Carmelite's review.
