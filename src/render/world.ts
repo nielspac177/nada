@@ -10,6 +10,8 @@ export interface World {
   candles: THREE.Vector3[];
   crucifix: THREE.Vector3 | null;
   sky: THREE.Mesh | null;
+  /** Blend the painted sky from dusk (0) to morning (1). */
+  setSky(morning: number, level: number, tint: THREE.Color): void;
   gateLight: THREE.Mesh | null;
   setRecord(lit: number): void;
   setGarden(waterings: number): void;
@@ -147,7 +149,7 @@ export function buildWorld(level: Level, seed: number): World {
 
   const candleAt = (x: number, y: number, z: number) => candles.push(new THREE.Vector3(x, y, z));
   let crucifix: THREE.Vector3 | null = null;
-  let sky: THREE.Mesh | null = null;
+  let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
   let gateLight: THREE.Mesh | null = null;
   const recordFlames: THREE.Mesh[] = [];
   const leaves: THREE.Mesh[] = [];
@@ -249,8 +251,23 @@ export function buildWorld(level: Level, seed: number): World {
       cols.push(0.03 + 0.42 * k, 0.03 + 0.17 * k, 0.08 + 0.07 * k);
     }
     skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
-    group.add(sky);
+    // Two painted skies, one inside the other: dusk, and the morning that fades in over it.
+    // Each is mirrored around the dome so that no seam shows where the picture's edges meet.
+    const painted = (file: string, radius: number) => {
+      const t = loader.load(`${import.meta.env.BASE_URL}sky/${file}.jpg`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1);
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false }));
+      m.position.set((level.w * CELL) / 2, -40, (level.h * CELL) / 2);
+      group.add(m);
+      return m;
+    };
+    sky = painted('dusk', 300);
+    morningSky = painted('morning', 296);
+    sky.renderOrder = -2; morningSky.renderOrder = -1; // dusk first, morning over it
+    (morningSky.material as THREE.MeshBasicMaterial).opacity = 0;
+    skyGeo.dispose();
     const cx = (level.w * CELL) / 2, cz2 = (level.h * CELL) / 2;
     const peak = new THREE.MeshBasicMaterial({ color: 0x0a0810, fog: false });
     for (let i = 0; i < 11; i++) {
@@ -338,6 +355,11 @@ export function buildWorld(level: Level, seed: number): World {
 
   return {
     group, candles, crucifix, sky, gateLight,
+    setSky(morning, lvl, tint) {
+      if (!sky || !morningSky) return;
+      (sky.material as THREE.MeshBasicMaterial).color.copy(tint).multiplyScalar(Math.min(1.4, lvl));
+      (morningSky.material as THREE.MeshBasicMaterial).opacity = morning;
+    },
     setRecord(lit) { recordFlames.forEach((f, i) => { f.visible = i < lit; }); },
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },

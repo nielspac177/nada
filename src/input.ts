@@ -85,7 +85,7 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
     tilt(e.movementY * 0.002);
   });
 
-  const tilt = (d: number) => { controls.pitch = Math.min(1.2, Math.max(0.08, controls.pitch + d)); };
+  const tilt = (d: number) => { /* below zero looks up at the sky */ controls.pitch = Math.min(1.2, Math.max(-0.7, controls.pitch + d)); };
   const zoom = (d: number) => { controls.reach = Math.min(12, Math.max(3.5, controls.reach + d)); };
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY * 0.006); }, { passive: false });
 

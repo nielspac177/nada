@@ -23,6 +23,10 @@ Files are in `public/audio/`. All were retrieved on 2026-11-28 and re-encoded to
 | `veni.mp3` | *Veni Sancte Spiritus*, sung by Membeth | https://commons.wikimedia.org/wiki/File:Veni.sancte.spiritus.ogg | Public domain (released by the singer) |
 | `corruption.mp3` | "Corruption" Kevin MacLeod (incompetech.com) | https://incompetech.com | Licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
 
+## Drawings, films and skies
+
+The four ink drawings and their short films in `public/vision/`, and the two painted skies in `public/sky/`, were generated on 2026-11-28 with Higgsfield (Nano Banana for the stills, Seedance 2.0 for the motion) from prompts written for this game. They are not historical works. The view of the crucifix follows a sketch St John of the Cross is said to have made; the drawing here is new.
+
 ## Texts
 
 Quotations and their sources are listed in `src/sim/quotes.ts`.

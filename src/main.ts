@@ -7,7 +7,7 @@ import { ASKS, decodeSave, encodeSave, idleInput, newGame, restore, snapshot, st
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
-import { createStage, type Stage } from './render/stage';
+import { createStage, type MoodName, type Stage } from './render/stage';
 import { buildWorld, type World } from './render/world';
 import { createActors } from './render/actors';
 import { createHud } from './hud';
@@ -105,6 +105,8 @@ async function main() {
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
 
+  const HOURS: MoodName[] = ['carmel', 'blue', 'dawn', 'day'];
+  let filmNow: string | null = null;
   let calmFor = 99, pendingInteract = false, pendingLayDown = false;
   let started = false, acc = 0, last = performance.now(), visionWas = false, camDist = 7.5;
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), want = new THREE.Vector3();
@@ -240,8 +242,12 @@ async function main() {
     // In the sixth dwelling even the one record is taken away for a while.
     world.setRecord(g.cleared === 5 ? 0 : Math.max(0, g.brother.tended - g.brother.neglected));
     world.setGarden(g.home.garden);
-    stage.setMood(g.night.active || g.night2.active ? 'night' : g.cleared >= 6 && g.zone === 'carmel' ? 'morning' : g.zone, dt);
-    if (world.sky) (world.sky.material as THREE.MeshBasicMaterial).color.setScalar(stage.skyLevel);
+    // The hour: night in the nights, a slow round of four hours at home, and one fixed, odd hour for each dwelling.
+    const hour: MoodName = g.night.active || g.night2.active ? 'night'
+      : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[Math.floor(g.time / 100) % HOURS.length])
+      : (`ruin${g.depth}` as MoodName);
+    stage.setMood(hour, dt);
+    world.setSky(stage.morn, stage.skyLevel, stage.skyTint);
     if (world.gateLight) world.gateLight.visible = !g.night.active;
     // When the quiet comes, the same light is simply seen more clearly.
     // In the second night it is dark, and then the dark itself turns to fire.
@@ -283,8 +289,9 @@ async function main() {
         if (!isFloor(g.level, p.x + ox * d, p.z + oz * d)) { clear = d - 0.6; break; }
       }
       camDist += (Math.max(0.9, clear) - camDist) * (1 - Math.exp(-10 * dt));
-      want.set(p.x + ox * camDist, 1.6 + Math.sin(pitch) * camDist, p.z + oz * camDist);
-      const target = new THREE.Vector3(p.x, 1.5, p.z);
+      // Tilting below level keeps the camera off the ground and raises its gaze to the sky.
+      want.set(p.x + ox * camDist, Math.max(0.6, 1.6 + Math.sin(pitch) * camDist), p.z + oz * camDist);
+      const target = new THREE.Vector3(p.x, 1.5 - Math.min(0, pitch) * 14, p.z);
       if (firstFrame) { camPos.copy(want); look.copy(target); firstFrame = false; }
       camPos.lerp(want, 1 - Math.exp(-12 * dt));
       look.lerp(target, 1 - Math.exp(-14 * dt));
@@ -298,6 +305,12 @@ async function main() {
       sound.setScene(g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
       sound.update(dt);
     }
+
+    // The drawn films: John's in the oratory, Teresa's and the window in the sixth dwelling, the fire at the end of the second night.
+    const film = g.vision.active > 0 ? 'john'
+      : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
+      : g.night2.active && g.night2.t > 30 ? 'fire' : null;
+    if (film !== filmNow) { filmNow = film; hud.film(film); }
 
     hud.update(g);
     stage.render();

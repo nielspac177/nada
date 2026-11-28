@@ -15,6 +15,8 @@ export interface Hud {
   setNight(on: boolean): void;
   setHeld(on: boolean): void;
   setVision(on: boolean): void;
+  /** Show one of the drawn films by name, or null to fade it out. */
+  film(name: string | null): void;
   onBegin(fn: () => void): void;
   setResume(cleared: number, startAgain: () => void): void;
   ending(g: Game): void;
@@ -148,6 +150,16 @@ export function createHud(): Hud {
     setNight(on) { root.classList.toggle('night', on); },
     setHeld(on) { root.classList.toggle('held', on); },
     setVision(on) { root.classList.toggle('vision', on); },
+    film(name) {
+      const film = el<HTMLVideoElement>('film');
+      root.classList.toggle('vision', name !== null); // bars, map and direction step back while a film shows
+      if (name === null) { film.classList.remove('show'); setTimeout(() => { if (!film.classList.contains('show')) film.pause(); }, 2600); return; }
+      const src = `${import.meta.env.BASE_URL}vision/${name}.mp4`;
+      if (!film.src.endsWith(`vision/${name}.mp4`)) film.src = src;
+      film.currentTime = 0;
+      film.play().catch(() => { /* the still frame is enough */ });
+      film.classList.add('show');
+    },
     setResume(cleared, startAgain) {
       if (cleared <= 0) return;
       el('begin').textContent = 'Continue';
