@@ -3,7 +3,8 @@ import { makeRng } from '../src/sim/rng';
 import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/dungeon';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
-import { idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { cleanName } from '../src/book';
+import { decodeSave, encodeSave, idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -539,6 +540,59 @@ describe('second review round', () => {
     g.brother.needs = true; g.brother.waitT = 61;
     tap(g);
     expect(g.guide.active?.counsel).toBe('neglect');
+  });
+});
+
+describe('third review round, save codes and the book', () => {
+  it('carries a game to another device as a code, and refuses a code that is not one', () => {
+    const g = newGame(3);
+    g.cleared = 4; g.fifth.served = 2; g.brother.tended = 5; g.brother.needs = true; g.brother.waitT = 140;
+    g.guide.silent = true; g.vision.seen = true;
+    g.relics.push(rollRelic(makeRng(5), 11, 1));
+    const code = encodeSave(snapshot(g));
+    expect(code).toMatch(/^NADA1\.[A-Za-z0-9_-]+$/);
+    const h = newGame(9);
+    expect(restore(h, decodeSave(code))).toBe(true);
+    expect([h.cleared, h.fifth.served, h.brother.tended, h.relics.length]).toEqual([4, 2, 5, 1]);
+    // What was outstanding is still outstanding.
+    expect([h.brother.needs, h.brother.waitT, h.guide.silent, h.vision.seen]).toEqual([true, 140, true, true]);
+    for (const bad of ['', 'hello', 'NADA1.!!!', 'NADA1.' + 'A'.repeat(7000), code.slice(0, 20)]) {
+      expect(restore(newGame(1), decodeSave(bad))).toBe(false);
+    }
+  });
+
+  it('brings the guide back when the friar does what the new counsels asked', () => {
+    const g = inDwelling(7, 1);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    g.guide.silent = true;
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    const o = g.carmel.spots.oratory;
+    g.player.x = o.x; g.player.z = o.z + 1.5;
+    tap(g, { interact: true });
+    expect(g.guide.silent).toBe(false);
+
+    const five = newGame(3);
+    five.cleared = 4; five.guide.silent = true; five.home.carryingWater = true;
+    const bench = five.carmel.spots.bench;
+    five.player.x = bench.x; five.player.z = bench.z + 1;
+    tap(five, { interact: true });
+    expect(five.guide.silent).toBe(false);
+  });
+
+  it('never keeps more relics on the ground than can be drawn', () => {
+    const g = inDwelling(7);
+    for (let i = 0; i < 400; i++) strike(g, spawnEnemy(g, 'viper', g.player.x + 3, g.player.z), 9999, 'word');
+    expect(g.drops.length).toBeGreaterThan(20);
+    expect(g.drops.length).toBeLessThanOrEqual(48);
+  });
+
+  it('lets only plain names into the book', () => {
+    expect(cleanName('  Juan   de la Cruz ')).toBe('Juan de la Cruz');
+    expect(cleanName('Thérèse')).toBe('Thérèse');
+    for (const bad of ['', '   ', 'a'.repeat(25), '<b>x</b>', 'name123', 'x@y.z']) expect(cleanName(bad)).toBeNull();
   });
 });
 

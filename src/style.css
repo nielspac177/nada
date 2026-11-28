@@ -60,7 +60,8 @@ body { font-family: var(--serif); color: var(--bone); }
 .small { font-size: 12px; opacity: 0.7; margin-top: 26px; }
 
 #works { position: absolute; left: 28px; top: 84px; font-size: 14px; color: var(--gold); letter-spacing: 0.06em; }
-#again { font: inherit; font-size: 12px; margin-top: 12px; background: none; border: 0; color: var(--bone); opacity: 0.7; text-decoration: underline; cursor: pointer; }
+.link { font: inherit; font-size: 12px; margin-top: 12px; background: none; border: 0; color: inherit; opacity: 0.75; text-decoration: underline; cursor: pointer; }
+.links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
 
 /* The second night: no prompts, no bars. Only the words stay. */
 #hud.held #prompt, #hud.held #toast, #hud.held #works { opacity: 0 !important; }
@@ -101,3 +102,11 @@ body.touch .desk-only { display: none; }
   #toast { top: 22%; font-size: 15px; max-width: 88vw; }
   .screen h1 { letter-spacing: 0.25em; margin-left: 0.25em; }
 }
+
+#book { z-index: 5; background: rgba(3, 3, 5, 0.93); }
+#book-list { list-style: none; padding: 0; margin: 18px auto; max-width: 420px; max-height: 55vh; overflow-y: auto; text-align: left; font-size: 16px; line-height: 1.9; }
+#book-list li { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(217, 178, 106, 0.18); }
+#book-list time { opacity: 0.6; font-size: 13px; }
+#sign { margin-top: 26px; font-size: 14px; }
+#sign input { font: inherit; font-size: 16px; padding: 6px 10px; margin-top: 8px; width: 220px; background: rgba(255, 255, 255, 0.6); border: 1px solid #8a7a52; color: #2a2018; }
+#sign.done > label, #sign.done > div:first-of-type { display: none; }

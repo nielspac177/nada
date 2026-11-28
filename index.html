@@ -50,7 +50,13 @@
           <b>E</b> act · <b>R</b> be still · <b>X</b> lay a relic down · <b>M</b> map · <b>P</b> retro
         </div>
         <button id="begin">Begin</button>
-        <div><button id="again" hidden>Start again from the first dwelling</button></div>
+        <div><button id="again" class="link" hidden>Start again from the first dwelling</button></div>
+        <div class="links">
+          <button id="copy-code" class="link">Copy save code</button>
+          <button id="enter-code" class="link">Enter a save code</button>
+          <button id="open-book" class="link">The book of the Carmel</button>
+        </div>
+        <div id="code-note" class="small"></div>
         <div class="small">Music: Petits Chanteurs de Passy (CC BY-SA 3.0), Membeth (public domain), Kevin MacLeod (incompetech.com, CC BY 4.0). Textures: Poly Haven (CC0). Full credits in CREDITS.md.</div>
       </div>
     </div>
@@ -60,7 +66,21 @@
         <blockquote id="end-quote"></blockquote>
         <div class="source" id="end-source"></div>
         <div id="end-record"></div>
+        <form id="sign">
+          <label for="sign-name">Leave a name in the book of the Carmel, if you like.</label>
+          <div><input id="sign-name" maxlength="24" autocomplete="off" /> <button class="link" type="submit">Sign</button></div>
+          <div id="sign-note" class="small"></div>
+        </form>
         <div class="small">The game ends here. It can only picture the road; no one walks it by playing.</div>
+      </div>
+    </div>
+
+    <div id="book" class="screen gone">
+      <div>
+        <h2>The book of the Carmel</h2>
+        <div id="book-note" class="small"></div>
+        <ul id="book-list"></ul>
+        <button id="close-book" class="link">Close</button>
       </div>
     </div>
 

@@ -2,7 +2,7 @@
 // relics on the ground, the spoken Word, the sweep of the staff.
 
 import * as THREE from 'three/webgpu';
-import type { EnemyKind, Game } from '../sim/game';
+import { MAX_DROPS, type EnemyKind, type Game } from '../sim/game';
 import { countCords } from '../sim/loot';
 import { QUOTES } from '../sim/quotes';
 import { buildCreatures } from './demons';
@@ -55,7 +55,7 @@ export function createActors(scene: THREE.Scene): Actors {
     favour: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.6, 2.8) }),
   };
   const relicGeo = new THREE.OctahedronGeometry(0.26);
-  const drops = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(relicGeo, relicMats.world); m.visible = false; scene.add(m); return m; });
+  const drops = Array.from({ length: MAX_DROPS }, () => { const m = new THREE.Mesh(relicGeo, relicMats.world); m.visible = false; scene.add(m); return m; });
   const boltGeo = new THREE.SphereGeometry(0.18, 10, 8);
   const boltMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.7, 1.6) });
   const bolts = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(boltGeo, boltMat); m.visible = false; scene.add(m); return m; });

@@ -198,3 +198,18 @@ gpt-6.1-sol), fresh read-only sessions, against this document, base commit
   in the commit after this log.
 - The round-2 fixes have not been inspected by the other provider. The
   inspection budget of two rounds is used up.
+- Round 3, commit `fe4fba5`: REVISE, 6 findings (brother's call and timers not
+  saved, guide silence and the hidden moment not saved, the guide not
+  returning after the newer counsels were heeded, key presses lost on fast
+  screens, more relics on the ground than could be drawn, a guide event
+  wiping the second night's words). All accepted and fixed in the commit
+  after this line. Those fixes have not been inspected by the other provider.
+
+# Save codes and the book of the Carmel (2026-11-28)
+
+Asked for by the owner. A save can be copied as a text code and entered on
+another device; it passes the same validation as a stored save. The owner
+also asked for a winners' table. Because a ranked table is one of this
+design's anti-goals, what was built is a book: the names of those who reached
+the end and the date, with no score, time or order of merit. It is kept on
+each device until a shared database is configured in `src/book.ts`.

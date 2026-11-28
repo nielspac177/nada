@@ -3,7 +3,8 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { ASKS, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { ASKS, decodeSave, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
 import { createStage, type Stage } from './render/stage';
@@ -16,6 +17,53 @@ import { createControls } from './input';
 const TICK = 1 / 60;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const hud = createHud();
+
+const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Save codes and the book: ordinary page buttons, outside the game loop. */
+function wireTitle(g: Game, saveKey: string) {
+  const note = byId('code-note');
+  byId('copy-code').addEventListener('click', async () => {
+    const code = encodeSave(snapshot(g));
+    try { await navigator.clipboard.writeText(code); note.textContent = 'Save code copied. Paste it into this game on another device.'; }
+    catch { prompt('Copy this save code:', code); }
+  });
+  byId('enter-code').addEventListener('click', () => {
+    const code = prompt('Paste a save code:');
+    if (!code) return;
+    const data = decodeSave(code);
+    // Tried on a throwaway game first, so a bad code changes nothing.
+    if (data === null || !restore(newGame(1), data)) { note.textContent = 'That is not a valid save code.'; return; }
+    try { localStorage.setItem(saveKey, JSON.stringify(data)); location.reload(); }
+    catch { note.textContent = 'This browser would not store the save.'; }
+  });
+
+  const book = byId('book'), list = byId('book-list'), bookNote = byId('book-note');
+  byId('open-book').addEventListener('click', async () => {
+    book.classList.remove('gone');
+    list.replaceChildren();
+    bookNote.textContent = 'Reading…';
+    const { entries, shared } = await readBook();
+    bookNote.textContent = entries.length === 0 ? 'No one has signed yet.'
+      : shared ? 'Those who reached the end, most recent first.' : 'Kept on this device only, most recent first.';
+    for (const e of entries) {
+      const row = document.createElement('li'), name = document.createElement('span'), day = document.createElement('time');
+      name.textContent = e.name; day.textContent = e.date;
+      row.append(name, day);
+      list.append(row);
+    }
+  });
+  byId('close-book').addEventListener('click', () => book.classList.add('gone'));
+
+  const form = byId<HTMLFormElement>('sign'), signNote = byId('sign-note');
+  signNote.textContent = REMOTE.url ? 'The name is sent to a shared list that anyone can read.' : 'The name stays on this device.';
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ok = await signBook(byId<HTMLInputElement>('sign-name').value);
+    if (ok) form.classList.add('done');
+    signNote.textContent = ok ? 'Written.' : 'Use letters and spaces only, up to 24.';
+  });
+}
 
 async function main() {
   let stage: Stage;
@@ -51,12 +99,13 @@ async function main() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); });
   window.addEventListener('pagehide', () => { if (started) save(); });
   hud.setResume(g.cleared, () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); });
+  wireTitle(g, SAVE_KEY);
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
   let world: World = buildWorld(g.level, 1);
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
 
-  let calmFor = 99;
+  let calmFor = 99, pendingInteract = false, pendingLayDown = false;
   let started = false, acc = 0, last = performance.now(), visionWas = false, camDist = 7.5;
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), want = new THREE.Vector3();
   const projected = new THREE.Vector3();
@@ -163,11 +212,16 @@ async function main() {
 
     if (started) {
       acc += dt;
-      let inp = controls.sample(dt);
+      // A press is kept until a tick has used it: on a fast screen some frames run no tick at all.
+      const sampled = controls.sample(dt);
+      pendingInteract ||= sampled.interact;
+      pendingLayDown ||= sampled.layDown;
+      let inp = { ...sampled, interact: pendingInteract, layDown: pendingLayDown };
       while (acc >= TICK) {
         step(g, inp, TICK);
         acc -= TICK;
         // A key press counts once, however many ticks this frame holds.
+        pendingInteract = pendingLayDown = false;
         inp = { ...inp, interact: false, layDown: false };
       }
       for (const ev of g.events.splice(0)) handle(ev);

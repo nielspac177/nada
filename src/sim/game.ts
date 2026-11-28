@@ -83,6 +83,7 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
 };
 const MAX_SHADES = 36;
 export const LAST_DWELLING = 6;
+export const MAX_DROPS = 48;
 export const NIGHT2_SECONDS = 45;
 /** What the difficult brother asks for, in turn, and what he says afterwards. */
 export const ASKS = [
@@ -243,7 +244,12 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
   g.kills[how]++;
   countWork(g);
   const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: g.depth });
-  if (relic) { g.drops.push({ relic, x: e.x, z: e.z }); g.events.push({ type: 'drop' }); }
+  if (relic) {
+    g.drops.push({ relic, x: e.x, z: e.z });
+    // What lies about is kept within what can be drawn; the oldest goes first.
+    if (g.drops.length > MAX_DROPS) g.drops.shift();
+    g.events.push({ type: 'drop' });
+  }
 }
 
 /** In the third dwelling the game counts good works, until the count is given away. */
@@ -265,6 +271,7 @@ function ordinaryWork(g: Game) {
 function beginSecondNight(g: Game) {
   g.night2 = { active: true, t: 0 };
   g.enemies = []; g.drops = []; g.bolts = []; g.guidePos = null;
+  g.guide.active = null; // no one else speaks into this night
   g.events.push({ type: 'night2' });
 }
 
@@ -309,7 +316,8 @@ function beginNight(g: Game) {
 function beginPrayer(g: Game) {
   const v = g.vision;
   g.player.praying = true;
-  if (g.second.reachedGate) g.second.prayedAfter = true;
+  // Praying after the gate refused him is doing what he was told.
+  if (g.second.reachedGate && !g.second.prayedAfter) { g.second.prayedAfter = true; turned(g); }
   g.events.push({ type: 'pray' });
   v.prayTimes = v.prayTimes.filter((t) => g.time - t < 120);
   v.prayTimes.push(g.time);
@@ -390,10 +398,10 @@ function interactions(g: Game, inp: Input, dt: number) {
       if (g.fifth.served >= ASKS.length) g.prompt = 'Your brother has nothing to ask just now.';
       else if (ask.need === 'water') {
         g.prompt = g.home.carryingWater ? 'Press E to give him the water' : `Your brother on the bench. ${ask.ask}`;
-        if (inp.interact && g.home.carryingWater) { g.home.carryingWater = false; g.fifth.served++; g.events.push({ type: 'served' }); }
+        if (inp.interact && g.home.carryingWater) { g.home.carryingWater = false; g.fifth.served++; g.events.push({ type: 'served' }); turned(g); }
       } else {
         g.prompt = `Your brother on the bench. ${ask.ask} Hold E to stay.`;
-        if (hold(6)) { g.fifth.served++; g.events.push({ type: 'served' }); }
+        if (hold(6)) { g.fifth.served++; g.events.push({ type: 'served' }); turned(g); }
       }
     } else if (near(g, s.well, 2.4)) {
       // Work: Teresa's first water, drawn by hand, "which is very laborious".
@@ -645,6 +653,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   }
 
   interactions(g, inp, dt);
+  if (g.night2.active) return;
 
   const guideEv = stepGuide(g.guide, currentFaults(g), dt);
   if (guideEv) {
@@ -659,6 +668,8 @@ export interface Save {
   works: number; countGiven: boolean; servedUnseen: boolean;
   reachedGate: boolean; prayedAfter: boolean; openT: number; lights: number;
   tended: number; neglected: number; garden: number; served: number; relics: Relic[];
+  needs: boolean; needT: number; waitT: number;
+  guideSilent: boolean; guideIgnored: number; visionSeen: boolean; visionHunting: boolean;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -666,6 +677,8 @@ export const snapshot = (g: Game): Save => ({
   reachedGate: g.second.reachedGate, prayedAfter: g.second.prayedAfter, openT: Math.max(0, g.openT), lights: g.sixth.seen,
   tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, served: g.fifth.served,
   relics: g.relics,
+  needs: g.brother.needs, needT: Math.max(0, g.brother.needT), waitT: Math.max(0, g.brother.waitT),
+  guideSilent: g.guide.silent, guideIgnored: g.guide.ignored, visionSeen: g.vision.seen, visionHunting: g.vision.hunting,
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -689,7 +702,10 @@ export function restore(g: Game, data: unknown): boolean {
   if (!whole(s.cleared, LAST_DWELLING) || !whole(s.works ?? 0, 9999) || !whole(s.tended ?? 0, 9999)
     || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
     || !whole(s.lights ?? 0, 2)) return false;
-  if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter].every(flag)) return false;
+  if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter,
+    s.needs, s.guideSilent, s.visionSeen, s.visionHunting].every(flag)) return false;
+  const seconds = (n: unknown) => n === undefined || (typeof n === 'number' && n >= 0 && n <= 600);
+  if (!seconds(s.needT) || !seconds(s.waitT) || !whole(s.guideIgnored ?? 0, 3)) return false;
   // Older saves could hold a timer a hair below zero; that only means it has run out.
   const rawT = s.openT ?? 0;
   if (typeof rawT !== 'number' || !(rawT >= -1 && rawT <= 600)) return false;
@@ -711,6 +727,16 @@ export function restore(g: Game, data: unknown): boolean {
   g.home.garden = (s.garden ?? 0) as number;
   g.fifth.served = (s.served ?? 0) as number;
   g.relics = relics as Relic[];
+  // The brother's call is still outstanding after a reload, with the time he has already waited.
+  if (typeof s.needs === 'boolean') {
+    g.brother.needs = s.needs;
+    g.brother.needT = (s.needT ?? 45) as number;
+    g.brother.waitT = (s.waitT ?? 0) as number;
+  }
+  g.guide.silent = s.guideSilent === true;
+  g.guide.ignored = (s.guideIgnored ?? 0) as number;
+  g.vision.seen = s.visionSeen === true;
+  g.vision.hunting = s.visionHunting === true;
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
   if (s.night === true && g.cleared === 2) { g.night.active = true; g.brother.needs = true; }
   if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
@@ -746,4 +772,25 @@ export function objective(g: Game): string {
   }
   if (g.depth >= 5 && g.openT > 0 && atGate) return 'Wait.';
   return 'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.';
+}
+
+/** A save as a short text that can be copied to another device. */
+const CODE_PREFIX = 'NADA1.';
+export function encodeSave(save: Save): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(save));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return CODE_PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+/** Returns the data inside a code, or null. It still has to pass `restore` before it is trusted. */
+export function decodeSave(code: string): unknown {
+  const text = code.trim();
+  if (!text.startsWith(CODE_PREFIX) || text.length > 6000) return null;
+  try {
+    const bin = atob(text.slice(CODE_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
 }
