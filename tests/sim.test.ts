@@ -643,14 +643,16 @@ describe('the lectern', () => {
     const g = newGame(2);
     const l = g.carmel.spots.lectern;
     const read = () => { g.player.x = l.x + 1; g.player.z = l.z; tap(g, { interact: true }); const f = g.reading.film; endFilm(g); return f; };
-    expect(read()).toBe('r1');
-    expect(read()).toBe('r1'); // only one is open at the start
+    expect([read(), read(), read()].sort()).toEqual(['k1', 'r1', 's1']); // three voices open at the start
+    expect(read()).toBe('r1'); // and then they come round again
     g.cleared = 1;
-    expect([read(), read(), read()].sort()).toEqual(['c1', 'r1', 'r2']);
+    const second = new Set<string | null>();
+    for (let i = 0; i < 6; i++) second.add(read());
+    expect([...second].sort()).toEqual(['c1', 'k1', 'r1', 'r2', 's1', 's2']);
     g.cleared = 6;
     const seen = new Set<string | null>();
-    for (let i = 0; i < 10; i++) seen.add(read());
-    expect(seen.size).toBe(10);
+    for (let i = 0; i < 21; i++) seen.add(read());
+    expect(seen.size).toBe(21); // seven dwellings, three voices each
     expect(objective(g)).not.toMatch(/lectern/);
   });
 

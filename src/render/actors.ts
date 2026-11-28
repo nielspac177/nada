@@ -38,6 +38,30 @@ export function createActors(scene: THREE.Scene): Actors {
   // The modelled friar: a generated, textured figure with a skeleton and three motions.
   // Until it has loaded (or if it never does) the figure built from simple shapes stands in.
   type Motion = 'walk' | 'idle' | 'attack';
+  let prayer = 0;
+  // The praying pose, given as where each bone should point (in the friar's own frame:
+  // +z is ahead of him, +y is up, and `side` is +1 or -1 for his two sides).
+  // Order matters: a parent is set before its child.
+  const PRAY: [bone: string, child: string, aim: (side: number) => [number, number, number]][] = [
+    ['LeftUpLeg', 'LeftLeg', () => [0, -1, 0.12]], ['RightUpLeg', 'RightLeg', () => [0, -1, 0.12]],
+    ['LeftLeg', 'LeftFoot', () => [0, -0.12, -1]], ['RightLeg', 'RightFoot', () => [0, -0.12, -1]],
+    ['LeftArm', 'LeftForeArm', (s) => [0.22 * s, -0.86, 0.42]], ['RightArm', 'RightForeArm', (s) => [0.22 * s, -0.86, 0.42]],
+    ['LeftForeArm', 'LeftHand', (s) => [-0.7 * s, 0.62, 0.38]], ['RightForeArm', 'RightHand', (s) => [-0.7 * s, 0.62, 0.38]],
+    ['neck', 'Head', () => [0, 0.86, 0.5]], ['Head', 'head_end', () => [0, 0.62, 0.78]],
+  ];
+  const bones: Record<string, THREE.Object3D | null> = {};
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vT = new THREE.Vector3();
+  const qTurn = new THREE.Quaternion(), qWorld = new THREE.Quaternion(), qParent = new THREE.Quaternion(), qGoal = new THREE.Quaternion();
+  /** Turn `bone` so that the line from it to `child` points along `goal` (a world direction), by `weight`. */
+  const aimBone = (bone: THREE.Object3D, child: THREE.Object3D, goal: THREE.Vector3, weight: number) => {
+    bone.updateWorldMatrix(true, true);
+    vB.setFromMatrixPosition(child.matrixWorld).sub(vA.setFromMatrixPosition(bone.matrixWorld)).normalize();
+    qTurn.setFromUnitVectors(vB, goal);
+    bone.getWorldQuaternion(qWorld);
+    bone.parent!.getWorldQuaternion(qParent);
+    qGoal.copy(qParent).invert().multiply(qTurn).multiply(qWorld);
+    bone.quaternion.slerp(qGoal, weight);
+  };
   const motions: Partial<Record<Motion, THREE.AnimationAction>> = {};
   let mixer: THREE.AnimationMixer | null = null, figure: THREE.Object3D | null = null, wasSwinging = false;
   const figureLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -153,16 +177,34 @@ export function createActors(scene: THREE.Scene): Actors {
         const swinging = p.swingT > 0 && !!motions.attack;
         if (swinging && !wasSwinging && motions.attack) { motions.attack.reset(); motions.attack.timeScale = motions.attack.getClip().duration / 0.5; }
         wasSwinging = swinging;
-        const want: Motion = swinging ? 'attack' : p.moving ? 'walk' : motions.idle ? 'idle' : 'walk';
+        // In prayer every motion is let go, so the figure is perfectly still and does not look about.
+        const want: Motion | null = kneeling ? null : swinging ? 'attack' : p.moving ? 'walk' : motions.idle ? 'idle' : 'walk';
         const k = 1 - Math.exp(-12 * dt);
         for (const [name, action] of Object.entries(motions)) {
           action.setEffectiveWeight(action.getEffectiveWeight() + ((name === want ? 1 : 0) - action.getEffectiveWeight()) * k);
         }
         if (motions.walk) motions.walk.timeScale = p.moving ? 1.5 : motions.idle ? 1 : 0;
         mixer.update(dt);
-        // Kneeling: the figure sinks into its habit and bows a little.
-        figure.position.y += ((kneeling ? -0.5 : 0) - figure.position.y) * k;
-        figure.rotation.x += ((kneeling ? 0.18 : 0) - figure.rotation.x) * k;
+        // Prayer: on both knees, hands joined before the breast, head bowed.
+        // The pose is laid over whatever motion is playing, bone by bone.
+        prayer += ((kneeling ? 1 : 0) - prayer) * (1 - Math.exp(-6 * dt));
+        figure.position.y = -0.44 * prayer; // down onto the knees
+        if (prayer > 0.01) {
+          friar.group.updateWorldMatrix(true, false);
+          friar.group.getWorldQuaternion(qWorld);
+          const facing = qWorld.clone();
+          const centre = vT.setFromMatrixPosition(friar.group.matrixWorld).clone();
+          const right = new THREE.Vector3(1, 0, 0).applyQuaternion(facing);
+          for (const [name, childName, aim] of PRAY) {
+            const bone = (bones[name] ??= figure.getObjectByName(name) ?? null);
+            const child = (bones[childName] ??= figure.getObjectByName(childName) ?? null);
+            if (!bone || !child) continue;
+            bone.updateWorldMatrix(true, false);
+            const side = Math.sign(vA.setFromMatrixPosition(bone.matrixWorld).sub(centre).dot(right)) || 1;
+            const [x, y, z] = aim(side);
+            aimBone(bone, child, vT.set(x, y, z).normalize().applyQuaternion(facing), prayer);
+          }
+        }
       } else {
         poseFriar(friar, { moving: p.moving, swing: p.swingT / 0.28, kneel: kneeling, t, dt });
       }

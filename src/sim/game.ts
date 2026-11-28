@@ -88,16 +88,28 @@ export const LAST_DWELLING = 6;
 export const MAX_DROPS = 48;
 /** Readings at the lectern, in the order they open. `after` is how many dwellings must be behind the friar. */
 export const READINGS = [
+  // Three voices open with each dwelling: the teachers, Scripture, and a companion.
   { id: 'r1', title: 'The castle', after: 0 },
+  { id: 's1', title: 'The guest', after: 0 },
+  { id: 'k1', title: 'The Rule', after: 0 },
   { id: 'r2', title: 'A friendship', after: 1 },
+  { id: 's2', title: 'The knock', after: 1 },
   { id: 'c1', title: 'By love', after: 1 },
   { id: 'r3', title: 'Four waters', after: 2 },
+  { id: 's3', title: 'The young man', after: 2 },
+  { id: 'k2', title: 'The little way', after: 2 },
   { id: 'r4', title: 'Two fountains', after: 3 },
+  { id: 's4', title: 'Living water', after: 3 },
   { id: 'c2', title: 'Two clouds', after: 3 },
   { id: 'r5', title: 'The silkworm', after: 4 },
+  { id: 's5', title: 'The grain of wheat', after: 4 },
   { id: 'c3', title: 'One short word', after: 4 },
   { id: 'r6', title: 'Nothing', after: 5 },
+  { id: 's6', title: 'By night', after: 5 },
+  { id: 'k4', title: "A neighbour's voice", after: 5 },
   { id: 'r7', title: 'Martha and Mary', after: 6 },
+  { id: 's7', title: 'The vine', after: 6 },
+  { id: 'k3', title: 'The kitchen', after: 6 },
 ] as const;
 export const openReadings = (g: Game) => READINGS.filter((r) => g.cleared >= r.after);
 export const NIGHT2_SECONDS = 70;
