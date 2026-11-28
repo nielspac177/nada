@@ -35,7 +35,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   // far less work for the graphics card, and it suits rough shapes.
   let retro = true;
   const applyRatio = () => {
-    renderer.setPixelRatio(retro ? Math.min(1, 400 / Math.max(1, window.innerHeight)) : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(retro ? Math.min(1, 420 / Math.max(1, Math.min(window.innerWidth, window.innerHeight))) : Math.min(window.devicePixelRatio, 2));
     canvas.classList.toggle('retro', retro);
   };
   applyRatio();
@@ -51,6 +51,9 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   scene.fog = fog;
 
   const camera = new THREE.PerspectiveCamera(55, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.1, 500);
+
+  camera.fov = camera.aspect < 1 ? 78 : 55;
+  camera.updateProjectionMatrix();
 
   const hemi = new THREE.HemisphereLight(0x7d74a6, 0x2e241b, 1);
   scene.add(hemi);
@@ -79,6 +82,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   window.addEventListener('resize', () => {
     if (!window.innerWidth || !window.innerHeight) return;
     camera.aspect = window.innerWidth / window.innerHeight;
+    camera.fov = camera.aspect < 1 ? 78 : 55; // a phone held upright needs a wider view
     camera.updateProjectionMatrix();
     applyRatio();
     renderer.setSize(window.innerWidth, window.innerHeight);

@@ -73,3 +73,31 @@ body { font-family: var(--serif); color: var(--bone); }
 
 /* Nothing is drawn over the title screen. */
 #hud:not(.on) > * { visibility: hidden; }
+
+/* Phones and tablets: a thumb stick and five buttons. */
+#touch { display: none; position: fixed; inset: 0; pointer-events: none; }
+body.touch.playing #touch { display: block; }
+.touch-only { display: none; }
+body.touch .touch-only { display: block; }
+body.touch .desk-only { display: none; }
+#stick { position: absolute; left: 22px; bottom: 28px; width: 124px; height: 124px; border-radius: 50%; border: 1px solid rgba(217, 178, 106, 0.4); background: rgba(4, 4, 6, 0.3); }
+#knob { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: rgba(217, 178, 106, 0.45); }
+#touch button { position: absolute; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; width: 62px; height: 62px; border-radius: 50%; font: inherit; font-size: 12px; color: var(--bone); background: rgba(4, 4, 6, 0.45); border: 1px solid rgba(217, 178, 106, 0.5); }
+#touch button.down { background: rgba(217, 178, 106, 0.5); }
+#touch button.big { width: 84px; height: 84px; font-size: 15px; right: 22px; bottom: 34px; }
+#touch button[data-key='KeyK'] { right: 116px; bottom: 26px; }
+#touch button[data-key='KeyE'] { right: 100px; bottom: 100px; }
+#touch button[data-key='KeyR'] { right: 26px; bottom: 132px; }
+#touch button[data-key='KeyX'] { right: 22px; bottom: 206px; width: 54px; height: 54px; font-size: 10px; }
+@media (max-width: 700px) {
+  #map { width: 112px; height: 112px; right: 12px; top: 12px; }
+  .bars { left: 14px; top: 14px; width: 150px; }
+  #objective { left: 14px; top: 40px; max-width: 56vw; font-size: 13px; }
+  #works { left: 14px; top: 96px; }
+  #relics { left: 14px; bottom: 170px; font-size: 11px; max-width: 46vw; }
+  #prompt { bottom: 250px; font-size: 13px; width: 86vw; }
+  #quote { bottom: 280px; padding: 12px 14px 10px; }
+  #quote p { font-size: 15px; }
+  #toast { top: 22%; font-size: 15px; max-width: 88vw; }
+  .screen h1 { letter-spacing: 0.25em; margin-left: 0.25em; }
+}

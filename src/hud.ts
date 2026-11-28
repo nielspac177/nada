@@ -156,7 +156,7 @@ export function createHud(): Hud {
       again.addEventListener('click', startAgain);
     },
     onBegin(fn) {
-      el('begin').addEventListener('click', () => { el('title').classList.add('gone'); root.classList.add('on'); fn(); });
+      el('begin').addEventListener('click', () => { el('title').classList.add('gone'); root.classList.add('on'); document.body.classList.add('playing'); fn(); });
     },
     ending(g) {
       const q = QUOTES.end;
