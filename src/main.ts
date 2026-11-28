@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { ASKS, FILM_SECONDS, NIGHT2_SECONDS, decodeSave, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { ASKS, FILM_SECONDS, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
@@ -59,9 +59,10 @@ function wireTitle(g: Game, saveKey: string) {
   signNote.textContent = REMOTE.url ? 'The name is sent to a shared list that anyone can read.' : 'The name stays on this device.';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ok = await signBook(byId<HTMLInputElement>('sign-name').value);
-    if (ok) form.classList.add('done');
-    signNote.textContent = ok ? 'Written.' : 'Use letters and spaces only, up to 24.';
+    const result = await signBook(byId<HTMLInputElement>('sign-name').value);
+    if (result === 'written') form.classList.add('done');
+    signNote.textContent = result === 'written' ? 'Written.'
+      : result === 'invalid' ? 'Use letters and spaces only, up to 24.' : 'The name could not be saved. Try again.';
   });
 }
 
@@ -114,8 +115,10 @@ async function main() {
   let firstFrame = true;
 
   hud.onBegin(() => {
-    started = true; sound.start(); controls.lock();
+    started = true; sound.start();
+    // A finished game opens on its ending, with the mouse left free for the form.
     if (g.ended) { hud.ending(g); return; }
+    controls.lock();
     if (g.night.active) { hud.setNight(true); sound.setNight(true); }
     hud.toast('The Carmel, at dusk. The gate is under the bell, to the north.', 7);
   });
@@ -311,6 +314,11 @@ async function main() {
       : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
       : g.night2.active && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS ? 'fire' : null;
     if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active); sound.duck(film !== null); }
+    // The picture, not the game clock, decides when a film is over: slow loading must not cut it short.
+    if (filmNow && !g.night2.active) {
+      const state = hud.filmState();
+      if (state === 'over') endFilm(g); else if (typeof state === 'number') holdFilm(g, state);
+    }
 
     hud.update(g);
     stage.render();

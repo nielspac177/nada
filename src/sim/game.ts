@@ -247,9 +247,7 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
   countWork(g);
   const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: g.depth });
   if (relic) {
-    g.drops.push({ relic, x: e.x, z: e.z });
-    // What lies about is kept within what can be drawn; the oldest goes first.
-    if (g.drops.length > MAX_DROPS) g.drops.shift();
+    addDrop(g, relic, e.x, e.z);
     g.events.push({ type: 'drop' });
   }
 }
@@ -275,6 +273,12 @@ function beginSecondNight(g: Game) {
   g.enemies = []; g.drops = []; g.bolts = []; g.guidePos = null;
   g.guide.active = null; // no one else speaks into this night
   g.events.push({ type: 'night2' });
+}
+
+/** Every relic that reaches the ground goes through here, so the ground never holds more than can be drawn. */
+function addDrop(g: Game, relic: Relic, x: number, z: number) {
+  g.drops.push({ relic, x, z });
+  if (g.drops.length > MAX_DROPS) g.drops.shift();
 }
 
 function hurtPlayer(g: Game, amount: number) {
@@ -358,7 +362,7 @@ function interactions(g: Game, inp: Input, dt: number) {
 
   if (inp.layDown && g.relics.length) {
     const relic = g.relics.pop()!;
-    g.drops.push({ relic, x: p.x - Math.sin(p.face), z: p.z - Math.cos(p.face) });
+    addDrop(g, relic, p.x - Math.sin(p.face), p.z - Math.cos(p.face));
     g.events.push({ type: 'laydown' });
     if (g.relics.length === 0) turned(g);
   }
@@ -508,7 +512,6 @@ export function step(g: Game, inp: Input, dt: number): void {
   if (g.ended) return;
   g.time += dt;
   g.prompt = '';
-  stepBrother(g, dt);
   // While a film plays the world stands still. After a few seconds E lets the player move on.
   for (const film of [g.vision, g.sixth] as { active?: number; activeT?: number }[]) {
     const left = film.active ?? film.activeT ?? 0;
@@ -517,6 +520,7 @@ export function step(g: Game, inp: Input, dt: number): void {
     if (film.active !== undefined) film.active = next; else film.activeT = next;
     return;
   }
+  stepBrother(g, dt);
   if (g.night2.active) {
     // Nothing the player presses does anything. It ends when it ends.
     g.night2.t += dt;
@@ -802,4 +806,15 @@ export function decodeSave(code: string): unknown {
   } catch {
     return null;
   }
+}
+
+/** Called by the page while a film is really playing, with the seconds it has left. */
+export function holdFilm(g: Game, secondsLeft: number): void {
+  if (g.vision.active > 0) g.vision.active = Math.max(0.2, secondsLeft);
+  else if (g.sixth.activeT > 0) g.sixth.activeT = Math.max(0.2, secondsLeft);
+}
+/** Called when the film has finished, failed, or cannot be shown. */
+export function endFilm(g: Game): void {
+  g.vision.active = Math.min(g.vision.active, 0);
+  g.sixth.activeT = Math.min(g.sixth.activeT, 0);
 }

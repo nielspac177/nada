@@ -51,14 +51,18 @@ export async function readBook(): Promise<{ entries: Entry[]; shared: boolean }>
   return { entries: local(), shared: false };
 }
 
-/** Writes a name. Returns false if the name is not allowed. */
-export async function signBook(raw: string): Promise<boolean> {
+/** Writes a name. 'written' only if somewhere really kept it. */
+export async function signBook(raw: string): Promise<'written' | 'invalid' | 'failed'> {
   const name = cleanName(raw);
-  if (!name) return false;
+  if (!name) return 'invalid';
+  let kept = false;
   const entry: Entry = { name, date: new Date().toISOString().slice(0, 10) };
-  try { localStorage.setItem(KEY, JSON.stringify([entry, ...local()].slice(0, 200))); } catch { /* private mode */ }
+  try { localStorage.setItem(KEY, JSON.stringify([entry, ...local()].slice(0, 200))); kept = true; } catch { /* private mode or full */ }
   if (shared()) {
-    try { await fetch(`${REMOTE.url}/rest/v1/book`, { method: 'POST', headers: headers(), body: JSON.stringify({ name }) }); } catch { /* kept locally */ }
+    try {
+      const res = await fetch(`${REMOTE.url}/rest/v1/book`, { method: 'POST', headers: headers(), body: JSON.stringify({ name }) });
+      kept ||= res.ok;
+    } catch { /* the local copy, if any, still counts */ }
   }
-  return true;
+  return kept ? 'written' : 'failed';
 }

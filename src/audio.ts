@@ -96,7 +96,8 @@ export function createSound(): Sound {
         a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
         if (document.hidden) continue;
         if (goal === 0 && a.volume === 0 && !a.paused) a.pause();
-        else if (goal > 0 && a.paused && s === scene) a.play().catch(() => {});
+        // A track that has played to its end stays ended; only an interrupted one is picked up again.
+        else if (goal > 0 && a.paused && !a.ended && s === scene) a.play().catch(() => {});
       }
     },
     swing: () => hiss(0.18, 0.25, 900),

@@ -254,9 +254,14 @@ export function buildWorld(level: Level, seed: number): World {
     // Two painted skies, one inside the other: dusk, and the morning that fades in over it.
     // Each is mirrored around the dome so that no seam shows where the picture's edges meet.
     const painted = (file: string, radius: number) => {
-      const t = loader.load(`${import.meta.env.BASE_URL}sky/${file}.jpg`);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1);
+      // Loaded once and shared: the Carmel is rebuilt on every return home.
+      let t = cache.get(`sky/${file}`);
+      if (!t) {
+        t = loader.load(`${import.meta.env.BASE_URL}sky/${file}.jpg`);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1);
+        cache.set(`sky/${file}`, t);
+      }
       const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
         new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false }));
       m.position.set((level.w * CELL) / 2, -40, (level.h * CELL) / 2);

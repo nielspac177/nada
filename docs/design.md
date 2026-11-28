@@ -213,3 +213,10 @@ also asked for a winners' table. Because a ranked table is one of this
 design's anti-goals, what was built is a book: the names of those who reached
 the end and the date, with no score, time or order of merit. It is kept on
 each device until a shared database is configured in `src/book.ts`.
+- Round 4, commit `687f802` (films, skies, book): REVISE, 7 findings (the
+  brother's timer running during a film, a film's length tied to the game
+  clock and not to the picture, laying a relic down past the drawing limit,
+  sky textures loaded again on every return home, the mouse captured on a
+  finished game's ending, the book saying "Written" when nothing was saved,
+  one-shot music restarting). All accepted and fixed in the commit after this
+  line. Those fixes have not been inspected by the other provider.

@@ -4,7 +4,7 @@ import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/d
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
-import { decodeSave, encodeSave, idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -608,6 +608,33 @@ describe('the films', () => {
     run(g, 2);
     tap(g, { interact: true });
     expect(g.sixth.activeT).toBeLessThanOrEqual(0);
+  });
+});
+
+describe('fourth review round', () => {
+  it('does not count the brother as neglected while a film holds the controls', () => {
+    const g = newGame(2);
+    g.brother.needs = true; g.brother.waitT = 149;
+    g.vision.active = 46;
+    run(g, 20);
+    expect(g.brother.neglected).toBe(0);
+  });
+
+  it('keeps a laid-down relic within what can be drawn', () => {
+    const g = inDwelling(7);
+    for (let i = 0; i < 400; i++) strike(g, spawnEnemy(g, 'viper', g.player.x + 3, g.player.z), 9999, 'word');
+    g.relics.push(rollRelic(makeRng(5), 11, 1));
+    tap(g, { layDown: true });
+    expect(g.drops.length).toBeLessThanOrEqual(48);
+  });
+
+  it('lets the picture, not the clock, end a film', () => {
+    const g = newGame(2);
+    g.vision.active = 46;
+    for (let i = 0; i < 60 * 80; i++) { holdFilm(g, 30); step(g, idleInput(), 1 / 60); } // still loading after 80 seconds
+    expect(g.vision.active).toBeGreaterThan(0);
+    endFilm(g);
+    expect(g.vision.active).toBeLessThanOrEqual(0);
   });
 });
 

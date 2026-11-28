@@ -17,6 +17,8 @@ export interface Hud {
   setVision(on: boolean): void;
   /** Show one of the drawn films by name, or null to fade it out. */
   film(name: string | null, skippable?: boolean): void;
+  /** Seconds the film has left, 'over' if it ended or failed, or null while it is still loading. */
+  filmState(): number | 'over' | null;
   onBegin(fn: () => void): void;
   setResume(cleared: number, startAgain: () => void): void;
   ending(g: Game): void;
@@ -31,6 +33,12 @@ export function createHud(): Hud {
   const seen = new WeakMap<Level, Uint8Array>();
   let frame = 0;
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') map.classList.toggle('off'); });
+  // A film and its narration stop with the page, and pick up where they were.
+  document.addEventListener('visibilitychange', () => {
+    const film = el<HTMLVideoElement>('film');
+    if (!film.classList.contains('show')) return;
+    if (document.hidden) film.pause(); else film.play().catch(() => {});
+  });
 
   // North is up. The Carmel is shown whole; the ruins appear as the friar walks them.
   const drawMap = (g: Game) => {
@@ -150,6 +158,12 @@ export function createHud(): Hud {
     setNight(on) { root.classList.toggle('night', on); },
     setHeld(on) { root.classList.toggle('held', on); },
     setVision(on) { root.classList.toggle('vision', on); },
+    filmState() {
+      const film = el<HTMLVideoElement>('film');
+      if (film.ended || film.error) return 'over';
+      if (!Number.isFinite(film.duration) || film.readyState < 2) return null;
+      return film.duration - film.currentTime;
+    },
     film(name, skippable = true) {
       const film = el<HTMLVideoElement>('film');
       el('film-hint').classList.toggle('show', name !== null && skippable);
