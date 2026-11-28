@@ -52,8 +52,22 @@ All retrieved on 2026-11-28; each is cut to the film's length, lowered under the
 | By love | "Virtutes Vocis" Kevin MacLeod (incompetech.com) | Kevin MacLeod | https://incompetech.com | Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
 | Two clouds | *Salve Regina* | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
 | One short word | *Veni Creator Spiritus* | Membeth | https://commons.wikimedia.org/wiki/File:Veni.creator.spiritus.ogg | Public domain |
+| The guest · The little way | *Regina coeli* (later passages) | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| The knock | *Ave verum corpus* (later passage) | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| The young man | *Christe qui lux es et dies* (later passage) | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| Living water | *Exaltata est Sancta Dei Genitrix* (later passage) | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| The grain of wheat | *Puer natus est* (later passage) | Membeth | https://commons.wikimedia.org/wiki/File:Puer.natus.est.ogg | Public domain |
+| By night | *Ave Virgo sanctissima* (later passage) | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| The vine | *Salve Regina* (later passage) | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| The Rule | *Veni Creator Spiritus* | Membeth | https://commons.wikimedia.org/wiki/File:Veni.creator.spiritus.ogg | Public domain |
+| The kitchen | "Agnus Dei X" Kevin MacLeod (incompetech.com) | Kevin MacLeod | https://incompetech.com | Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
+| A neighbour's voice | "Virtutes Vocis" Kevin MacLeod (incompetech.com) | Kevin MacLeod | https://incompetech.com | Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
 
 The films with CC BY-SA music ("The crucifix seen from above", "Martha and Mary") are shared under CC BY-SA 3.0.
+
+### Texts read in the films
+
+Scripture is quoted from the Douay-Rheims Bible as printed at drbo.org. The Rule of St Albert is quoted from the text at ocarm.org. St Thérèse is quoted from *Story of a Soul*, tr. T. N. Taylor (1912). Brother Lawrence is quoted from *The Practice of the Presence of God* (1895 edition, Wikisource). Rūmī is quoted from R. A. Nicholson's translation of the *Mathnawī*, Book I (1926). The *Cloud of Unknowing* is quoted from the edition introduced by Evelyn Underhill (1922), as printed at ccel.org.
 
 ## Models
 
