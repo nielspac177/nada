@@ -34,11 +34,22 @@ async function main() {
   const g: Game = newGame(seedParam ? Number(seedParam) : Date.now() % 1e9);
   // Progress is kept in this browser only.
   const SAVE_KEY = 'nada-save-v1';
-  const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot(g))); } catch { /* private mode: play without saving */ } };
+  // Written whenever what is kept has changed, and again when the page is hidden or left.
+  let lastSaved = '';
+  const save = () => {
+    if (g.night2.active) return; // the second night is not a place to come back to
+    const now = JSON.stringify(snapshot(g));
+    if (now === lastSaved) return;
+    try { localStorage.setItem(SAVE_KEY, now); lastSaved = now; } catch { /* private mode: play without saving */ }
+  };
   try {
     const stored = localStorage.getItem(SAVE_KEY);
-    if (stored) restore(g, JSON.parse(stored));
-  } catch { /* a damaged save is ignored */ }
+    // A damaged save is refused whole and the game starts fresh.
+    if (stored && !restore(g, JSON.parse(stored))) localStorage.removeItem(SAVE_KEY);
+  } catch { /* unreadable storage: play without it */ }
+  setInterval(() => { if (started) save(); }, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); });
+  window.addEventListener('pagehide', () => { if (started) save(); });
   hud.setResume(g.cleared, () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); });
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
   let world: World = buildWorld(g.level, 1);
@@ -53,6 +64,8 @@ async function main() {
 
   hud.onBegin(() => {
     started = true; sound.start(); controls.lock();
+    if (g.ended) { hud.ending(g); return; }
+    if (g.night.active) { hud.setNight(true); sound.setNight(true); }
     hud.toast('The Carmel, at dusk. The gate is under the bell, to the north.', 7);
   });
   let retro = true;

@@ -16,13 +16,15 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
   const down = new Set<string>();
   const pressed = new Set<string>();
   const stick = { x: 0, y: 0 };
-  const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-  if (touch) setUpTouch();
+  // Touch and mouse both work on the same machine. The touch buttons are shown on
+  // phones from the start, and on anything else the first time a finger lands.
+  setUpTouch();
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
 
   // Phones: the left pad walks, the buttons stand in for keys, and dragging
   // anywhere else on the picture turns and tilts the camera.
   function setUpTouch() {
-    document.body.classList.add('touch');
     const pad = document.getElementById('stick')!, knob = document.getElementById('knob')!;
     pad.style.pointerEvents = 'auto'; pad.style.touchAction = 'none';
     const moveKnob = (e: PointerEvent) => {
@@ -71,7 +73,10 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));
   window.addEventListener('blur', () => { down.clear(); mouse.fill(false); });
-  canvas.addEventListener('mousedown', (e) => { if (touch) return; mouse[e.button] = true; controls.lock(); });
+  // Browsers also send mouse events for a finger, a moment after the touch. Ignore those.
+  let lastTouch = -1e9;
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') lastTouch = performance.now(); }, true);
+  canvas.addEventListener('mousedown', (e) => { if (performance.now() - lastTouch < 800) return; mouse[e.button] = true; controls.lock(); });
   window.addEventListener('mouseup', (e) => { mouse[e.button] = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('mousemove', (e) => {
@@ -89,7 +94,7 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
     pitch: 0.4,
     reach: 7.5,
     lock() {
-      if (!touch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
+      if (performance.now() - lastTouch > 800 && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
     },
     sample(dt) {
       if (down.has('ArrowLeft')) controls.yaw += 2.2 * dt;

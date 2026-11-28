@@ -142,7 +142,12 @@ describe('the narrow gate', () => {
     expect(pride.scale).toBeGreaterThan(size);
     tap(g, { interact: true });
     expect(g.night.active).toBe(false);
+    // Giving the count away is not enough by itself.
     g.works = 0; g.countGiven = true;
+    strike(g, pride, 9999, 'staff');
+    expect(pride.hp).toBe(hp);
+    // He has to have served with nothing counted.
+    g.servedUnseen = true;
     strike(g, pride, 9999, 'staff');
     tap(g);
     expect(g.enemies.some((e) => e.kind === 'pride')).toBe(false);
@@ -389,19 +394,55 @@ describe('the fourth and fifth dwellings', () => {
     expect(types(g)).toContain('finished');
   });
 
-  it('shows two unasked lights in the sixth dwelling that change nothing', () => {
+  it('shows two unasked lights in the sixth dwelling, never more, and they change nothing', () => {
     const g = inDwelling(7, 5);
-    const room = g.dwelling.rooms[2];
-    g.player.x = (room.x + room.w / 2) * CELL; g.player.z = (room.y + room.h / 2) * CELL;
-    tap(g);
-    for (const e of g.enemies) e.dmg = 0;
     const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works]);
-    tap(g);
-    expect(types(g)).toContain('light');
-    run(g, 8);
+    run(g, 200);
+    expect(g.events.filter((e) => e.type === 'light')).toHaveLength(2);
     expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works])).toBe(before);
     run(g, 5, { recollect: true });
     expect(g.sixth.seekT).toBeGreaterThan(3);
+    // Going home and coming back does not bring them again.
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    const gate = g.carmel.spots.gate;
+    g.player.x = gate.x; g.player.z = gate.z;
+    tap(g, { interact: true });
+    g.events.length = 0;
+    run(g, 200);
+    expect(types(g)).not.toContain('light');
+  });
+
+  it('opens the fifth and sixth gates on a time the player cannot see or force', () => {
+    const g = inDwelling(7, 3);
+    g.quiet.came = true;
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(4);
+    expect(g.openT).toBeGreaterThanOrEqual(40);
+    g.fifth.served = 3;
+    const gate = g.carmel.spots.gate;
+    g.player.x = gate.x; g.player.z = gate.z;
+    tap(g, { interact: true });
+    atNarrowGate(g);
+    run(g, 2, { interact: true, interactHeld: true, recollect: true });
+    expect(g.cleared).toBe(4); // pressing things does not open it
+    expect(g.prompt).toMatch(/its own time/);
+    run(g, 80);
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(5);
+    expect(g.openT).toBeGreaterThanOrEqual(40);
+  });
+
+  it('does not count the brother as neglected while the second night holds the controls', () => {
+    const g = inDwelling(7, 5);
+    g.brother.needs = true; g.brother.waitT = 140;
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    run(g, NIGHT2_SECONDS + 1);
+    expect(g.brother.neglected).toBe(0);
+    expect(g.brother.waitT).toBeLessThan(5);
   });
 });
 
@@ -428,15 +469,41 @@ describe('the third dwelling and saved progress', () => {
     expect(g.works).toBe(0);
   });
 
-  it('keeps progress through a save and ignores nonsense in one', () => {
+  it('keeps progress, the phase of the second dwelling, a night in progress and a finished game', () => {
     const g = newGame(3);
-    g.cleared = 2; g.works = 4; g.brother.tended = 6; g.home.garden = 3;
+    g.cleared = 2; g.works = 4; g.brother.tended = 6; g.home.garden = 3; g.night.active = true;
     const h = newGame(9);
-    restore(h, JSON.parse(JSON.stringify(snapshot(g))));
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
     expect([h.cleared, h.depth, h.works, h.brother.tended, h.home.garden]).toEqual([2, 3, 4, 6, 3]);
-    restore(h, { cleared: 99, works: -5, relics: 'x' as never });
-    expect(h.cleared).toBe(6); // never past the last dwelling that exists
-    expect(h.works).toBe(0);
+    expect(h.night.active).toBe(true);
+    expect(h.brother.needs).toBe(true);
+
+    const second = newGame(3);
+    second.cleared = 1; second.second.reachedGate = true; second.second.prayedAfter = true;
+    const again = newGame(9);
+    restore(again, JSON.parse(JSON.stringify(snapshot(second))));
+    expect([again.second.reachedGate, again.second.prayedAfter]).toEqual([true, true]);
+
+    const done = newGame(3);
+    done.cleared = 7; done.ended = true; done.brother.tended = 9;
+    const after = newGame(9);
+    expect(restore(after, JSON.parse(JSON.stringify(snapshot(done))))).toBe(true);
+    expect(after.ended).toBe(true);
+    const b = after.carmel.spots.brother;
+    after.player.x = b.x + 1; after.player.z = b.z + 1;
+    run(after, TEND_SECONDS + 1, { interactHeld: true });
+    expect(after.brother.tended).toBe(9); // a finished game cannot be farmed
+  });
+
+  it('refuses a damaged save whole and leaves the game playable', () => {
+    for (const bad of [null, 'x', { cleared: 99 }, { cleared: 2, works: -5 }, { cleared: 1, relics: [null] },
+      { cleared: 1, relics: [{ id: 1, name: 'a', family: 'world', affixes: [{ stat: 'nope', value: 1, label: '' }], cords: 1 }] },
+      { cleared: 1, openT: 'soon' }, { cleared: 1.5 }]) {
+      const h = newGame(9);
+      expect(restore(h, bad)).toBe(false);
+      expect([h.cleared, h.works, h.relics.length]).toEqual([0, 0, 0]);
+      run(h, 1); // and it still runs
+    }
   });
 });
 

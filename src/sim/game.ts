@@ -4,7 +4,7 @@
 
 import { makeRng, type Rng } from './rng';
 import { canStand, carmelLevel, generateDwelling, isFloor, roomIndexAt, CELL, type Level, type Spot } from './dungeon';
-import { countCords, relicBonus, rollDrop, MAX_RELICS, type Relic } from './loot';
+import { countCords, relicBonus, rollDrop, MAX_RELICS, type Affix, type Relic } from './loot';
 import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
 import { cordBurden } from './burden';
 
@@ -58,12 +58,16 @@ export interface Game {
   second: { reachedGate: boolean; prayedAfter: boolean; bellT: number };
   /** Dwelling III: the count of good works the game keeps, until it is given away. */
   works: number; countGiven: boolean;
+  /** True once he has served with no count kept. Only then does pride weaken. */
+  servedUnseen: boolean;
+  /** Seconds, hidden from the player, before the fifth and sixth gates will open. */
+  openT: number;
   /** Dwelling IV: a quiet that comes by itself. No key brings it. */
   quiet: { nextT: number; activeT: number; came: boolean; strainT: number };
   /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
   fifth: { served: number };
   /** Dwelling VI: lights that come unasked and advance nothing. */
-  sixth: { rooms: number[]; activeT: number; spot: Spot | null; seekT: number };
+  sixth: { seen: number; nextT: number; activeT: number; spot: Spot | null; seekT: number };
   /** The second night: the player's hands are taken off the game. */
   night2: { active: boolean; t: number };
   gateWarnT: number; prompt: string; events: Ev[];
@@ -122,10 +126,10 @@ export function newGame(seed: number): Game {
     home: { carryingWater: false, garden: 0, rested: 0 },
     cleared: 0, depth: 1,
     second: { reachedGate: false, prayedAfter: false, bellT: 12 },
-    works: 0, countGiven: false,
+    works: 0, countGiven: false, servedUnseen: false, openT: 0,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
-    sixth: { rooms: [], activeT: 0, spot: null, seekT: 0 },
+    sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
     night2: { active: false, t: 0 },
     gateWarnT: 0, prompt: '', events: [],
   };
@@ -152,7 +156,8 @@ function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
 function newDwelling(g: Game) {
   g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
   g.quiet = { nextT: g.rng.range(30, 60), activeT: 0, came: false, strainT: 0 };
-  g.sixth = { rooms: [], activeT: 0, spot: null, seekT: 0 };
+  // What has already been shown stays shown: coming back does not bring the lights again.
+  g.sixth = { seen: g.sixth.seen, nextT: g.rng.range(20, 50), activeT: 0, spot: null, seekT: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
   if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
@@ -195,7 +200,7 @@ function spawnPack(g: Game, roomIndex: number) {
   const kinds: EnemyKind[] = [];
   // From the fourth dwelling the reptiles seldom get in; in the fifth there are none.
   const vipers = g.depth === 5 ? 0 : g.depth >= 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
-  for (let i = 0; i < vipers; i++) kinds.push('viper');
+  for (let i = 0; i < Math.min(vipers, 12); i++) kinds.push('viper');
   for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
   if (skew > 0.85) kinds.push('glutton', 'glutton');
   for (const kind of kinds) {
@@ -224,7 +229,7 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
     g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false });
     return;
   }
-  if (e.kind === 'pride' && g.works > 0) {
+  if (e.kind === 'pride' && !(g.countGiven && g.servedUnseen)) {
     // While the friar keeps a count, every blow only feeds it.
     e.scale = Math.min(4.2, e.scale + 0.04);
     g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false });
@@ -242,6 +247,7 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
 
 /** In the third dwelling the game counts good works, until the count is given away. */
 function countWork(g: Game) {
+  if (g.cleared === 2 && g.countGiven && !g.night.active) g.servedUnseen = true;
   if (g.cleared !== 2 || g.countGiven || g.night.active) return;
   g.works++;
   g.events.push({ type: 'work' });
@@ -315,7 +321,7 @@ function beginPrayer(g: Game) {
 
 function stepBrother(g: Game, dt: number) {
   const b = g.brother;
-  if (g.night.active) return;
+  if (g.night.active || g.night2.active) return;
   if (!b.needs) {
     b.needT -= dt;
     if (b.needT <= 0) { b.needs = true; b.waitT = 0; g.events.push({ type: 'bell' }); }
@@ -444,8 +450,10 @@ function interactions(g: Game, inp: Input, dt: number) {
         g.prompt = 'The gate is shut. There is nothing here for you to do.';
       } else if (g.depth === 5 && g.fifth.served < ASKS.length) {
         g.prompt = 'The gate is shut. A brother at home is waiting for you.';
+      } else if (g.depth >= 5 && g.openT > 0) {
+        g.prompt = 'The gate is shut. It will open in its own time.';
       } else if (g.enemies.some((e) => e.kind === 'pride')) {
-        g.prompt = g.works > 0 ? 'Something stands in the gate. It grows when you strike it.' : 'Something stands in the gate.';
+        g.prompt = g.countGiven && g.servedUnseen ? 'Something stands in the gate.' : 'Something stands in the gate. It grows when you strike it.';
       } else {
         g.prompt = 'Press E to go through the narrow gate';
         if (inp.interact) {
@@ -453,6 +461,7 @@ function interactions(g: Game, inp: Input, dt: number) {
           else if (g.depth >= LAST_DWELLING) beginSecondNight(g);
           else {
             g.cleared = g.depth;
+            g.openT = g.rng.range(40, 80);
             g.second = { reachedGate: false, prayedAfter: false, bellT: 12 };
             g.events.push({ type: 'cleared' });
             travel(g, 'carmel', { x: g.carmel.spots.gate.x, z: g.carmel.spots.gate.z + CELL });
@@ -495,7 +504,7 @@ export function step(g: Game, inp: Input, dt: number): void {
     if (g.night2.t >= NIGHT2_SECONDS) {
       g.night2.active = false;
       g.cleared = 6;
-      g.brother.needs = true;
+      g.brother.needs = true; g.brother.waitT = 0;
       const o = g.carmel.spots.oratory;
       travel(g, 'carmel', { x: o.x, z: o.z + 2 * CELL });
       g.player.hp = stats(g).maxHp;
@@ -505,6 +514,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   }
 
   const p = g.player, st = stats(g), night = g.night;
+  if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling'))) g.openT -= dt;
   p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
   p.swingT = Math.max(0, p.swingT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
@@ -573,8 +583,8 @@ export function step(g: Game, inp: Input, dt: number): void {
       if (g.depth === 6) {
         const six = g.sixth;
         if (six.activeT > 0) six.activeT -= dt;
-        else if ((room === 2 || room === 4) && !six.rooms.includes(room)) {
-          six.rooms.push(room); six.activeT = 7; six.spot = { x: p.x, z: p.z };
+        else if (six.seen < 2 && (six.nextT -= dt) <= 0) {
+          six.seen++; six.activeT = 7; six.spot = { x: p.x, z: p.z }; six.nextT = g.rng.range(40, 80);
           g.events.push({ type: 'light' });
         }
         // Going back to the place and trying to have it again is the fault.
@@ -642,25 +652,65 @@ export function step(g: Game, inp: Input, dt: number): void {
 
 /** What is worth keeping between visits. Plain data, safe to store as JSON. */
 export interface Save {
-  cleared: number; works: number; countGiven: boolean;
-  tended: number; neglected: number; garden: number; relics: Relic[]; served: number;
+  cleared: number; finished: boolean; night: boolean;
+  works: number; countGiven: boolean; servedUnseen: boolean;
+  reachedGate: boolean; prayedAfter: boolean; openT: number; lights: number;
+  tended: number; neglected: number; garden: number; served: number; relics: Relic[];
 }
 export const snapshot = (g: Game): Save => ({
-  cleared: g.cleared, works: g.works, countGiven: g.countGiven,
-  tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, relics: g.relics, served: g.fifth.served,
+  cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended, night: g.night.active,
+  works: g.works, countGiven: g.countGiven, servedUnseen: g.servedUnseen,
+  reachedGate: g.second.reachedGate, prayedAfter: g.second.prayedAfter, openT: g.openT, lights: g.sixth.seen,
+  tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, served: g.fifth.served,
+  relics: g.relics,
 });
-export function restore(g: Game, s: Partial<Save>): void {
-  const whole = (n: unknown, max: number) => (typeof n === 'number' && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
-  g.cleared = whole(s.cleared, LAST_DWELLING);
-  if (g.cleared === 6) g.brother.needs = true;
-  g.fifth.served = whole(s.served, ASKS.length);
-  g.depth = g.cleared + 1;
-  g.works = whole(s.works, 999);
+
+const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
+function validRelic(r: unknown): r is Relic {
+  if (typeof r !== 'object' || r === null) return false;
+  const o = r as Record<string, unknown>;
+  if (typeof o.id !== 'number' || typeof o.name !== 'string' || o.name.length > 80) return false;
+  if (o.family !== 'world' && o.family !== 'favour') return false;
+  if (!Array.isArray(o.affixes) || o.affixes.length < 1 || o.affixes.length > 3 || o.cords !== o.affixes.length) return false;
+  return o.affixes.every((a) => typeof a === 'object' && a !== null
+    && STATS.includes((a as Affix).stat) && Number.isFinite((a as Affix).value) && (a as Affix).value >= 0 && (a as Affix).value <= 200
+    && typeof (a as Affix).label === 'string' && (a as Affix).label.length <= 40);
+}
+
+/** Loads a save. Anything malformed is refused whole, and the game stays as it was. */
+export function restore(g: Game, data: unknown): boolean {
+  if (typeof data !== 'object' || data === null) return false;
+  const s = data as Record<string, unknown>;
+  const whole = (n: unknown, max: number) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max;
+  const flag = (b: unknown) => b === undefined || typeof b === 'boolean';
+  if (!whole(s.cleared, LAST_DWELLING) || !whole(s.works ?? 0, 9999) || !whole(s.tended ?? 0, 9999)
+    || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
+    || !whole(s.lights ?? 0, 2)) return false;
+  if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter].every(flag)) return false;
+  const openT = s.openT ?? 0;
+  if (typeof openT !== 'number' || !(openT >= 0 && openT <= 600)) return false;
+  const relics = s.relics ?? [];
+  if (!Array.isArray(relics) || relics.length > MAX_RELICS || !relics.every(validRelic)) return false;
+
+  g.cleared = s.cleared as number;
+  g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
+  g.works = (s.works ?? 0) as number;
   g.countGiven = s.countGiven === true;
-  g.brother.tended = whole(s.tended, 999);
-  g.brother.neglected = whole(s.neglected, 999);
-  g.home.garden = whole(s.garden, 999);
-  if (Array.isArray(s.relics)) g.relics = s.relics.slice(0, MAX_RELICS);
+  g.servedUnseen = s.servedUnseen === true;
+  g.second.reachedGate = s.reachedGate === true;
+  g.second.prayedAfter = s.prayedAfter === true;
+  g.openT = openT;
+  g.sixth.seen = (s.lights ?? 0) as number;
+  g.brother.tended = (s.tended ?? 0) as number;
+  g.brother.neglected = (s.neglected ?? 0) as number;
+  g.home.garden = (s.garden ?? 0) as number;
+  g.fifth.served = (s.served ?? 0) as number;
+  g.relics = relics as Relic[];
+  // A night in progress is still night on return: he wakes at home, and his brother is awake too.
+  if (s.night === true && g.cleared === 2) { g.night.active = true; g.brother.needs = true; }
+  if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
+  if (s.finished === true) { g.cleared = 7; g.ended = true; }
+  return true;
 }
 
 /** One plain sentence saying what to do next. Empty when the game means to give no direction. */
@@ -676,6 +726,7 @@ export function objective(g: Game): string {
         ? 'A brother is waiting on the bench by the garden.' : 'A brother on the bench by the garden wants water. The well is beside the tree.';
     }
     if (g.second.reachedGate && !g.second.prayedAfter) return 'Kneel in the oratory, in the middle of the court. Then go back out.';
+    if (g.cleared === 2 && g.countGiven && !g.servedUnseen) return 'Nothing is counted now. Your brother, or the garden, still wants looking after.';
     if (g.cleared === 2 && !g.countGiven && g.works >= 3) return 'You are keeping a count. The common store, in the north-east, takes whatever a friar holds.';
     if (g.relics.length) return 'You may leave what you carry at the common store, in the north-east. The gate out is under the bell.';
     return 'Go out by the gate under the bell, in the north wall.';
@@ -685,6 +736,9 @@ export function objective(g: Game): string {
   if (g.depth === 2 && g.second.reachedGate && !g.second.prayedAfter) return 'Go home by the lit doorway, pray in the oratory, and come back.';
   if (g.depth === 4 && !g.quiet.came) return atGate ? 'Wait.' : 'Find the narrow gate, the tall slit of light. Then wait there.';
   if (g.depth === 5 && g.fifth.served < ASKS.length) return atGate ? 'Go home by the lit doorway. A brother is waiting.' : 'Find the narrow gate, the tall slit of light.';
-  if (g.enemies.some((e) => e.kind === 'pride') && g.works > 0) return 'It feeds on your count. Take the count home to the common store.';
+  if (g.enemies.some((e) => e.kind === 'pride') && !(g.countGiven && g.servedUnseen)) {
+    return g.countGiven ? 'The count is gone. Serve someone at home with nothing counted, then come back.' : 'It feeds on your count. Take the count home to the common store.';
+  }
+  if (g.depth >= 5 && g.openT > 0 && atGate) return 'Wait.';
   return 'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.';
 }

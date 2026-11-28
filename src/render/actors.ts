@@ -8,7 +8,7 @@ import { QUOTES } from '../sim/quotes';
 import { buildCreatures } from './demons';
 import { buildFriar, poseFriar, setOpacity, type Friar } from './friar';
 
-const MAX_PER_KIND = 64;
+const MAX_PER_KIND = 128; // more than any dwelling can hold alive at once
 const EYE_VERMIN = new THREE.Color(3.4, 0.55, 0.1);
 const EYE_SHADE = new THREE.Color(0.4, 0.55, 1.0);
 
