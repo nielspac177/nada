@@ -64,6 +64,13 @@ export function createSound(): Sound {
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      // Go silent when the page is hidden (another app, another tab, a locked phone).
+      const quiet = () => {
+        if (document.hidden) { for (const a of players.values()) a.pause(); void ctx?.suspend(); }
+        else { void ctx?.resume(); if (scene) player(scene).play().catch(() => {}); }
+      };
+      document.addEventListener('visibilitychange', quiet);
+      window.addEventListener('pagehide', () => { for (const a of players.values()) a.pause(); void ctx?.suspend(); });
       // A low, steady drone under everything.
       drone = ctx.createGain(); drone.gain.value = 0.05; drone.connect(master);
       for (const f of [55, 82.5, 110.4]) {
@@ -84,6 +91,7 @@ export function createSound(): Sound {
         const goal = s === scene ? TRACKS[s].volume : 0;
         const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
         a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
+        if (document.hidden) continue;
         if (goal === 0 && a.volume === 0 && !a.paused) a.pause();
       }
     },
