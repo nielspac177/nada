@@ -16,6 +16,8 @@ const TRACKS: Record<Scene, { file: string; volume: number; loop: boolean }> = {
 export interface Sound {
   start(): void;
   setScene(scene: Scene): void;
+  /** Hush the game's own music while a film with its own sound plays. */
+  duck(on: boolean): void;
   update(dt: number): void;
   swing(): void; hit(): void; hurt(): void; word(): void; bell(soft?: boolean): void;
   setNight(on: boolean): void;
@@ -24,7 +26,7 @@ export interface Sound {
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
   let master: GainNode, drone: GainNode, noise: AudioBuffer;
-  let scene: Scene | null = null;
+  let scene: Scene | null = null, ducked = false;
   const players = new Map<Scene, HTMLAudioElement>();
   const player = (s: Scene) => {
     let a = players.get(s);
@@ -85,14 +87,16 @@ export function createSound(): Sound {
       if (!TRACKS[next].loop) a.currentTime = 0;
       a.play().catch(() => {});
     },
+    duck(on) { ducked = on; if (ctx) drone.gain.linearRampToValueAtTime(on ? 0 : 0.05, ctx.currentTime + 2); },
     // Slow fades: chant has no beat to cut on.
     update(dt) {
       for (const [s, a] of players) {
-        const goal = s === scene ? TRACKS[s].volume : 0;
+        const goal = s === scene && !ducked ? TRACKS[s].volume : 0;
         const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
         a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
         if (document.hidden) continue;
         if (goal === 0 && a.volume === 0 && !a.paused) a.pause();
+        else if (goal > 0 && a.paused && s === scene) a.play().catch(() => {});
       }
     },
     swing: () => hiss(0.18, 0.25, 900),

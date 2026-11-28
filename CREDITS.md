@@ -27,6 +27,11 @@ Files are in `public/audio/`. All were retrieved on 2026-11-28 and re-encoded to
 
 The four ink drawings and their short films in `public/vision/`, and the two painted skies in `public/sky/`, were generated on 2026-11-28 with Higgsfield (Nano Banana for the stills, Seedance 2.0 for the motion) from prompts written for this game. They are not historical works. The view of the crucifix follows a sketch St John of the Cross is said to have made; the drawing here is new.
 
+The films also carry:
+
+- *Kyrie XI (Orbis factor)*, sung by Wikimedia Commons user Paterm, https://commons.wikimedia.org/wiki/File:Kyrie_XI.ogg, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), retrieved 2026-11-28, looped and mixed under a narration. Because of that licence, the four films in `public/vision/` are shared under CC BY-SA 3.0.
+- A narration written for this game and spoken by a synthetic voice (Higgsfield text-to-speech). The explanations are a summary by the game's makers, with the saints' own words quoted where the film's last line names its source.
+
 ## Texts
 
 Quotations and their sources are listed in `src/sim/quotes.ts`.

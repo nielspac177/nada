@@ -269,7 +269,7 @@ describe('prayer in the oratory', () => {
     expect(seen).not.toBeNull();
     const g = seen!;
     const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, stats(g), g.brother.tended]);
-    run(g, 10);
+    run(g, 47);
     expect(g.vision.active).toBeLessThanOrEqual(0);
     expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, stats(g), g.brother.tended])).toBe(before);
   });
@@ -403,7 +403,7 @@ describe('the fourth and fifth dwellings', () => {
   it('shows two unasked lights in the sixth dwelling, never more, and they change nothing', () => {
     const g = inDwelling(7, 5);
     const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works]);
-    run(g, 200);
+    run(g, 320);
     expect(g.events.filter((e) => e.type === 'light')).toHaveLength(2);
     expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works])).toBe(before);
     run(g, 5, { recollect: true });
@@ -593,6 +593,21 @@ describe('third review round, save codes and the book', () => {
     expect(cleanName('  Juan   de la Cruz ')).toBe('Juan de la Cruz');
     expect(cleanName('Thérèse')).toBe('Thérèse');
     for (const bad of ['', '   ', 'a'.repeat(25), '<b>x</b>', 'name123', 'x@y.z']) expect(cleanName(bad)).toBeNull();
+  });
+});
+
+describe('the films', () => {
+  it('hold the world still while they play, and let the player go on with E after a moment', () => {
+    const g = inDwelling(7, 5);
+    spawnEnemy(g, 'viper', g.player.x + 1, g.player.z);
+    g.sixth.activeT = 46;
+    const hp = g.player.hp;
+    run(g, 2, { interact: true });
+    expect(g.sixth.activeT).toBeGreaterThan(40); // too soon to skip
+    expect(g.player.hp).toBe(hp); // nothing strikes him meanwhile
+    run(g, 2);
+    tap(g, { interact: true });
+    expect(g.sixth.activeT).toBeLessThanOrEqual(0);
   });
 });
 

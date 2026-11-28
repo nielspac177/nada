@@ -84,7 +84,9 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
 const MAX_SHADES = 36;
 export const LAST_DWELLING = 6;
 export const MAX_DROPS = 48;
-export const NIGHT2_SECONDS = 45;
+export const NIGHT2_SECONDS = 70;
+/** Length of each drawn film, with its music and its explanation. */
+export const FILM_SECONDS = 46;
 /** What the difficult brother asks for, in turn, and what he says afterwards. */
 export const ASKS = [
   { need: 'water', ask: 'He wants water from the well.', after: 'He says you were slow.' },
@@ -324,7 +326,7 @@ function beginPrayer(g: Game) {
   // Whoever goes looking for it stops finding it.
   if (v.prayTimes.length >= 4) v.hunting = true;
   if (!v.seen && !v.hunting && !g.night.active && g.time > 90 && g.rng.chance(0.2)) {
-    v.seen = true; v.active = 9;
+    v.seen = true; v.active = FILM_SECONDS;
     g.events.push({ type: 'vision' });
   }
 }
@@ -507,7 +509,14 @@ export function step(g: Game, inp: Input, dt: number): void {
   g.time += dt;
   g.prompt = '';
   stepBrother(g, dt);
-  if (g.vision.active > 0) { g.vision.active -= dt; return; }
+  // While a film plays the world stands still. After a few seconds E lets the player move on.
+  for (const film of [g.vision, g.sixth] as { active?: number; activeT?: number }[]) {
+    const left = film.active ?? film.activeT ?? 0;
+    if (left <= 0) continue;
+    const next = inp.interact && left < FILM_SECONDS - 3 ? 0 : left - dt;
+    if (film.active !== undefined) film.active = next; else film.activeT = next;
+    return;
+  }
   if (g.night2.active) {
     // Nothing the player presses does anything. It ends when it ends.
     g.night2.t += dt;
@@ -595,7 +604,7 @@ export function step(g: Game, inp: Input, dt: number): void {
         const six = g.sixth;
         if (six.activeT > 0) six.activeT -= dt;
         else if (six.seen < 2 && (six.nextT -= dt) <= 0) {
-          six.seen++; six.activeT = 7; six.spot = { x: p.x, z: p.z }; six.nextT = g.rng.range(40, 80);
+          six.seen++; six.activeT = FILM_SECONDS; six.spot = { x: p.x, z: p.z }; six.nextT = g.rng.range(40, 80);
           g.events.push({ type: 'light' });
         }
         // Going back to the place and trying to have it again is the fault.

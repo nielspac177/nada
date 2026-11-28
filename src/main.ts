@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { ASKS, decodeSave, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { ASKS, FILM_SECONDS, NIGHT2_SECONDS, decodeSave, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
@@ -180,7 +180,6 @@ async function main() {
         save();
         break;
       case 'finished': hud.ending(g); document.exitPointerLock?.(); save(); break;
-      case 'light': sound.bell(true); hud.toast('A light, unasked for.', 6); break;
       case 'night2':
         sound.setNight(true); hud.setNight(true); hud.setHeld(true);
         hud.say(QUOTES.fire, 30);
@@ -194,6 +193,7 @@ async function main() {
       case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
+      case 'light': hud.say(null); break;
       case 'guide':
         if ((ev.what === 'appear' || ev.what === 'returned') && g.guide.active) {
           sound.bell(true);
@@ -234,7 +234,7 @@ async function main() {
 
     if (visionWas && g.vision.active <= 0) {
       hud.setVision(false);
-      hud.toast('St John of the Cross once saw Christ crucified from above, and drew it. Seeing it changes nothing that you carry.', 9);
+      hud.toast('Seeing it changes nothing that you carry.', 7);
     }
     visionWas = g.vision.active > 0;
 
@@ -251,7 +251,7 @@ async function main() {
     if (world.gateLight) world.gateLight.visible = !g.night.active;
     // When the quiet comes, the same light is simply seen more clearly.
     // In the second night it is dark, and then the dark itself turns to fire.
-    const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / 45, 3) * 6 : 0;
+    const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / (NIGHT2_SECONDS - FILM_SECONDS), 3) * 6 : 0;
     const lit = (g.quiet.activeT > 0 || g.sixth.activeT > 0) && g.zone === 'dwelling';
     const exposure = g.night2.active ? burn : lit ? 1.8 : 1.1;
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
@@ -309,8 +309,8 @@ async function main() {
     // The drawn films: John's in the oratory, Teresa's and the window in the sixth dwelling, the fire at the end of the second night.
     const film = g.vision.active > 0 ? 'john'
       : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
-      : g.night2.active && g.night2.t > 30 ? 'fire' : null;
-    if (film !== filmNow) { filmNow = film; hud.film(film); }
+      : g.night2.active && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS ? 'fire' : null;
+    if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active); sound.duck(film !== null); }
 
     hud.update(g);
     stage.render();
