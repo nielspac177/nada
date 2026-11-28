@@ -14,6 +14,7 @@ export interface Hud {
   setNight(on: boolean): void;
   setVision(on: boolean): void;
   onBegin(fn: () => void): void;
+  setResume(cleared: number, startAgain: () => void): void;
   ending(g: Game): void;
   fail(message: string): void;
 }
@@ -21,6 +22,7 @@ export interface Hud {
 export function createHud(): Hud {
   const root = el('hud'), health = el('health'), spirit = el('spirit'), relics = el('relics');
   const prompt = el('prompt'), toastEl = el('toast'), quoteEl = el('quote'), numbers = el('numbers');
+  const works = el('works');
   let toastUntil = 0, quoteUntil = 0, lastRelics = '';
 
   const rule = QUOTES.word;
@@ -59,6 +61,8 @@ export function createHud(): Hud {
       }
       const tending = g.player.tending > 0 ? ' …' : '';
       prompt.textContent = g.prompt + tending;
+      const counting = g.cleared === 2 && !g.countGiven && g.works > 0;
+      works.textContent = counting ? `Good works: ${g.works}` : '';
       prompt.classList.toggle('show', !!g.prompt);
       if (now > toastUntil) toastEl.classList.remove('show');
       if (now > quoteUntil) quoteEl.classList.remove('show');
@@ -87,6 +91,13 @@ export function createHud(): Hud {
     },
     setNight(on) { root.classList.toggle('night', on); },
     setVision(on) { root.classList.toggle('vision', on); },
+    setResume(cleared, startAgain) {
+      if (cleared <= 0) return;
+      el('begin').textContent = 'Continue';
+      const again = el('again');
+      again.hidden = false;
+      again.addEventListener('click', startAgain);
+    },
     onBegin(fn) {
       el('begin').addEventListener('click', () => { el('title').classList.add('gone'); fn(); });
     },

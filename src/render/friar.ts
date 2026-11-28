@@ -5,7 +5,7 @@
 
 import * as THREE from 'three/webgpu';
 
-export interface FriarOptions { habit?: number; mantle?: number; staff?: boolean; ghost?: boolean; hoodUp?: boolean }
+export interface FriarOptions { habit?: number; mantle?: number; staff?: boolean; ghost?: boolean; hoodUp?: boolean; veil?: number }
 
 export interface Friar {
   group: THREE.Group;
@@ -77,7 +77,13 @@ export function buildFriar(opts: FriarOptions = {}): Friar {
   // White mantle, open at the front, with its hood.
   const mantle = add(pleat(lathe([v(0.58, 0.3), v(0.52, 0.7), v(0.41, 1.1), v(0.33, 1.34), v(0.2, 1.47), v(0.11, 1.52)], 0.6, Math.PI * 2 - 1.2), 7, 0.05, 1.5), white);
   if (opts.hoodUp) {
-    add(new THREE.SphereGeometry(0.21, 14, 10, 0.75, Math.PI * 2 - 1.5), white, 0, 1.66, 0).scale.set(1, 1.12, 1.1);
+    // A friar's white hood, or a nun's black veil over a white coif.
+    const over = opts.veil === undefined ? white : mat(opts.veil, { side: THREE.DoubleSide });
+    add(new THREE.SphereGeometry(0.21, 14, 10, 0.75, Math.PI * 2 - 1.5), over, 0, 1.66, 0).scale.set(1, 1.12, 1.1);
+    if (opts.veil !== undefined) {
+      add(new THREE.SphereGeometry(0.185, 14, 10, 0.9, Math.PI * 2 - 1.8), white, 0, 1.655, 0.01).scale.set(1, 1.1, 1.05);
+      add(new THREE.BoxGeometry(0.36, 0.5, 0.03), over, 0, 1.4, -0.2).rotation.x = 0.25;
+    }
   } else {
     const hood = add(new THREE.ConeGeometry(0.19, 0.36, 10), white, 0, 1.36, -0.25);
     hood.rotation.x = -2.5; hood.scale.z = 0.6;
@@ -86,8 +92,10 @@ export function buildFriar(opts: FriarOptions = {}): Friar {
   // Head: tonsure, short beard, a plain face.
   add(new THREE.CylinderGeometry(0.065, 0.08, 0.12, 8), skin, 0, 1.5, 0);
   add(new THREE.SphereGeometry(0.15, 16, 12), skin, 0, 1.65, 0.02).scale.y = 1.08;
-  add(new THREE.TorusGeometry(0.132, 0.042, 6, 16), hair, 0, 1.7, 0.0).rotation.x = Math.PI / 2 + 0.12;
-  add(new THREE.SphereGeometry(0.105, 10, 8), hair, 0, 1.565, 0.085).scale.set(1, 0.85, 0.75);
+  if (opts.veil === undefined) {
+    add(new THREE.TorusGeometry(0.132, 0.042, 6, 16), hair, 0, 1.7, 0.0).rotation.x = Math.PI / 2 + 0.12;
+    add(new THREE.SphereGeometry(0.105, 10, 8), hair, 0, 1.565, 0.085).scale.set(1, 0.85, 0.75);
+  }
   add(new THREE.ConeGeometry(0.024, 0.07, 4), skin, 0, 1.635, 0.175).rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.016, 6, 5), bead, 0.052 * s, 1.675, 0.142);
 

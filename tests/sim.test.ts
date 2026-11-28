@@ -3,16 +3,17 @@ import { makeRng } from '../src/sim/rng';
 import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/dungeon';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
-import { idleInput, newGame, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { idleInput, newGame, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
 };
-const tap = (g: Game, inp: Partial<Input>) => step(g, { ...idleInput(), ...inp }, 1 / 60);
+const tap = (g: Game, inp: Partial<Input> = {}) => step(g, { ...idleInput(), ...inp }, 1 / 60);
 const types = (g: Game) => g.events.map((e) => e.type);
 
-function inDwelling(seed = 7): Game {
+function inDwelling(seed = 7, cleared = 0): Game {
   const g = newGame(seed);
+  g.cleared = cleared;
   const gate = g.carmel.spots.gate;
   g.player.x = gate.x; g.player.z = gate.z;
   tap(g, { interact: true });
@@ -90,13 +91,61 @@ describe('the narrow gate', () => {
     expect(types(g)).toContain('gateShut');
   });
 
-  it('opens on the night once everything is laid down', () => {
+  it('lets the friar through to the next dwelling once everything is laid down', () => {
     const g = inDwelling();
     g.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
     atNarrowGate(g);
     tap(g, { layDown: true });
     expect(g.relics).toHaveLength(0);
     g.drops = []; // step away from what was laid down
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(1);
+    expect(g.zone).toBe('carmel');
+    expect(g.night.active).toBe(false);
+  });
+
+  it('of the second dwelling waits until the friar has gone home, prayed and come back', () => {
+    const g = inDwelling(7, 1);
+    expect(g.depth).toBe(2);
+    const layout = g.dwelling;
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(1);
+    expect(g.second.reachedGate).toBe(true);
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    const o = g.carmel.spots.oratory;
+    g.player.x = o.x; g.player.z = o.z + 1.5;
+    tap(g, { interact: true });
+    expect(g.second.prayedAfter).toBe(true);
+    const gate = g.carmel.spots.gate;
+    g.player.x = gate.x; g.player.z = gate.z;
+    tap(g, { interact: true });
+    expect(g.dwelling).toBe(layout); // the same place, come back to
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(2);
+  });
+
+  it('of the third dwelling is held by pride until the count of good works is given away', () => {
+    const g = inDwelling(7, 2);
+    g.works = 5;
+    atNarrowGate(g);
+    tap(g);
+    const pride = g.enemies.find((e) => e.kind === 'pride')!;
+    expect(pride).toBeTruthy();
+    pride.dmg = 0;
+    const hp = pride.hp, size = pride.scale;
+    strike(g, pride, 9999, 'staff');
+    expect(pride.hp).toBe(hp);
+    expect(pride.scale).toBeGreaterThan(size);
+    tap(g, { interact: true });
+    expect(g.night.active).toBe(false);
+    g.works = 0; g.countGiven = true;
+    strike(g, pride, 9999, 'staff');
+    tap(g);
+    expect(g.enemies.some((e) => e.kind === 'pride')).toBe(false);
     tap(g, { interact: true });
     expect(g.night.active).toBe(true);
     expect(g.brother.needs).toBe(true);
@@ -105,8 +154,11 @@ describe('the narrow gate', () => {
 
 describe('the night', () => {
   const inNight = () => {
-    const g = inDwelling();
+    const g = inDwelling(7, 2);
+    g.countGiven = true;
     atNarrowGate(g);
+    tap(g);
+    g.enemies = []; // pride is dealt with in its own test
     tap(g, { interact: true });
     expect(g.night.active).toBe(true);
     return g;
@@ -250,6 +302,41 @@ describe('the day at home', () => {
     const two = stats(g).speed;
     expect(free - one).toBeGreaterThan(one - two);
     expect(two).toBeLessThan(one);
+  });
+});
+
+describe('the third dwelling and saved progress', () => {
+  it('counts good works only in the third dwelling, and stops once the count is given to the store', () => {
+    const g = newGame(3);
+    const tend = () => {
+      g.brother.needs = true;
+      const b = g.carmel.spots.brother;
+      g.player.x = b.x + 1; g.player.z = b.z + 1;
+      run(g, TEND_SECONDS + 0.2, { interactHeld: true });
+    };
+    tend();
+    expect(g.works).toBe(0);
+    g.cleared = 2;
+    tend();
+    expect(g.works).toBe(1);
+    const s = g.carmel.spots.store;
+    g.player.x = s.x; g.player.z = s.z + 1;
+    tap(g, { interact: true });
+    expect(g.countGiven).toBe(true);
+    expect(g.works).toBe(0);
+    tend();
+    expect(g.works).toBe(0);
+  });
+
+  it('keeps progress through a save and ignores nonsense in one', () => {
+    const g = newGame(3);
+    g.cleared = 2; g.works = 4; g.brother.tended = 6; g.home.garden = 3;
+    const h = newGame(9);
+    restore(h, JSON.parse(JSON.stringify(snapshot(g))));
+    expect([h.cleared, h.depth, h.works, h.brother.tended, h.home.garden]).toEqual([2, 3, 4, 6, 3]);
+    restore(h, { cleared: 99, works: -5, relics: 'x' as never });
+    expect(h.cleared).toBe(2);
+    expect(h.works).toBe(0);
   });
 });
 

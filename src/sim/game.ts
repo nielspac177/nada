@@ -8,7 +8,7 @@ import { countCords, relicBonus, rollDrop, MAX_RELICS, type Relic } from './loot
 import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
 import { cordBurden } from './burden';
 
-export type EnemyKind = 'viper' | 'toad' | 'glutton' | 'shade';
+export type EnemyKind = 'viper' | 'toad' | 'glutton' | 'shade' | 'pride';
 export interface Enemy {
   id: number; kind: EnemyKind; x: number; z: number;
   hp: number; scale: number; dmg: number; speed: number; cd: number; hitT: number;
@@ -28,7 +28,8 @@ export const idleInput = (): Input => ({
 
 export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
-      | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest' }
+      | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
+      | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -50,6 +51,12 @@ export interface Game {
   vision: { seen: boolean; active: number; prayTimes: number[]; hunting: boolean };
   /** The ordinary day at home: work at the well and garden, rest in the cell. */
   home: { carryingWater: boolean; garden: number; rested: number };
+  /** Dwellings finished (0 to 3), and the one the gate now leads to (1 to 3). */
+  cleared: number; depth: number;
+  /** Dwelling II: the gate opens only to one who went home, prayed and came back. */
+  second: { reachedGate: boolean; prayedAfter: boolean; bellT: number };
+  /** Dwelling III: the count of good works the game keeps, until it is given away. */
+  works: number; countGiven: boolean;
   gateWarnT: number; prompt: string; events: Ev[];
 }
 
@@ -59,6 +66,7 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
   toad: { hp: 70, dmg: 7, speed: 3, scale: 1 },
   glutton: { hp: 120, dmg: 10, speed: 3.4, scale: 1.5 },
   shade: { hp: 1, dmg: 2, speed: 3.2, scale: 1 },
+  pride: { hp: 60, dmg: 6, speed: 2.2, scale: 1.4 },
 };
 const MAX_SHADES = 36;
 
@@ -95,6 +103,9 @@ export function newGame(seed: number): Game {
     guide: newGuide(), guidePos: null,
     vision: { seen: false, active: 0, prayTimes: [], hunting: false },
     home: { carryingWater: false, garden: 0, rested: 0 },
+    cleared: 0, depth: 1,
+    second: { reachedGate: false, prayedAfter: false, bellT: 12 },
+    works: 0, countGiven: false,
     gateWarnT: 0, prompt: '', events: [],
   };
 }
@@ -118,7 +129,10 @@ function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
 }
 
 function newDwelling(g: Game) {
-  g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
+  g.depth = Math.min(3, g.cleared + 1);
+  // The second dwelling is the same place each time: the friar has to come back to it.
+  const sameAgain = g.depth === 2 && g.second.reachedGate;
+  if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
   g.seenRooms = new Set([0]);
   g.enemies = []; g.drops = [];
 }
@@ -128,9 +142,11 @@ export function spawnEnemy(g: Game, kind: EnemyKind, x: number, z: number): Enem
   const cords = countCords(g.relics);
   // The toad is avarice: it grows with what the friar is carrying.
   const greed = kind === 'toad' ? 1 + 0.35 * cords : 1;
+  // Pride feeds on the count of good works.
+  const fed = kind === 'pride' ? Math.min(3, 1 + 0.12 * g.works) : 1;
   const e: Enemy = {
     id: g.nextId++, kind, x, z, hp: base.hp * greed, dmg: base.dmg * (kind === 'toad' ? 1 + 0.2 * cords : 1),
-    speed: base.speed, scale: base.scale * (kind === 'toad' ? Math.min(2.2, 1 + 0.15 * cords) : 1),
+    speed: base.speed, scale: base.scale * fed * (kind === 'toad' ? Math.min(2.2, 1 + 0.15 * cords) : 1),
     cd: 0.6, hitT: 0,
   };
   g.enemies.push(e);
@@ -154,7 +170,7 @@ function spawnPack(g: Game, roomIndex: number) {
   // The glutton comes when the friar keeps repeating whatever pays best.
   const skew = total >= 8 ? Math.max(g.kills.staff, g.kills.word) / total : 0;
   const kinds: EnemyKind[] = [];
-  for (let i = 0; i < 4 + roomIndex + g.rng.int(3); i++) kinds.push('viper');
+  for (let i = 0; i < 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3); i++) kinds.push('viper');
   for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
   if (skew > 0.85) kinds.push('glutton', 'glutton');
   for (const kind of kinds) {
@@ -183,13 +199,27 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
     g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false });
     return;
   }
+  if (e.kind === 'pride' && g.works > 0) {
+    // While the friar keeps a count, every blow only feeds it.
+    e.scale = Math.min(4.2, e.scale + 0.04);
+    g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false });
+    return;
+  }
   e.hp -= amount;
   const killed = e.hp <= 0;
   g.events.push({ type: 'hit', x: e.x, z: e.z, amount: Math.round(amount), killed });
   if (!killed) return;
   g.kills[how]++;
-  const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: 1 });
+  countWork(g);
+  const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: g.depth });
   if (relic) { g.drops.push({ relic, x: e.x, z: e.z }); g.events.push({ type: 'drop' }); }
+}
+
+/** In the third dwelling the game counts good works, until the count is given away. */
+function countWork(g: Game) {
+  if (g.cleared !== 2 || g.countGiven || g.night.active) return;
+  g.works++;
+  g.events.push({ type: 'work' });
 }
 
 function hurtPlayer(g: Game, amount: number) {
@@ -233,6 +263,7 @@ function beginNight(g: Game) {
 function beginPrayer(g: Game) {
   const v = g.vision;
   g.player.praying = true;
+  if (g.second.reachedGate) g.second.prayedAfter = true;
   g.events.push({ type: 'pray' });
   v.prayTimes = v.prayTimes.filter((t) => g.time - t < 120);
   v.prayTimes.push(g.time);
@@ -279,14 +310,19 @@ function interactions(g: Game, inp: Input, dt: number) {
   if (g.zone === 'carmel') {
     const s = g.carmel.spots;
     if (near(g, s.store, 2.6)) {
-      g.prompt = g.relics.length ? 'Press E to give everything to the common store' : 'The common store. Nothing here belongs to one friar.';
+      const count = !g.relics.length && g.works > 0 && !g.countGiven;
+      g.prompt = g.relics.length ? 'Press E to give everything to the common store'
+        : count ? 'Press E to give your count of good works to the common store'
+        : 'The common store. Nothing here belongs to one friar.';
       if (inp.interact && g.relics.length) { g.relics = []; g.events.push({ type: 'laydown' }); turned(g); }
+      else if (inp.interact && count) { g.works = 0; g.countGiven = true; g.events.push({ type: 'countGiven' }); turned(g); }
     } else if (near(g, s.brother, 2.8)) {
       if (g.brother.needs) {
         g.prompt = 'Hold E to sit with your brother';
         if (hold(TEND_SECONDS)) {
           g.brother.tended++; g.brother.needs = false; g.brother.needT = 80;
           g.events.push({ type: 'tend' });
+          countWork(g);
           turned(g);
           if (g.night.active) { g.ended = true; g.events.push({ type: 'dawn' }); }
         }
@@ -306,7 +342,7 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (near(g, s.tree, 2.6)) {
       if (g.home.carryingWater) {
         g.prompt = 'Press E to water the garden';
-        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); }
+        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); countWork(g); }
       } else g.prompt = 'The garden is dry. The well is close by.';
     } else if (near(g, s.cell, 2.2)) {
       // Rest: the body is cared for, not despised. In the night, sleep will not come.
@@ -341,9 +377,23 @@ function interactions(g: Game, inp: Input, dt: number) {
       if (st.cords > 0) {
         g.prompt = `The narrow gate stays shut while you carry ${cordWord(st.cords)}. Press X to lay one relic down.`;
         if (g.gateWarnT <= 0) { g.gateWarnT = 10; g.events.push({ type: 'gateShut' }); }
+      } else if (g.depth === 2 && !g.second.prayedAfter) {
+        g.second.reachedGate = true;
+        g.prompt = 'The gate does not move. The bell of the Carmel is ringing. Go home, pray, and come back.';
+        if (g.gateWarnT <= 0) { g.gateWarnT = 10; g.events.push({ type: 'gateWaits' }); }
+      } else if (g.enemies.some((e) => e.kind === 'pride')) {
+        g.prompt = g.works > 0 ? 'Something stands in the gate. It grows when you strike it.' : 'Something stands in the gate.';
       } else {
         g.prompt = 'Press E to go through the narrow gate';
-        if (inp.interact) beginNight(g);
+        if (inp.interact) {
+          if (g.depth >= 3) beginNight(g);
+          else {
+            g.cleared = g.depth;
+            g.second = { reachedGate: false, prayedAfter: false, bellT: 12 };
+            g.events.push({ type: 'cleared' });
+            travel(g, 'carmel', { x: g.carmel.spots.gate.x, z: g.carmel.spots.gate.z + CELL });
+          }
+        }
       }
     } else if (near(g, s.wayBack, 2.6)) {
       g.prompt = 'Press E to return to the Carmel';
@@ -360,6 +410,8 @@ function currentFaults(g: Game): Fault[] {
   if (g.night.active && g.night.forcingT > 3) f.push('forcing');
   if (st.cords >= 3 || (atGate && st.cords > 0)) f.push('cords');
   if (st.favours >= 2) f.push('favours');
+  if (atGate && g.depth === 2 && st.cords === 0 && !g.second.prayedAfter) f.push('faint');
+  if (g.cleared === 2 && !g.countGiven && g.works >= 3) f.push('counting');
   return f;
 }
 
@@ -426,9 +478,19 @@ export function step(g: Game, inp: Input, dt: number): void {
   if (g.zone === 'dwelling') {
     if (!night.active) {
       const room = roomIndexAt(g.dwelling, p.x, p.z);
-      if (room > 0 && room < g.dwelling.rooms.length - 1 && !g.seenRooms.has(room)) {
+      const last = g.dwelling.rooms.length - 1;
+      if (room > 0 && !g.seenRooms.has(room)) {
         g.seenRooms.add(room);
-        spawnPack(g, room);
+        if (room < last) spawnPack(g, room);
+        else if (g.depth === 3) {
+          const gate = g.dwelling.spots.narrowGate;
+          spawnEnemy(g, 'pride', gate.x, gate.z - 1);
+        }
+      }
+      // In the second dwelling the bell of the Carmel carries into the ruins.
+      if (g.depth === 2) {
+        g.second.bellT -= dt;
+        if (g.second.bellT <= 0) { g.second.bellT = 24; g.events.push({ type: 'call' }); }
       }
     }
     for (const e of g.enemies) {
@@ -468,4 +530,25 @@ export function step(g: Game, inp: Input, dt: number): void {
     if (guideEv === 'appear') placeGuide(g); else g.guidePos = null;
     g.events.push({ type: 'guide', what: guideEv });
   }
+}
+
+/** What is worth keeping between visits. Plain data, safe to store as JSON. */
+export interface Save {
+  cleared: number; works: number; countGiven: boolean;
+  tended: number; neglected: number; garden: number; relics: Relic[];
+}
+export const snapshot = (g: Game): Save => ({
+  cleared: g.cleared, works: g.works, countGiven: g.countGiven,
+  tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, relics: g.relics,
+});
+export function restore(g: Game, s: Partial<Save>): void {
+  const whole = (n: unknown, max: number) => (typeof n === 'number' && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
+  g.cleared = whole(s.cleared, 2);
+  g.depth = g.cleared + 1;
+  g.works = whole(s.works, 999);
+  g.countGiven = s.countGiven === true;
+  g.brother.tended = whole(s.tended, 999);
+  g.brother.neglected = whole(s.neglected, 999);
+  g.home.garden = whole(s.garden, 999);
+  if (Array.isArray(s.relics)) g.relics = s.relics.slice(0, MAX_RELICS);
 }

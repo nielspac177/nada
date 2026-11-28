@@ -7,6 +7,7 @@
 export interface Quote { who: string; text: string; source: string }
 
 const JOHN = 'St John of the Cross';
+const TERESA = 'St Teresa of Ávila';
 
 export const QUOTES = {
   cords: {
@@ -34,13 +35,23 @@ export const QUOTES = {
     text: 'In this detachment the spiritual soul finds its quiet and repose; for, since it covets nothing, nothing wearies it when it is lifted up, and nothing oppresses it when it is cast down…',
     source: 'Ascent of Mount Carmel, I.13.13',
   },
+  faint: {
+    who: TERESA,
+    text: '…now the devils set on us the reptiles, that is to say, thoughts about the world and its joys which they picture as unending…',
+    source: 'Interior Castle, II.1',
+  },
+  counting: {
+    who: TERESA,
+    text: '…it is a slight lack of humility to think that our wretched services can win so great a reward…',
+    source: 'Interior Castle, IV.2.8',
+  },
   gate: {
     who: JOHN,
     text: 'In order to arrive at possessing everything, desire to possess nothing.',
     source: 'Ascent of Mount Carmel, I.13.11',
   },
   dawn: {
-    who: 'St Teresa of Ávila',
+    who: TERESA,
     text: 'I think the most certain sign that we keep these two commandments is that we have a genuine love for others.',
     source: 'Interior Castle, V.3.8',
   },

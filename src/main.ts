@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { idleInput, newGame, step, type Ev, type Game } from './sim/game';
+import { idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
 import { createStage, type Stage } from './render/stage';
@@ -32,6 +32,15 @@ async function main() {
 
   const seedParam = new URLSearchParams(location.search).get('seed');
   const g: Game = newGame(seedParam ? Number(seedParam) : Date.now() % 1e9);
+  // Progress is kept in this browser only.
+  const SAVE_KEY = 'nada-save-v1';
+  const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot(g))); } catch { /* private mode: play without saving */ } };
+  try {
+    const stored = localStorage.getItem(SAVE_KEY);
+    if (stored) restore(g, JSON.parse(stored));
+  } catch { /* a damaged save is ignored */ }
+  hud.setResume(g.cleared, () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); });
+  const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling'];
   let world: World = buildWorld(g.level, 1);
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
@@ -60,7 +69,8 @@ async function main() {
     switch (ev.type) {
       case 'zone':
         rebuildWorld();
-        hud.toast(g.zone === 'carmel' ? 'The Carmel.' : g.night.active ? 'The First Dwelling, in the night.' : 'The First Dwelling.');
+        hud.toast(g.zone === 'carmel' ? 'The Carmel.' : `${DWELLING[g.depth]}${g.night.active ? ', in the night.' : '.'}`);
+        if (g.zone === 'carmel') save();
         break;
       case 'swing': sound.swing(); break;
       case 'word': sound.word(); break;
@@ -77,10 +87,15 @@ async function main() {
       case 'full': hud.toast('Your hands are full.'); break;
       case 'laydown': hud.toast('You laid it down.'); break;
       case 'bell': sound.bell(); hud.toast('A bell rings. Your brother is calling from his cell.', 6); break;
-      case 'tend': hud.toast('You sat with him a while.', 5); break;
+      case 'tend': hud.toast('You sat with him a while.', 5); save(); break;
+      case 'cleared': hud.toast(`You pass through the narrow gate. ${DWELLING[g.cleared + 1]} lies beyond the wall.`, 8); sound.bell(); save(); break;
+      case 'call': sound.bell(true); break;
+      case 'gateWaits': sound.bell(); break;
+      case 'work': hud.toast(`A good work. The count stands at ${g.works}.`, 3); break;
+      case 'countGiven': hud.toast('You gave the count away. The game counts no more.', 7); save(); break;
       case 'pray': sound.bell(true); break;
       case 'draw': hud.toast('You draw the water up by hand. It is heavy.', 5); break;
-      case 'water': hud.toast('The garden drinks.', 4); break;
+      case 'water': hud.toast('The garden drinks.', 4); save(); break;
       case 'rest': hud.toast('You sleep a little.', 4); break;
       case 'gateShut': hud.say(QUOTES.gate, 9); break;
       case 'night':

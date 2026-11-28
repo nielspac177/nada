@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import type { EnemyKind, Game } from '../sim/game';
 import { countCords } from '../sim/loot';
+import { QUOTES } from '../sim/quotes';
 import { buildCreatures } from './demons';
 import { buildFriar, poseFriar, setOpacity, type Friar } from './friar';
 
@@ -20,9 +21,12 @@ export function createActors(scene: THREE.Scene): Actors {
   const friar = buildFriar();
   const guide = buildFriar({ habit: 0x6a5642, mantle: 0xf4ecd8, staff: false, ghost: true, hoodUp: true });
   guide.group.scale.setScalar(0.94); // John was a small man
-  setOpacity(guide, 0);
-  scene.add(friar.group, guide.group);
-  let guideOpacity = 0, friarYaw = 0;
+  const teresa = buildFriar({ habit: 0x5c4634, mantle: 0xf4ecd8, staff: false, ghost: true, hoodUp: true, veil: 0x14110f });
+  teresa.group.scale.setScalar(0.96);
+  setOpacity(guide, 0); setOpacity(teresa, 0);
+  scene.add(friar.group, guide.group, teresa.group);
+  const fade = new Map([[guide, 0], [teresa, 0]]);
+  let friarYaw = 0;
 
   // Creatures: one fused mesh per kind, drawn once for the whole pack.
   const models = buildCreatures();
@@ -87,14 +91,19 @@ export function createActors(scene: THREE.Scene): Actors {
       sweepMat.opacity = (p.swingT / 0.28) * 0.5;
 
       // Guide
-      const want = g.guidePos && g.guide.active ? 0.85 : 0;
-      guideOpacity += (want - guideOpacity) * (1 - Math.exp(-2.5 * dt));
-      setOpacity(guide, guideOpacity);
-      if (g.guidePos) {
-        guide.group.position.set(g.guidePos.x, 0, g.guidePos.z);
-        guide.group.rotation.y = Math.atan2(p.x - g.guidePos.x, p.z - g.guidePos.z);
+      // Whoever wrote the words is the one who appears.
+      const speaker = g.guidePos && g.guide.active
+        ? (QUOTES[g.guide.active.counsel].who.includes('Teresa') ? teresa : guide) : null;
+      for (const [figure, now] of fade) {
+        const next = now + ((figure === speaker ? 0.85 : 0) - now) * (1 - Math.exp(-2.5 * dt));
+        fade.set(figure, next);
+        setOpacity(figure, next);
+        if (figure === speaker && g.guidePos) {
+          figure.group.position.set(g.guidePos.x, 0, g.guidePos.z);
+          figure.group.rotation.y = Math.atan2(p.x - g.guidePos.x, p.z - g.guidePos.z);
+        }
+        poseFriar(figure, { moving: false, swing: 0, kneel: false, t, dt });
       }
-      poseFriar(guide, { moving: false, swing: 0, kneel: false, t, dt });
 
       // Cords
       const n = Math.min(cords.length, countCords(g.relics));
@@ -117,7 +126,7 @@ export function createActors(scene: THREE.Scene): Actors {
       });
 
       // Creatures
-      const counts: Record<EnemyKind, number> = { viper: 0, toad: 0, glutton: 0, shade: 0 };
+      const counts: Record<EnemyKind, number> = { viper: 0, toad: 0, glutton: 0, shade: 0, pride: 0 };
       let eyeCount = 0;
       for (const e of g.enemies) {
         const model = models[e.kind], i = counts[e.kind];
@@ -128,7 +137,7 @@ export function createActors(scene: THREE.Scene): Actors {
         let yaw = Math.atan2(p.x - e.x, p.z - e.z), y = 0, pitch = lunge * 0.35, roll = 0;
         if (e.kind === 'viper') { yaw += Math.sin(t * 9 + e.id) * 0.3; roll = Math.sin(t * 9 + e.id + 1) * 0.12; }
         else if (e.kind === 'toad') y = Math.abs(Math.sin(t * 4 + e.id)) * 0.28;
-        else if (e.kind === 'glutton') { y = Math.sin(t * 3 + e.id) * 0.05; roll = Math.sin(t * 2.2 + e.id) * 0.05; pitch += 0.12; }
+        else if (e.kind === 'glutton' || e.kind === 'pride') { y = Math.sin(t * 3 + e.id) * 0.05; roll = Math.sin(t * 2.2 + e.id) * 0.05; pitch += 0.12; }
         else { y = 0.08 + Math.sin(t * 1.6 + e.id) * 0.08; roll = Math.sin(t * 1.3 + e.id) * 0.07; }
         const fx = Math.sin(yaw), fz = Math.cos(yaw);
         const px = e.x + fx * lunge * 0.4, pz = e.z + fz * lunge * 0.4;

@@ -110,6 +110,22 @@ function devourer(): THREE.BufferGeometry[] {
   return parts;
 }
 
+/** Pride: the same tall demon, crowned, in the colour of old gold. */
+function proud(): THREE.BufferGeometry[] {
+  const gold = 0xd9a520;
+  const parts = devourer();
+  for (const g of parts) {
+    const c = g.attributes.color;
+    for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.55 + 0.16, c.getY(i) * 0.9 + 0.11, c.getZ(i) * 0.5 + 0.02);
+  }
+  parts.push(part(new THREE.TorusGeometry(0.2, 0.035, 5, 10), gold, [0, 1.84, 0.18], [Math.PI / 2, 0, 0]));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    parts.push(part(cone(0.04, 0.2, 4), gold, [Math.sin(a) * 0.2, 1.95, 0.18 + Math.cos(a) * 0.2]));
+  }
+  return parts;
+}
+
 /** A hooded shape with nothing in the hood. */
 function shade(): THREE.BufferGeometry[] {
   const cloth = 0x0d0d15;
@@ -142,5 +158,6 @@ export function buildCreatures(): Record<EnemyKind, CreatureModel> {
     toad: { geometry: fuse(hoarder()), eye: [0.25, 0.96, 0.58], eyeSize: 0.05 },
     glutton: { geometry: fuse(devourer()), eye: [0.08, 1.67, 0.42], eyeSize: 0.035 },
     shade: { geometry: fuse(shade()), eye: [0.06, 1.82, 0.26], eyeSize: 0.022 },
+    pride: { geometry: fuse(proud()), eye: [0.08, 1.67, 0.42], eyeSize: 0.04 },
   };
 }

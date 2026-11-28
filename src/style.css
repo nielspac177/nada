@@ -58,3 +58,6 @@ body { font-family: var(--serif); color: var(--bone); }
 #begin:hover { background: var(--bone); }
 #end-record { font-size: 15px; margin-top: 10px; }
 .small { font-size: 12px; opacity: 0.7; margin-top: 26px; }
+
+#works { position: absolute; left: 28px; top: 56px; font-size: 14px; color: var(--gold); letter-spacing: 0.06em; }
+#again { font: inherit; font-size: 12px; margin-top: 12px; background: none; border: 0; color: var(--bone); opacity: 0.7; text-decoration: underline; cursor: pointer; }
