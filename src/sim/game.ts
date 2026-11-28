@@ -29,7 +29,8 @@ export const idleInput = (): Input => ({
 export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
-      | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished' }
+      | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
+      | 'light' | 'night2' | 'morning' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -61,6 +62,10 @@ export interface Game {
   quiet: { nextT: number; activeT: number; came: boolean; strainT: number };
   /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
   fifth: { served: number };
+  /** Dwelling VI: lights that come unasked and advance nothing. */
+  sixth: { rooms: number[]; activeT: number; spot: Spot | null; seekT: number };
+  /** The second night: the player's hands are taken off the game. */
+  night2: { active: boolean; t: number };
   gateWarnT: number; prompt: string; events: Ev[];
 }
 
@@ -73,7 +78,8 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
   pride: { hp: 60, dmg: 6, speed: 2.2, scale: 1.4 },
 };
 const MAX_SHADES = 36;
-export const LAST_DWELLING = 5;
+export const LAST_DWELLING = 6;
+export const NIGHT2_SECONDS = 45;
 /** What the difficult brother asks for, in turn, and what he says afterwards. */
 export const ASKS = [
   { need: 'water', ask: 'He wants water from the well.', after: 'He says you were slow.' },
@@ -119,6 +125,8 @@ export function newGame(seed: number): Game {
     works: 0, countGiven: false,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
+    sixth: { rooms: [], activeT: 0, spot: null, seekT: 0 },
+    night2: { active: false, t: 0 },
     gateWarnT: 0, prompt: '', events: [],
   };
 }
@@ -144,6 +152,7 @@ function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
 function newDwelling(g: Game) {
   g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
   g.quiet = { nextT: g.rng.range(30, 60), activeT: 0, came: false, strainT: 0 };
+  g.sixth = { rooms: [], activeT: 0, spot: null, seekT: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
   if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
@@ -185,7 +194,7 @@ function spawnPack(g: Game, roomIndex: number) {
   const skew = total >= 8 ? Math.max(g.kills.staff, g.kills.word) / total : 0;
   const kinds: EnemyKind[] = [];
   // From the fourth dwelling the reptiles seldom get in; in the fifth there are none.
-  const vipers = g.depth >= 5 ? 0 : g.depth === 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
+  const vipers = g.depth === 5 ? 0 : g.depth >= 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
   for (let i = 0; i < vipers; i++) kinds.push('viper');
   for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
   if (skew > 0.85) kinds.push('glutton', 'glutton');
@@ -236,6 +245,19 @@ function countWork(g: Game) {
   if (g.cleared !== 2 || g.countGiven || g.night.active) return;
   g.works++;
   g.events.push({ type: 'work' });
+}
+
+/** The seventh dwelling is the same house. The game ends at the first ordinary act of service. */
+function ordinaryWork(g: Game) {
+  if (g.cleared !== 6 || g.ended) return;
+  g.cleared = 7; g.ended = true;
+  g.events.push({ type: 'finished' });
+}
+
+function beginSecondNight(g: Game) {
+  g.night2 = { active: true, t: 0 };
+  g.enemies = []; g.drops = []; g.bolts = []; g.guidePos = null;
+  g.events.push({ type: 'night2' });
 }
 
 function hurtPlayer(g: Game, amount: number) {
@@ -339,6 +361,7 @@ function interactions(g: Game, inp: Input, dt: number) {
           g.brother.tended++; g.brother.needs = false; g.brother.needT = 80;
           g.events.push({ type: 'tend' });
           countWork(g);
+          ordinaryWork(g);
           turned(g);
           if (g.night.active) {
             // The night ends. He did nothing to end it.
@@ -376,7 +399,7 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (near(g, s.tree, 2.6)) {
       if (g.home.carryingWater) {
         g.prompt = 'Press E to water the garden';
-        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); countWork(g); }
+        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); countWork(g); ordinaryWork(g); }
       } else g.prompt = 'The garden is dry. The well is close by.';
     } else if (near(g, s.cell, 2.2)) {
       // Rest: the body is cared for, not despised. In the night, sleep will not come.
@@ -386,8 +409,10 @@ function interactions(g: Game, inp: Input, dt: number) {
         g.prompt = 'Hold E to rest a while';
         if (hold(2.5)) { p.hp = st.maxHp; g.home.rested++; g.events.push({ type: 'rest' }); }
       }
+    } else if (near(g, s.gate, 2.6) && g.cleared >= 6) {
+      g.prompt = 'The gate stands open. The work today is here.';
     } else if (near(g, s.gate, 2.6)) {
-      g.prompt = 'Press E to go out to the First Dwelling';
+      g.prompt = 'Press E to go out to the ruins';
       if (inp.interact) {
         if (!g.night.active) newDwelling(g);
         travel(g, 'dwelling', g.dwelling.spots.wayBack);
@@ -425,7 +450,7 @@ function interactions(g: Game, inp: Input, dt: number) {
         g.prompt = 'Press E to go through the narrow gate';
         if (inp.interact) {
           if (g.depth === 3) beginNight(g);
-          else if (g.depth >= LAST_DWELLING) { g.cleared = g.depth; g.ended = true; g.events.push({ type: 'finished' }); }
+          else if (g.depth >= LAST_DWELLING) beginSecondNight(g);
           else {
             g.cleared = g.depth;
             g.second = { reachedGate: false, prayedAfter: false, bellT: 12 };
@@ -453,6 +478,7 @@ function currentFaults(g: Game): Fault[] {
   if (g.cleared === 2 && !g.countGiven && g.works >= 3) f.push('counting');
   if (g.depth === 4 && g.zone === 'dwelling' && !g.quiet.came && g.quiet.strainT > 3) f.push('straining');
   if (atGate && g.depth === 5 && g.fifth.served < ASKS.length) f.push('avoiding');
+  if (g.depth === 6 && g.zone === 'dwelling' && g.sixth.seekT > 3) f.push('seeking');
   return f;
 }
 
@@ -462,6 +488,21 @@ export function step(g: Game, inp: Input, dt: number): void {
   g.prompt = '';
   stepBrother(g, dt);
   if (g.vision.active > 0) { g.vision.active -= dt; return; }
+  if (g.night2.active) {
+    // Nothing the player presses does anything. It ends when it ends.
+    g.night2.t += dt;
+    g.player.moving = false; g.player.recollecting = false;
+    if (g.night2.t >= NIGHT2_SECONDS) {
+      g.night2.active = false;
+      g.cleared = 6;
+      g.brother.needs = true;
+      const o = g.carmel.spots.oratory;
+      travel(g, 'carmel', { x: o.x, z: o.z + 2 * CELL });
+      g.player.hp = stats(g).maxHp;
+      g.events.push({ type: 'morning' });
+    }
+    return;
+  }
 
   const p = g.player, st = stats(g), night = g.night;
   p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
@@ -527,6 +568,18 @@ export function step(g: Game, inp: Input, dt: number): void {
           const gate = g.dwelling.spots.narrowGate;
           spawnEnemy(g, 'pride', gate.x, gate.z - 1);
         }
+      }
+      // In the sixth dwelling a light comes twice, unasked. It changes nothing.
+      if (g.depth === 6) {
+        const six = g.sixth;
+        if (six.activeT > 0) six.activeT -= dt;
+        else if ((room === 2 || room === 4) && !six.rooms.includes(room)) {
+          six.rooms.push(room); six.activeT = 7; six.spot = { x: p.x, z: p.z };
+          g.events.push({ type: 'light' });
+        }
+        // Going back to the place and trying to have it again is the fault.
+        const back = six.spot && six.activeT <= 0 && p.recollecting && dist(p.x, p.z, six.spot.x, six.spot.z) < 6;
+        six.seekT = back ? six.seekT + dt : Math.max(0, six.seekT - dt);
       }
       // In the fourth dwelling a quiet comes on its own time. Trying to bring it does nothing.
       if (g.depth === 4) {
@@ -598,7 +651,8 @@ export const snapshot = (g: Game): Save => ({
 });
 export function restore(g: Game, s: Partial<Save>): void {
   const whole = (n: unknown, max: number) => (typeof n === 'number' && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
-  g.cleared = whole(s.cleared, LAST_DWELLING - 1);
+  g.cleared = whole(s.cleared, LAST_DWELLING);
+  if (g.cleared === 6) g.brother.needs = true;
   g.fifth.served = whole(s.served, ASKS.length);
   g.depth = g.cleared + 1;
   g.works = whole(s.works, 999);
@@ -607,4 +661,30 @@ export function restore(g: Game, s: Partial<Save>): void {
   g.brother.neglected = whole(s.neglected, 999);
   g.home.garden = whole(s.garden, 999);
   if (Array.isArray(s.relics)) g.relics = s.relics.slice(0, MAX_RELICS);
+}
+
+/** One plain sentence saying what to do next. Empty when the game means to give no direction. */
+export function objective(g: Game): string {
+  if (g.ended || g.night2.active) return '';
+  const st = stats(g);
+  if (g.night.active) return g.zone === 'carmel' ? 'Your brother is awake in his cell, to the north-west.' : 'Nothing here answers. A bell is ringing at home.';
+  if (g.zone === 'carmel') {
+    if (g.cleared >= 6) return 'Do the work of the day: sit with your brother, or water the garden.';
+    if (g.brother.needs) return 'Your brother is calling from his cell, in the north-west corner.';
+    if (g.cleared === 4 && g.fifth.served < ASKS.length) {
+      return g.home.carryingWater || ASKS[g.fifth.served].need !== 'water'
+        ? 'A brother is waiting on the bench by the garden.' : 'A brother on the bench by the garden wants water. The well is beside the tree.';
+    }
+    if (g.second.reachedGate && !g.second.prayedAfter) return 'Kneel in the oratory, in the middle of the court. Then go back out.';
+    if (g.cleared === 2 && !g.countGiven && g.works >= 3) return 'You are keeping a count. The common store, in the north-east, takes whatever a friar holds.';
+    if (g.relics.length) return 'You may leave what you carry at the common store, in the north-east. The gate out is under the bell.';
+    return 'Go out by the gate under the bell, in the north wall.';
+  }
+  const atGate = near(g, g.dwelling.spots.narrowGate, 3.2);
+  if (st.cords > 0 && atGate) return 'The gate opens to empty hands. Press X to lay a relic down.';
+  if (g.depth === 2 && g.second.reachedGate && !g.second.prayedAfter) return 'Go home by the lit doorway, pray in the oratory, and come back.';
+  if (g.depth === 4 && !g.quiet.came) return atGate ? 'Wait.' : 'Find the narrow gate, the tall slit of light. Then wait there.';
+  if (g.depth === 5 && g.fifth.served < ASKS.length) return atGate ? 'Go home by the lit doorway. A brother is waiting.' : 'Find the narrow gate, the tall slit of light.';
+  if (g.enemies.some((e) => e.kind === 'pride') && g.works > 0) return 'It feeds on your count. Take the count home to the common store.';
+  return 'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.';
 }

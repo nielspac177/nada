@@ -88,7 +88,14 @@ async function main() {
       case 'laydown': hud.toast('You laid it down.'); break;
       case 'bell': sound.bell(); hud.toast('A bell rings. Your brother is calling from his cell.', 6); break;
       case 'tend': hud.toast('You sat with him a while.', 5); save(); break;
-      case 'cleared': hud.toast(`You pass through the narrow gate. ${DWELLING[g.cleared + 1]} lies beyond the wall.`, 8); sound.bell(); save(); break;
+      case 'cleared':
+        hud.toast(`You pass through the narrow gate. ${DWELLING[g.cleared + 1]} lies beyond the wall.`, 8);
+        sound.bell(); save();
+        if (g.cleared === 5) {
+          hud.say(QUOTES.dawn, 12);
+          setTimeout(() => hud.toast('At home they are saying that your prayer is a show. Someone has put out the candles by your brother\'s bed.', 12), 9000);
+        }
+        break;
       case 'call': sound.bell(true); break;
       case 'gateWaits': sound.bell(); break;
       case 'work': hud.toast(`A good work. The count stands at ${g.works}.`, 3); break;
@@ -108,7 +115,18 @@ async function main() {
         hud.toast('Dawn. The night has passed. The fourth dwelling lies beyond the wall.', 9);
         save();
         break;
-      case 'finished': hud.ending(g); document.exitPointerLock?.(); break;
+      case 'finished': hud.ending(g); document.exitPointerLock?.(); save(); break;
+      case 'light': sound.bell(true); hud.toast('A light, unasked for.', 6); break;
+      case 'night2':
+        sound.setNight(true); hud.setNight(true); hud.setHeld(true);
+        hud.say(QUOTES.fire, 30);
+        break;
+      case 'morning':
+        hud.setNight(false); hud.setHeld(false); sound.setNight(false); sound.bell();
+        hud.say(null);
+        hud.toast('Morning in the Carmel. The bell is ringing, and your brother is awake.', 10);
+        save();
+        break;
       case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
@@ -152,13 +170,17 @@ async function main() {
     visionWas = g.vision.active > 0;
 
     actors.update(g, dt, t);
-    world.setRecord(Math.max(0, g.brother.tended - g.brother.neglected));
+    // In the sixth dwelling even the one record is taken away for a while.
+    world.setRecord(g.cleared === 5 ? 0 : Math.max(0, g.brother.tended - g.brother.neglected));
     world.setGarden(g.home.garden);
-    stage.setMood(g.night.active ? 'night' : g.zone, dt);
+    stage.setMood(g.night.active || g.night2.active ? 'night' : g.cleared >= 6 && g.zone === 'carmel' ? 'morning' : g.zone, dt);
     if (world.sky) (world.sky.material as THREE.MeshBasicMaterial).color.setScalar(stage.skyLevel);
     if (world.gateLight) world.gateLight.visible = !g.night.active;
     // When the quiet comes, the same light is simply seen more clearly.
-    const exposure = g.quiet.activeT > 0 && g.zone === 'dwelling' ? 1.8 : 1.1;
+    // In the second night it is dark, and then the dark itself turns to fire.
+    const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / 45, 3) * 6 : 0;
+    const lit = (g.quiet.activeT > 0 || g.sixth.activeT > 0) && g.zone === 'dwelling';
+    const exposure = g.night2.active ? burn : lit ? 1.8 : 1.1;
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).
@@ -206,7 +228,7 @@ async function main() {
     // Music follows the scene. Battle music lingers a few seconds after the last creature falls.
     calmFor = g.enemies.some((e) => e.kind !== 'shade') ? 0 : calmFor + dt;
     if (started) {
-      sound.setScene(g.ended ? 'dawn' : g.night.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
+      sound.setScene(g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
       sound.update(dt);
     }
 

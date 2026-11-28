@@ -1,6 +1,7 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
-import { stats, type Game } from './sim/game';
+import { objective, stats, type Game } from './sim/game';
+import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,6 +13,7 @@ export interface Hud {
   number(x: number, y: number, text: string): void;
   flash(): void;
   setNight(on: boolean): void;
+  setHeld(on: boolean): void;
   setVision(on: boolean): void;
   onBegin(fn: () => void): void;
   setResume(cleared: number, startAgain: () => void): void;
@@ -22,7 +24,59 @@ export interface Hud {
 export function createHud(): Hud {
   const root = el('hud'), health = el('health'), spirit = el('spirit'), relics = el('relics');
   const prompt = el('prompt'), toastEl = el('toast'), quoteEl = el('quote'), numbers = el('numbers');
-  const works = el('works');
+  const works = el('works'), objectiveEl = el('objective');
+  const map = el<HTMLCanvasElement>('map'), pen = map.getContext('2d')!;
+  const seen = new WeakMap<Level, Uint8Array>();
+  let frame = 0;
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') map.classList.toggle('off'); });
+
+  // North is up. The Carmel is shown whole; the ruins appear as the friar walks them.
+  const drawMap = (g: Game) => {
+    const lv = g.level, p = g.player;
+    let known = seen.get(lv);
+    if (!known) { known = new Uint8Array(lv.w * lv.h); if (lv.kind === 'carmel') known.fill(1); seen.set(lv, known); }
+    const cx = Math.floor(p.x / CELL), cy = Math.floor(p.z / CELL);
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = cx + dx, y = cy + dy;
+      if (x >= 0 && y >= 0 && x < lv.w && y < lv.h && dx * dx + dy * dy <= 18) known[y * lv.w + x] = 1;
+    }
+    const size = map.width, s = size / Math.max(lv.w, lv.h);
+    const ox = (size - lv.w * s) / 2, oy = (size - lv.h * s) / 2;
+    pen.clearRect(0, 0, size, size);
+    pen.fillStyle = lv.kind === 'carmel' ? 'rgba(200, 170, 130, 0.5)' : 'rgba(150, 155, 175, 0.5)';
+    for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
+      if (known[y * lv.w + x] && cellAt(lv, x, y) === FLOOR) pen.fillRect(ox + x * s, oy + y * s, s + 0.5, s + 0.5);
+    }
+    const at = (wx: number, wz: number): [number, number] => [ox + (wx / CELL) * s, oy + (wz / CELL) * s];
+    const mark = (wx: number, wz: number, colour: string, label: string) => {
+      const [mx, my] = at(wx, wz);
+      pen.fillStyle = colour;
+      pen.fillRect(mx - 3, my - 3, 6, 6);
+      if (label) { pen.font = '9px Georgia, serif'; pen.textAlign = 'center'; pen.fillText(label, mx, my - 5); }
+    };
+    if (lv.kind === 'carmel') {
+      const sp = lv.spots;
+      mark(sp.gate.x, sp.gate.z, '#e6dcc6', 'gate');
+      mark(sp.oratory.x, sp.oratory.z, '#d9b26a', 'oratory');
+      mark(sp.brother.x, sp.brother.z, g.brother.needs ? '#ffb45a' : '#d9b26a', 'brother');
+      mark(sp.store.x, sp.store.z, '#d9b26a', 'store');
+      mark(sp.well.x, sp.well.z, '#9db8d8', 'well');
+      mark(sp.tree.x, sp.tree.z, '#7f9a6a', 'garden');
+      mark(sp.cell.x, sp.cell.z, '#d9b26a', 'cell');
+      if (g.cleared === 4) mark(sp.bench.x, sp.bench.z, '#ffb45a', 'bench');
+    } else {
+      mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
+      // In the night the gate is dark, and the map does not show it either.
+      if (!g.night.active) mark(lv.spots.narrowGate.x, lv.spots.narrowGate.z, '#ffffff', 'gate');
+    }
+    const [px, py] = at(p.x, p.z);
+    pen.save();
+    pen.translate(px, py);
+    pen.rotate(Math.PI - p.face);
+    pen.fillStyle = '#ffffff';
+    pen.beginPath(); pen.moveTo(0, -6); pen.lineTo(4, 5); pen.lineTo(-4, 5); pen.closePath(); pen.fill();
+    pen.restore();
+  };
   let toastUntil = 0, quoteUntil = 0, lastRelics = '';
 
   const rule = QUOTES.word;
@@ -61,6 +115,8 @@ export function createHud(): Hud {
       }
       const tending = g.player.tending > 0 ? ' …' : '';
       prompt.textContent = g.prompt + tending;
+      objectiveEl.textContent = objective(g);
+      if (frame++ % 5 === 0) drawMap(g);
       const counting = g.cleared === 2 && !g.countGiven && g.works > 0;
       works.textContent = counting ? `Good works: ${g.works}` : '';
       prompt.classList.toggle('show', !!g.prompt);
@@ -90,6 +146,7 @@ export function createHud(): Hud {
       root.classList.add('hurt');
     },
     setNight(on) { root.classList.toggle('night', on); },
+    setHeld(on) { root.classList.toggle('held', on); },
     setVision(on) { root.classList.toggle('vision', on); },
     setResume(cleared, startAgain) {
       if (cleared <= 0) return;
@@ -99,10 +156,10 @@ export function createHud(): Hud {
       again.addEventListener('click', startAgain);
     },
     onBegin(fn) {
-      el('begin').addEventListener('click', () => { el('title').classList.add('gone'); fn(); });
+      el('begin').addEventListener('click', () => { el('title').classList.add('gone'); root.classList.add('on'); fn(); });
     },
     ending(g) {
-      const q = QUOTES.dawn;
+      const q = QUOTES.end;
       el('end-quote').textContent = `“${q.text}”`;
       el('end-source').textContent = `${q.who}, ${q.source}`;
       const times = g.brother.tended === 1 ? 'once' : `${g.brother.tended} times`;

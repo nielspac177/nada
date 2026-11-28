@@ -12,7 +12,9 @@
         <div class="bar"><div id="health"></div></div>
         <div class="bar"><div id="spirit"></div></div>
       </div>
+      <div id="objective"></div>
       <div id="works"></div>
+      <canvas id="map" width="176" height="176"></canvas>
       <div id="relics"></div>
       <div id="numbers"></div>
       <div id="toast"></div>
@@ -30,7 +32,8 @@
           <li>You are a friar of the Carmel. Go to the gate under the bell, in the north wall, and out into the ruins.</li>
           <li>Creatures will come at you. Strike with the staff, or speak the Word from a distance. Stand still and recollect to recover.</li>
           <li>They drop relics. Each one makes you stronger and ties a cord to you.</li>
-          <li>There are five dwellings so far. Each ends at a narrow gate, and your progress is kept in this browser.</li>
+          <li>The line under the bars says what to do next, and the map in the corner shows where you have been. In the nights both go quiet.</li>
+          <li>There are seven dwellings and two nights. Each ends at a narrow gate, and your progress is kept in this browser.</li>
           <li>At the far end stands the narrow gate. It opens only to one who carries nothing. Lay relics down, or give them to the common store at home.</li>
           <li>At home the day has four parts: prayer in the oratory, your brother, work at the well and garden, rest in your cell.</li>
           <li>When a bell rings, your sick brother needs you. The game keeps a record of that and of nothing else.</li>
@@ -38,7 +41,7 @@
         <div class="keys">
           <b>W A S D</b> walk · <b>mouse</b> or <b>arrow keys</b> turn and tilt the camera · <b>wheel</b> or <b>[ ]</b> zoom<br />
           <b>click</b> or <b>J</b> staff · <b>right-click</b> or <b>K</b> the Word<br />
-          <b>E</b> act · <b>R</b> be still and recollect · <b>X</b> lay a relic down · <b>P</b> sharp or retro picture
+          <b>E</b> act · <b>R</b> be still and recollect · <b>X</b> lay a relic down · <b>P</b> sharp or retro picture · <b>M</b> map
         </div>
         <button id="begin">Begin</button>
         <div><button id="again" hidden>Start again from the first dwelling</button></div>
@@ -51,7 +54,7 @@
         <blockquote id="end-quote"></blockquote>
         <div class="source" id="end-source"></div>
         <div id="end-record"></div>
-        <div class="small">The fifth dwelling ends here. The sixth and seventh are not built yet, and no one wins them by effort.</div>
+        <div class="small">The game ends here. It can only picture the road; no one walks it by playing.</div>
       </div>
     </div>
 

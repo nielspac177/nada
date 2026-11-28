@@ -3,7 +3,7 @@ import { makeRng } from '../src/sim/rng';
 import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/dungeon';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
-import { idleInput, newGame, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -335,7 +335,7 @@ describe('the fourth and fifth dwellings', () => {
     expect(count(5)).toBe(0);
   });
 
-  it('keeps the fifth gate shut until the brother on the bench has been served, and then ends', () => {
+  it('keeps the fifth gate shut until the brother on the bench has been served', () => {
     const g = inDwelling(7, 4);
     expect(g.depth).toBe(5);
     run(g, 2);
@@ -358,8 +358,50 @@ describe('the fourth and fifth dwellings', () => {
     tap(g, { interact: true });
     atNarrowGate(g);
     tap(g, { interact: true });
+    expect(g.cleared).toBe(5);
+    expect(g.ended).toBe(false);
+  });
+
+  it('takes the game out of the player\'s hands in the second night, then ends at the first ordinary work', () => {
+    const g = inDwelling(7, 5);
+    expect(g.depth).toBe(6);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.night2.active).toBe(true);
+    const { x, z } = g.player;
+    run(g, 10, { moveX: 1, attack: true, interact: true, recollect: true });
+    expect([g.player.x, g.player.z]).toEqual([x, z]);
+    expect(g.night2.active).toBe(true);
+    run(g, NIGHT2_SECONDS);
+    expect(g.night2.active).toBe(false);
+    expect(g.zone).toBe('carmel');
+    expect(g.cleared).toBe(6);
+    expect(g.ended).toBe(false);
+    const gate = g.carmel.spots.gate;
+    g.player.x = gate.x; g.player.z = gate.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('carmel'); // nowhere left to go out to
+    const b = g.carmel.spots.brother;
+    g.player.x = b.x + 1; g.player.z = b.z + 1;
+    run(g, TEND_SECONDS + 0.2, { interactHeld: true });
     expect(g.ended).toBe(true);
+    expect(g.cleared).toBe(7);
     expect(types(g)).toContain('finished');
+  });
+
+  it('shows two unasked lights in the sixth dwelling that change nothing', () => {
+    const g = inDwelling(7, 5);
+    const room = g.dwelling.rooms[2];
+    g.player.x = (room.x + room.w / 2) * CELL; g.player.z = (room.y + room.h / 2) * CELL;
+    tap(g);
+    for (const e of g.enemies) e.dmg = 0;
+    const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works]);
+    tap(g);
+    expect(types(g)).toContain('light');
+    run(g, 8);
+    expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works])).toBe(before);
+    run(g, 5, { recollect: true });
+    expect(g.sixth.seekT).toBeGreaterThan(3);
   });
 });
 
@@ -393,8 +435,26 @@ describe('the third dwelling and saved progress', () => {
     restore(h, JSON.parse(JSON.stringify(snapshot(g))));
     expect([h.cleared, h.depth, h.works, h.brother.tended, h.home.garden]).toEqual([2, 3, 4, 6, 3]);
     restore(h, { cleared: 99, works: -5, relics: 'x' as never });
-    expect(h.cleared).toBe(4); // never past the last dwelling that exists
+    expect(h.cleared).toBe(6); // never past the last dwelling that exists
     expect(h.works).toBe(0);
+  });
+});
+
+describe('direction', () => {
+  it('always says what to do next, except where the game means to say nothing', () => {
+    const g = newGame(5);
+    expect(objective(g)).toMatch(/gate under the bell/);
+    g.brother.needs = true;
+    expect(objective(g)).toMatch(/brother is calling/);
+    g.brother.needs = false;
+    const d = inDwelling(5);
+    expect(objective(d)).toMatch(/narrow gate/);
+    d.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    atNarrowGate(d);
+    expect(objective(d)).toMatch(/Press X/);
+    for (let cleared = 0; cleared <= 5; cleared++) expect(objective(inDwelling(5, cleared)).length).toBeGreaterThan(0);
+    d.night2.active = true;
+    expect(objective(d)).toBe('');
   });
 });
 

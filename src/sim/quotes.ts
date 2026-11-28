@@ -60,6 +60,21 @@ export const QUOTES = {
     text: 'I think the most certain sign that we keep these two commandments is that we have a genuine love for others.',
     source: 'Interior Castle, V.3.8',
   },
+  seeking: {
+    who: TERESA,
+    text: '…never to pray nor desire to be led by this way yourself… it is a want of humility to desire what you have never deserved.',
+    source: 'Interior Castle, VI',
+  },
+  fire: {
+    who: JOHN,
+    text: '…in the same way as fire acts upon a log of wood in order to transform it into itself…',
+    source: 'Dark Night of the Soul, II.10.1',
+  },
+  end: {
+    who: TERESA,
+    text: 'This is the end and aim of prayer, my daughters; this is the reason of the spiritual marriage whose children are always good works.',
+    source: 'Interior Castle, VII.4.10',
+  },
   gate: {
     who: JOHN,
     text: 'In order to arrive at possessing everything, desire to possess nothing.',

@@ -5,12 +5,13 @@ import * as THREE from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
-export type MoodName = 'carmel' | 'dwelling' | 'night';
+export type MoodName = 'carmel' | 'dwelling' | 'night' | 'morning';
 interface Mood { bg: number; fog: number; density: number; hemi: number; light: number; lightColor: number; sky: number }
 
 const MOODS: Record<MoodName, Mood> = {
   carmel: { bg: 0x16111c, fog: 0x2a1c24, density: 0.02, hemi: 1.1, light: 2.2, lightColor: 0xffa860, sky: 1 },
   dwelling: { bg: 0x05060a, fog: 0x0a0c12, density: 0.036, hemi: 0.85, light: 1.5, lightColor: 0xffd9a0, sky: 0 },
+  morning: { bg: 0x8a8590, fog: 0x8f8a92, density: 0.008, hemi: 2.0, light: 3.2, lightColor: 0xfff0d8, sky: 2.6 },
   night: { bg: 0x010103, fog: 0x020308, density: 0.045, hemi: 0.4, light: 0.5, lightColor: 0x8090b0, sky: 0.04 },
 };
 

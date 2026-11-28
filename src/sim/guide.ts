@@ -1,7 +1,7 @@
 // The guide appears when the friar is going the wrong way. Ignored three
 // times, he falls silent. He returns when the friar turns of his own accord.
 
-export type Fault = 'cords' | 'favours' | 'forcing' | 'striking' | 'faint' | 'counting' | 'straining' | 'avoiding';
+export type Fault = 'cords' | 'favours' | 'forcing' | 'striking' | 'faint' | 'counting' | 'straining' | 'avoiding' | 'seeking';
 export type Counsel = Fault | 'returned';
 export type GuideEvent = 'appear' | 'vanish' | 'silenced' | 'returned';
 
