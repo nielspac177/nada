@@ -23,9 +23,14 @@ export function createActors(scene: THREE.Scene): Actors {
   guide.group.scale.setScalar(0.94); // John was a small man
   const teresa = buildFriar({ habit: 0x5c4634, mantle: 0xf4ecd8, staff: false, ghost: true, hoodUp: true, veil: 0x14110f });
   teresa.group.scale.setScalar(0.96);
-  setOpacity(guide, 0); setOpacity(teresa, 0);
-  scene.add(friar.group, guide.group, teresa.group);
-  const fade = new Map([[guide, 0], [teresa, 0]]);
+  // The monk of the Cloud: unnamed, all in white, hood up.
+  const cloud = buildFriar({ habit: 0xe6e0d0, mantle: 0xf2ecdc, staff: false, ghost: true, hoodUp: true });
+  // The brother on the bench, who is hard to love.
+  const brother = buildFriar({ habit: 0x46301f, staff: false });
+  brother.group.visible = false;
+  setOpacity(guide, 0); setOpacity(teresa, 0); setOpacity(cloud, 0);
+  scene.add(friar.group, guide.group, teresa.group, cloud.group, brother.group);
+  const fade = new Map([[guide, 0], [teresa, 0], [cloud, 0]]);
   let friarYaw = 0;
 
   // Creatures: one fused mesh per kind, drawn once for the whole pack.
@@ -93,7 +98,13 @@ export function createActors(scene: THREE.Scene): Actors {
       // Guide
       // Whoever wrote the words is the one who appears.
       const speaker = g.guidePos && g.guide.active
-        ? (QUOTES[g.guide.active.counsel].who.includes('Teresa') ? teresa : guide) : null;
+        ? (QUOTES[g.guide.active.counsel].who.includes('Teresa') ? teresa
+          : QUOTES[g.guide.active.counsel].who.includes('Cloud') ? cloud : guide) : null;
+      const bench = g.carmel.spots.bench;
+      brother.group.visible = g.zone === 'carmel' && g.cleared === 4;
+      brother.group.position.set(bench.x, 0, bench.z);
+      brother.group.rotation.y = Math.atan2(p.x - bench.x, p.z - bench.z);
+      poseFriar(brother, { moving: false, swing: 0, kneel: true, t, dt });
       for (const [figure, now] of fade) {
         const next = now + ((figure === speaker ? 0.85 : 0) - now) * (1 - Math.exp(-2.5 * dt));
         fade.set(figure, next);

@@ -45,6 +45,21 @@ export const QUOTES = {
     text: '…it is a slight lack of humility to think that our wretched services can win so great a reward…',
     source: 'Interior Castle, IV.2.8',
   },
+  straining: {
+    who: 'The Cloud of Unknowing',
+    text: 'By love may He be gotten and holden; but by thought never.',
+    source: 'chapter 6 (ed. Underhill, 1922)',
+  },
+  quiet: {
+    who: 'The Cloud of Unknowing',
+    text: 'Lift up thine heart unto God with a meek stirring of love; and mean Himself, and none of His goods.',
+    source: 'chapter 3 (ed. Underhill, 1922)',
+  },
+  avoiding: {
+    who: TERESA,
+    text: 'I think the most certain sign that we keep these two commandments is that we have a genuine love for others.',
+    source: 'Interior Castle, V.3.8',
+  },
   gate: {
     who: JOHN,
     text: 'In order to arrive at possessing everything, desire to possess nothing.',
@@ -52,7 +67,7 @@ export const QUOTES = {
   },
   dawn: {
     who: TERESA,
-    text: 'I think the most certain sign that we keep these two commandments is that we have a genuine love for others.',
+    text: 'Be sure that in proportion as you advance in fraternal charity, you are increasing in your love of God.',
     source: 'Interior Castle, V.3.8',
   },
   word: {

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { ASKS, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
 import { createStage, type Stage } from './render/stage';
@@ -40,7 +40,7 @@ async function main() {
     if (stored) restore(g, JSON.parse(stored));
   } catch { /* a damaged save is ignored */ }
   hud.setResume(g.cleared, () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); });
-  const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling'];
+  const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
   let world: World = buildWorld(g.level, 1);
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
@@ -103,7 +103,14 @@ async function main() {
         hud.toast('Night has fallen. A bell rings far behind you.', 7);
         sound.bell(true);
         break;
-      case 'dawn': hud.setNight(false); hud.ending(g); document.exitPointerLock?.(); break;
+      case 'dawn':
+        hud.setNight(false); sound.setNight(false); sound.bell();
+        hud.toast('Dawn. The night has passed. The fourth dwelling lies beyond the wall.', 9);
+        save();
+        break;
+      case 'finished': hud.ending(g); document.exitPointerLock?.(); break;
+      case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
+      case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
       case 'guide':
         if ((ev.what === 'appear' || ev.what === 'returned') && g.guide.active) {
@@ -150,6 +157,9 @@ async function main() {
     stage.setMood(g.night.active ? 'night' : g.zone, dt);
     if (world.sky) (world.sky.material as THREE.MeshBasicMaterial).color.setScalar(stage.skyLevel);
     if (world.gateLight) world.gateLight.visible = !g.night.active;
+    // When the quiet comes, the same light is simply seen more clearly.
+    const exposure = g.quiet.activeT > 0 && g.zone === 'dwelling' ? 1.8 : 1.1;
+    stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).
     const p = g.player;

@@ -194,8 +194,10 @@ describe('the night', () => {
     const b = g.carmel.spots.brother;
     g.player.x = b.x + 1; g.player.z = b.z + 1;
     run(g, TEND_SECONDS + 0.2, { interactHeld: true });
-    expect(g.ended).toBe(true);
     expect(types(g)).toContain('dawn');
+    expect(g.night.active).toBe(false);
+    expect(g.cleared).toBe(3);
+    expect(g.ended).toBe(false);
     expect(g.brother.tended).toBe(1);
   });
 });
@@ -305,6 +307,62 @@ describe('the day at home', () => {
   });
 });
 
+describe('the fourth and fifth dwellings', () => {
+  it('opens the fourth gate only after a quiet that no key brings', () => {
+    const g = inDwelling(7, 3);
+    expect(g.depth).toBe(4);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(3);
+    run(g, 5, { recollect: true });
+    expect(g.quiet.came).toBe(false);
+    expect(g.quiet.strainT).toBeGreaterThan(3);
+    run(g, 60);
+    expect(g.quiet.came).toBe(true);
+    expect(types(g)).toContain('quiet');
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(4);
+  });
+
+  it('drops fewer relics in the fourth dwelling and none in the fifth', () => {
+    const count = (depth: number) => {
+      const rng = makeRng(8);
+      let n = 0;
+      for (let i = 0; i < 400; i++) if (rollDrop(rng, { night: false, id: i, depth })) n++;
+      return n;
+    };
+    expect(count(4)).toBeLessThan(count(3) / 2);
+    expect(count(5)).toBe(0);
+  });
+
+  it('keeps the fifth gate shut until the brother on the bench has been served, and then ends', () => {
+    const g = inDwelling(7, 4);
+    expect(g.depth).toBe(5);
+    run(g, 2);
+    expect(g.enemies).toHaveLength(0);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.ended).toBe(false);
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    const { bench } = g.carmel.spots;
+    const atBench = () => { g.player.x = bench.x; g.player.z = bench.z + 1; };
+    atBench(); g.home.carryingWater = true; tap(g, { interact: true });
+    atBench(); run(g, 6.2, { interactHeld: true });
+    atBench(); g.home.carryingWater = true; tap(g, { interact: true });
+    expect(g.fifth.served).toBe(3);
+    expect(g.works).toBe(0); // nothing counts it
+    const gate = g.carmel.spots.gate;
+    g.player.x = gate.x; g.player.z = gate.z;
+    tap(g, { interact: true });
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.ended).toBe(true);
+    expect(types(g)).toContain('finished');
+  });
+});
+
 describe('the third dwelling and saved progress', () => {
   it('counts good works only in the third dwelling, and stops once the count is given to the store', () => {
     const g = newGame(3);
@@ -335,7 +393,7 @@ describe('the third dwelling and saved progress', () => {
     restore(h, JSON.parse(JSON.stringify(snapshot(g))));
     expect([h.cleared, h.depth, h.works, h.brother.tended, h.home.garden]).toEqual([2, 3, 4, 6, 3]);
     restore(h, { cleared: 99, works: -5, relics: 'x' as never });
-    expect(h.cleared).toBe(2);
+    expect(h.cleared).toBe(4); // never past the last dwelling that exists
     expect(h.works).toBe(0);
   });
 });

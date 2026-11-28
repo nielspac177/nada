@@ -186,6 +186,9 @@ export function buildWorld(level: Level, seed: number): World {
     }
     candleAt(b.x + 0.5, 0, b.z - 1);
 
+    put(new THREE.BoxGeometry(1.6, 0.12, 0.5), wood, s.bench.x, 0.5, s.bench.z - 0.5);
+    put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x - 0.65, 0.25, s.bench.z - 0.5);
+    put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x + 0.65, 0.25, s.bench.z - 0.5);
     // Common store, the friar's own cell, the well, the tree, the gate out.
     put(new THREE.BoxGeometry(1.3, 0.7, 0.8), wood, s.store.x, 0.35, s.store.z - 0.6);
     put(new THREE.BoxGeometry(1.36, 0.14, 0.86), darkWood, s.store.x, 0.77, s.store.z - 0.6, false);

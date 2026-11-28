@@ -29,7 +29,7 @@ export const idleInput = (): Input => ({
 export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
-      | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' }
+      | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -57,6 +57,10 @@ export interface Game {
   second: { reachedGate: boolean; prayedAfter: boolean; bellT: number };
   /** Dwelling III: the count of good works the game keeps, until it is given away. */
   works: number; countGiven: boolean;
+  /** Dwelling IV: a quiet that comes by itself. No key brings it. */
+  quiet: { nextT: number; activeT: number; came: boolean; strainT: number };
+  /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
+  fifth: { served: number };
   gateWarnT: number; prompt: string; events: Ev[];
 }
 
@@ -69,6 +73,13 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
   pride: { hp: 60, dmg: 6, speed: 2.2, scale: 1.4 },
 };
 const MAX_SHADES = 36;
+export const LAST_DWELLING = 5;
+/** What the difficult brother asks for, in turn, and what he says afterwards. */
+export const ASKS = [
+  { need: 'water', ask: 'He wants water from the well.', after: 'He says you were slow.' },
+  { need: 'listen', ask: 'He wants you to sit and listen.', after: 'He says you were not listening.' },
+  { need: 'water', ask: 'He wants water again.', after: 'He says it is not cold.' },
+] as const;
 
 export function stats(g: Game) {
   const b = relicBonus(g.relics);
@@ -106,6 +117,8 @@ export function newGame(seed: number): Game {
     cleared: 0, depth: 1,
     second: { reachedGate: false, prayedAfter: false, bellT: 12 },
     works: 0, countGiven: false,
+    quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
+    fifth: { served: 0 },
     gateWarnT: 0, prompt: '', events: [],
   };
 }
@@ -129,7 +142,8 @@ function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
 }
 
 function newDwelling(g: Game) {
-  g.depth = Math.min(3, g.cleared + 1);
+  g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
+  g.quiet = { nextT: g.rng.range(30, 60), activeT: 0, came: false, strainT: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
   if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
@@ -170,7 +184,9 @@ function spawnPack(g: Game, roomIndex: number) {
   // The glutton comes when the friar keeps repeating whatever pays best.
   const skew = total >= 8 ? Math.max(g.kills.staff, g.kills.word) / total : 0;
   const kinds: EnemyKind[] = [];
-  for (let i = 0; i < 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3); i++) kinds.push('viper');
+  // From the fourth dwelling the reptiles seldom get in; in the fifth there are none.
+  const vipers = g.depth >= 5 ? 0 : g.depth === 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
+  for (let i = 0; i < vipers; i++) kinds.push('viper');
   for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
   if (skew > 0.85) kinds.push('glutton', 'glutton');
   for (const kind of kinds) {
@@ -324,7 +340,12 @@ function interactions(g: Game, inp: Input, dt: number) {
           g.events.push({ type: 'tend' });
           countWork(g);
           turned(g);
-          if (g.night.active) { g.ended = true; g.events.push({ type: 'dawn' }); }
+          if (g.night.active) {
+            // The night ends. He did nothing to end it.
+            g.night = { active: false, struckRecent: 0, forcingT: 0, calmT: 0, thinT: 0 };
+            g.cleared = 3;
+            g.events.push({ type: 'dawn' });
+          }
         }
       } else {
         g.prompt = 'Your brother is sleeping.';
@@ -332,12 +353,25 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (near(g, s.oratory, 2.4)) {
       g.prompt = p.praying ? 'You kneel in the oratory.' : 'Press E to kneel and pray';
       if (inp.interact && !p.praying) beginPrayer(g);
+    } else if (g.cleared === 4 && near(g, s.bench, 2.6)) {
+      // The fifth dwelling's work is here. No count is kept and no thanks is given.
+      const ask = ASKS[g.fifth.served % ASKS.length];
+      if (g.fifth.served >= ASKS.length) g.prompt = 'Your brother has nothing to ask just now.';
+      else if (ask.need === 'water') {
+        g.prompt = g.home.carryingWater ? 'Press E to give him the water' : `Your brother on the bench. ${ask.ask}`;
+        if (inp.interact && g.home.carryingWater) { g.home.carryingWater = false; g.fifth.served++; g.events.push({ type: 'served' }); }
+      } else {
+        g.prompt = `Your brother on the bench. ${ask.ask} Hold E to stay.`;
+        if (hold(6)) { g.fifth.served++; g.events.push({ type: 'served' }); }
+      }
     } else if (near(g, s.well, 2.4)) {
       // Work: Teresa's first water, drawn by hand, "which is very laborious".
       if (g.home.carryingWater) g.prompt = 'You are carrying water. The garden is by the tree.';
       else {
-        g.prompt = 'Hold E to draw water from the well';
-        if (hold(2)) { g.home.carryingWater = true; g.events.push({ type: 'draw' }); }
+        // After the night the water stands at the rim: Teresa's second fountain.
+        const risen = g.cleared >= 3;
+        g.prompt = risen ? 'The water has risen to the rim. Hold E to fill the jar' : 'Hold E to draw water from the well';
+        if (hold(risen ? 0.4 : 2)) { g.home.carryingWater = true; g.events.push({ type: 'draw' }); }
       }
     } else if (near(g, s.tree, 2.6)) {
       if (g.home.carryingWater) {
@@ -381,12 +415,17 @@ function interactions(g: Game, inp: Input, dt: number) {
         g.second.reachedGate = true;
         g.prompt = 'The gate does not move. The bell of the Carmel is ringing. Go home, pray, and come back.';
         if (g.gateWarnT <= 0) { g.gateWarnT = 10; g.events.push({ type: 'gateWaits' }); }
+      } else if (g.depth === 4 && !g.quiet.came) {
+        g.prompt = 'The gate is shut. There is nothing here for you to do.';
+      } else if (g.depth === 5 && g.fifth.served < ASKS.length) {
+        g.prompt = 'The gate is shut. A brother at home is waiting for you.';
       } else if (g.enemies.some((e) => e.kind === 'pride')) {
         g.prompt = g.works > 0 ? 'Something stands in the gate. It grows when you strike it.' : 'Something stands in the gate.';
       } else {
         g.prompt = 'Press E to go through the narrow gate';
         if (inp.interact) {
-          if (g.depth >= 3) beginNight(g);
+          if (g.depth === 3) beginNight(g);
+          else if (g.depth >= LAST_DWELLING) { g.cleared = g.depth; g.ended = true; g.events.push({ type: 'finished' }); }
           else {
             g.cleared = g.depth;
             g.second = { reachedGate: false, prayedAfter: false, bellT: 12 };
@@ -412,6 +451,8 @@ function currentFaults(g: Game): Fault[] {
   if (st.favours >= 2) f.push('favours');
   if (atGate && g.depth === 2 && st.cords === 0 && !g.second.prayedAfter) f.push('faint');
   if (g.cleared === 2 && !g.countGiven && g.works >= 3) f.push('counting');
+  if (g.depth === 4 && g.zone === 'dwelling' && !g.quiet.came && g.quiet.strainT > 3) f.push('straining');
+  if (atGate && g.depth === 5 && g.fifth.served < ASKS.length) f.push('avoiding');
   return f;
 }
 
@@ -487,13 +528,27 @@ export function step(g: Game, inp: Input, dt: number): void {
           spawnEnemy(g, 'pride', gate.x, gate.z - 1);
         }
       }
+      // In the fourth dwelling a quiet comes on its own time. Trying to bring it does nothing.
+      if (g.depth === 4) {
+        const q = g.quiet;
+        q.strainT = p.recollecting && !q.came ? q.strainT + dt : Math.max(0, q.strainT - dt);
+        if (q.activeT > 0) {
+          q.activeT -= dt;
+          p.hp = Math.min(st.maxHp, p.hp + 25 * dt);
+          p.spirit = Math.min(100, p.spirit + 25 * dt);
+        } else if ((q.nextT -= dt) <= 0) {
+          q.activeT = 12; q.came = true; q.nextT = g.rng.range(45, 90);
+          g.enemies = g.enemies.filter((e) => dist(e.x, e.z, p.x, p.z) > 9);
+          g.events.push({ type: 'quiet' });
+        }
+      }
       // In the second dwelling the bell of the Carmel carries into the ruins.
       if (g.depth === 2) {
         g.second.bellT -= dt;
         if (g.second.bellT <= 0) { g.second.bellT = 24; g.events.push({ type: 'call' }); }
       }
     }
-    for (const e of g.enemies) {
+    for (const e of g.quiet.activeT > 0 ? [] : g.enemies) {
       e.cd -= dt; e.hitT = Math.max(0, e.hitT - dt);
       const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
       if (d > 20) continue;
@@ -535,15 +590,16 @@ export function step(g: Game, inp: Input, dt: number): void {
 /** What is worth keeping between visits. Plain data, safe to store as JSON. */
 export interface Save {
   cleared: number; works: number; countGiven: boolean;
-  tended: number; neglected: number; garden: number; relics: Relic[];
+  tended: number; neglected: number; garden: number; relics: Relic[]; served: number;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: g.cleared, works: g.works, countGiven: g.countGiven,
-  tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, relics: g.relics,
+  tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, relics: g.relics, served: g.fifth.served,
 });
 export function restore(g: Game, s: Partial<Save>): void {
   const whole = (n: unknown, max: number) => (typeof n === 'number' && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
-  g.cleared = whole(s.cleared, 2);
+  g.cleared = whole(s.cleared, LAST_DWELLING - 1);
+  g.fifth.served = whole(s.served, ASKS.length);
   g.depth = g.cleared + 1;
   g.works = whole(s.works, 999);
   g.countGiven = s.countGiven === true;

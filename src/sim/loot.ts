@@ -45,8 +45,11 @@ export function rollRelic(rng: Rng, id: number, depth: number): Relic {
 }
 
 /** In the night nothing drops, whatever is struck. */
+/** Relics thin out from the fourth dwelling and stop after it. */
+export const dropChance = (depth: number): number => (depth <= 3 ? DROP_CHANCE : depth === 4 ? DROP_CHANCE * 0.35 : 0);
+
 export function rollDrop(rng: Rng, opts: { night: boolean; id: number; depth: number }): Relic | null {
-  if (opts.night || !rng.chance(DROP_CHANCE)) return null;
+  if (opts.night || !rng.chance(dropChance(opts.depth))) return null;
   return rollRelic(rng, opts.id, opts.depth);
 }
 

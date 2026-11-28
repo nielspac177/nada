@@ -53,12 +53,12 @@ const CARMEL_MAP = [
   '#..........W...#',
   '#..............#',
   '#.C#...........#',
-  '#..#.......T...#',
+  '#..#.......T.D.#',
   '#..............#',
   '################',
 ];
 const SPOT_NAMES: Record<string, string> = {
-  G: 'gate', B: 'brother', S: 'store', O: 'oratory', W: 'well', C: 'cell', T: 'tree',
+  G: 'gate', B: 'brother', S: 'store', O: 'oratory', W: 'well', C: 'cell', T: 'tree', D: 'bench',
 };
 
 export function carmelLevel(): Level {
