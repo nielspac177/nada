@@ -638,10 +638,42 @@ describe('fourth review round', () => {
   });
 });
 
+describe('the lectern', () => {
+  it('opens one more reading with each dwelling and lets any be read again', () => {
+    const g = newGame(2);
+    const l = g.carmel.spots.lectern;
+    const read = () => { g.player.x = l.x + 1; g.player.z = l.z; tap(g, { interact: true }); const f = g.reading.film; endFilm(g); return f; };
+    expect(read()).toBe('r1');
+    expect(read()).toBe('r1'); // only one is open at the start
+    g.cleared = 1;
+    expect([read(), read(), read()].sort()).toEqual(['c1', 'r1', 'r2']);
+    g.cleared = 6;
+    const seen = new Set<string | null>();
+    for (let i = 0; i < 10; i++) seen.add(read());
+    expect(seen.size).toBe(10);
+    expect(objective(g)).not.toMatch(/lectern/);
+  });
+
+  it('holds the world still while a reading plays and is too dark to use in the night', () => {
+    const g = newGame(2);
+    const l = g.carmel.spots.lectern;
+    g.player.x = l.x + 1; g.player.z = l.z;
+    tap(g, { interact: true });
+    const x = g.player.x;
+    run(g, 2, { moveX: 1 });
+    expect(g.player.x).toBe(x);
+    endFilm(g);
+    g.night.active = true;
+    tap(g, { interact: true });
+    expect(g.reading.active).toBeLessThanOrEqual(0);
+    expect(g.prompt).toMatch(/too dark/);
+  });
+});
+
 describe('direction', () => {
   it('always says what to do next, except where the game means to say nothing', () => {
     const g = newGame(5);
-    expect(objective(g)).toMatch(/gate under the bell/);
+    expect(objective(g)).toMatch(/gate.*under the bell/);
     g.brother.needs = true;
     expect(objective(g)).toMatch(/brother is calling/);
     g.brother.needs = false;

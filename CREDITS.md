@@ -29,8 +29,35 @@ The four ink drawings and their short films in `public/vision/`, and the two pai
 
 The films also carry:
 
-- *Kyrie XI (Orbis factor)*, sung by Wikimedia Commons user Paterm, https://commons.wikimedia.org/wiki/File:Kyrie_XI.ogg, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), retrieved 2026-11-28, looped and mixed under a narration. Because of that licence, the four films in `public/vision/` are shared under CC BY-SA 3.0.
+- Music, listed film by film below.
 - A narration written for this game and spoken by a synthetic voice (Higgsfield text-to-speech). The explanations are a summary by the game's makers, with the saints' own words quoted where the film's last line names its source.
+
+### Music under each film
+
+All retrieved on 2026-11-28; each is cut to the film's length, lowered under the narration and mixed with it.
+
+| Film | Music | Performer | Source | Licence |
+|---|---|---|---|---|
+| The crucifix seen from above | *Kyrie XI (Orbis factor)* | Paterm | https://commons.wikimedia.org/wiki/File:Kyrie_XI.ogg | CC BY-SA 3.0 |
+| The angel and the dart | *Ave Virgo sanctissima* | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| The window and the ray | *Christe qui lux es et dies* | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| The log in the fire | "Agnus Dei X" Kevin MacLeod (incompetech.com) | Kevin MacLeod | https://incompetech.com | Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
+| The castle | *Regina coeli* | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| A friendship | *Ave verum corpus* | Ars Mvsica | https://archive.org/details/loquebantur2009 | Public Domain Mark |
+| Four waters | *Rorate* | Membeth | https://commons.wikimedia.org/wiki/File:Rorate.ogg | Public domain |
+| Two fountains | *Exaltata est Sancta Dei Genitrix* | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| The silkworm | *Puer natus est* | Membeth | https://commons.wikimedia.org/wiki/File:Puer.natus.est.ogg | Public domain |
+| Nothing | *Veni Sancte Spiritus* | Membeth | https://commons.wikimedia.org/wiki/File:Veni.sancte.spiritus.ogg | Public domain |
+| Martha and Mary | *Salve Regina* | Les Petits Chanteurs de Passy | https://commons.wikimedia.org/wiki/File:Petits_Chanteurs_de_Passy_-_Salve_Regina_de_Hermann_Contract.ogg | CC BY-SA 3.0 |
+| By love | "Virtutes Vocis" Kevin MacLeod (incompetech.com) | Kevin MacLeod | https://incompetech.com | Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
+| Two clouds | *Salve Regina* | Ars Mvsica | https://archive.org/details/mariam-matrem | Public Domain Mark |
+| One short word | *Veni Creator Spiritus* | Membeth | https://commons.wikimedia.org/wiki/File:Veni.creator.spiritus.ogg | Public domain |
+
+The films with CC BY-SA music ("The crucifix seen from above", "Martha and Mary") are shared under CC BY-SA 3.0.
+
+## Models
+
+The friar in `public/models/` was generated on 2026-11-28 with Higgsfield (Hunyuan 3D for the figure, its rigging tool for the skeleton and motions) and reduced with glTF Transform. The creatures, where present, were made the same way.
 
 ## Texts
 

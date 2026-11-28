@@ -2,6 +2,8 @@
 // relics on the ground, the spoken Word, the sweep of the staff.
 
 import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { MAX_DROPS, type EnemyKind, type Game } from '../sim/game';
 import { countCords } from '../sim/loot';
 import { QUOTES } from '../sim/quotes';
@@ -33,6 +35,33 @@ export function createActors(scene: THREE.Scene): Actors {
   const fade = new Map([[guide, 0], [teresa, 0], [cloud, 0]]);
   let friarYaw = 0;
 
+  // The modelled friar: a generated, textured figure with a skeleton and three motions.
+  // Until it has loaded (or if it never does) the figure built from simple shapes stands in.
+  type Motion = 'walk' | 'idle' | 'attack';
+  const motions: Partial<Record<Motion, THREE.AnimationAction>> = {};
+  let mixer: THREE.AnimationMixer | null = null, figure: THREE.Object3D | null = null, wasSwinging = false;
+  const figureLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const modelUrl = (name: string) => `${import.meta.env.BASE_URL}models/${name}.glb`;
+  figureLoader.loadAsync(modelUrl('friar')).then(async (main) => {
+    const model = main.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    model.scale.setScalar(1.78 / Math.max(0.01, box.max.y - box.min.y));
+    model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+    mixer = new THREE.AnimationMixer(model);
+    motions.walk = mixer.clipAction(main.animations[0]);
+    for (const name of ['idle', 'attack'] as const) {
+      try { motions[name] = mixer.clipAction((await figureLoader.loadAsync(modelUrl(`friar_${name}`))).animations[0]); } catch { /* that motion is simply left out */ }
+    }
+    for (const a of Object.values(motions)) { a.play(); a.setEffectiveWeight(0); }
+    friar.body.visible = false;
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.034, 1.95, 7), new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.9 }));
+    staff.position.set(0.42, 0.97, 0.12); staff.castShadow = true;
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.04), staff.material);
+    cross.position.y = 0.74; staff.add(cross);
+    friar.group.add(model, staff);
+    figure = model;
+  }).catch(() => { /* keep the simple figure */ });
+
   // Creatures: one fused mesh per kind, drawn once for the whole pack.
   const models = buildCreatures();
   const kinds = Object.keys(models) as EnemyKind[];
@@ -43,6 +72,35 @@ export function createActors(scene: THREE.Scene): Actors {
     mesh.frustumCulled = false; mesh.castShadow = true; mesh.count = 0;
     bodies[kind] = mesh;
     scene.add(mesh);
+  }
+
+  // Generated, textured creatures replace the simple ones as each file arrives.
+  // `fit` moves a model so it stands on the ground, faces forward and has the intended size.
+  const SIZE: Record<EnemyKind, { span: number; turn: number }> = {
+    viper: { span: 2.2, turn: 0 }, toad: { span: 1.5, turn: 0 }, glutton: { span: 1.9, turn: 0 },
+    shade: { span: 2.1, turn: 0 }, pride: { span: 1.9, turn: 0 },
+  };
+  const fit: Partial<Record<EnemyKind, THREE.Matrix4>> = {};
+  const placed = new THREE.Matrix4();
+  for (const kind of kinds) {
+    figureLoader.loadAsync(modelUrl(kind)).then((file) => {
+      file.scene.updateWorldMatrix(true, true);
+      let source: THREE.Mesh | null = null;
+      file.scene.traverse((o) => { if (!source && (o as THREE.Mesh).isMesh) source = o as THREE.Mesh; });
+      if (!source) return;
+      const found = source as THREE.Mesh;
+      const box = new THREE.Box3().setFromObject(file.scene), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+      const scale = SIZE[kind].span / Math.max(size.x, size.y, size.z, 0.01);
+      fit[kind] = new THREE.Matrix4().makeRotationY(SIZE[kind].turn)
+        .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
+        .multiply(new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z))
+        .multiply(found.matrixWorld);
+      const mesh = new THREE.InstancedMesh(found.geometry, found.material, MAX_PER_KIND);
+      mesh.frustumCulled = false; mesh.castShadow = true; mesh.count = 0;
+      scene.remove(bodies[kind]);
+      bodies[kind] = mesh;
+      scene.add(mesh);
+    }).catch(() => { /* keep the simple creature */ });
   }
   const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_PER_KIND * 8);
   eyes.frustumCulled = false; eyes.count = 0;
@@ -89,7 +147,25 @@ export function createActors(scene: THREE.Scene): Actors {
       d = Math.atan2(Math.sin(d), Math.cos(d));
       friarYaw += d * (1 - Math.exp(-14 * dt));
       friar.group.rotation.y = friarYaw;
-      poseFriar(friar, { moving: p.moving, swing: p.swingT / 0.28, kneel: p.praying || p.recollecting || p.tending > 0, t, dt });
+      const kneeling = p.praying || p.recollecting || p.tending > 0;
+      if (figure && mixer) {
+        for (const foot of friar.feet) foot.visible = false;
+        const swinging = p.swingT > 0 && !!motions.attack;
+        if (swinging && !wasSwinging && motions.attack) { motions.attack.reset(); motions.attack.timeScale = motions.attack.getClip().duration / 0.5; }
+        wasSwinging = swinging;
+        const want: Motion = swinging ? 'attack' : p.moving ? 'walk' : motions.idle ? 'idle' : 'walk';
+        const k = 1 - Math.exp(-12 * dt);
+        for (const [name, action] of Object.entries(motions)) {
+          action.setEffectiveWeight(action.getEffectiveWeight() + ((name === want ? 1 : 0) - action.getEffectiveWeight()) * k);
+        }
+        if (motions.walk) motions.walk.timeScale = p.moving ? 1.5 : motions.idle ? 1 : 0;
+        mixer.update(dt);
+        // Kneeling: the figure sinks into its habit and bows a little.
+        figure.position.y += ((kneeling ? -0.5 : 0) - figure.position.y) * k;
+        figure.rotation.x += ((kneeling ? 0.18 : 0) - figure.rotation.x) * k;
+      } else {
+        poseFriar(friar, { moving: p.moving, swing: p.swingT / 0.28, kneel: kneeling, t, dt });
+      }
 
       sweepHolder.position.set(p.x, 0, p.z);
       sweepHolder.rotation.y = p.face - Math.PI / 2;
@@ -156,10 +232,12 @@ export function createActors(scene: THREE.Scene): Actors {
         dummy.rotation.set(pitch, yaw, roll, 'YXZ');
         dummy.scale.setScalar(s);
         dummy.updateMatrix();
-        bodies[e.kind].setMatrixAt(i, dummy.matrix);
+        const fix = fit[e.kind];
+        bodies[e.kind].setMatrixAt(i, fix ? placed.multiplyMatrices(dummy.matrix, fix) : dummy.matrix);
 
         const [ex, ey, ez] = model.eye;
-        for (const side of [-1, 1]) {
+        // The generated creatures have eyes of their own.
+        for (const side of fix ? [] : [-1, 1]) {
           dummy.position.set(px + (fx * ez + fz * ex * side) * s, y + ey * s, pz + (fz * ez - fx * ex * side) * s);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.setScalar(model.eyeSize * s);

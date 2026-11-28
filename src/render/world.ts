@@ -191,6 +191,11 @@ export function buildWorld(level: Level, seed: number): World {
     put(new THREE.BoxGeometry(1.6, 0.12, 0.5), wood, s.bench.x, 0.5, s.bench.z - 0.5);
     put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x - 0.65, 0.25, s.bench.z - 0.5);
     put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x + 0.65, 0.25, s.bench.z - 0.5);
+    // The lectern: a stand, an open book, a candle to read by.
+    put(new THREE.BoxGeometry(0.16, 1.1, 0.16), darkWood, s.lectern.x, 0.55, s.lectern.z);
+    put(new THREE.BoxGeometry(0.7, 0.06, 0.5), wood, s.lectern.x, 1.14, s.lectern.z, false).rotation.x = 0.35;
+    put(new THREE.BoxGeometry(0.56, 0.05, 0.38), cream, s.lectern.x, 1.19, s.lectern.z + 0.01, false).rotation.x = 0.35;
+    candleAt(s.lectern.x + 0.6, 0, s.lectern.z);
     // Common store, the friar's own cell, the well, the tree, the gate out.
     put(new THREE.BoxGeometry(1.3, 0.7, 0.8), wood, s.store.x, 0.35, s.store.z - 0.6);
     put(new THREE.BoxGeometry(1.36, 0.14, 0.86), darkWood, s.store.x, 0.77, s.store.z - 0.6, false);

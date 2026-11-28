@@ -197,6 +197,7 @@ async function main() {
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
       case 'light': hud.say(null); break;
+      case 'read': hud.say(null); save(); break;
       case 'guide':
         if ((ev.what === 'appear' || ev.what === 'returned') && g.guide.active) {
           sound.bell(true);
@@ -310,7 +311,8 @@ async function main() {
     }
 
     // The drawn films: John's in the oratory, Teresa's and the window in the sixth dwelling, the fire at the end of the second night.
-    const film = g.vision.active > 0 ? 'john'
+    const film = g.reading.active > 0 ? g.reading.film
+      : g.vision.active > 0 ? 'john'
       : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
       : g.night2.active && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS ? 'fire' : null;
     if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active); sound.duck(film !== null); }

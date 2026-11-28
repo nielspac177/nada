@@ -30,7 +30,7 @@ export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
-      | 'light' | 'night2' | 'morning' }
+      | 'light' | 'night2' | 'morning' | 'read' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -70,6 +70,8 @@ export interface Game {
   sixth: { seen: number; nextT: number; activeT: number; spot: Spot | null; seekT: number };
   /** The second night: the player's hands are taken off the game. */
   night2: { active: boolean; t: number };
+  /** The lectern: which reading comes next, how many have been read, and the one showing now. */
+  reading: { next: number; read: number; active: number; film: string | null };
   gateWarnT: number; prompt: string; events: Ev[];
 }
 
@@ -84,6 +86,20 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
 const MAX_SHADES = 36;
 export const LAST_DWELLING = 6;
 export const MAX_DROPS = 48;
+/** Readings at the lectern, in the order they open. `after` is how many dwellings must be behind the friar. */
+export const READINGS = [
+  { id: 'r1', title: 'The castle', after: 0 },
+  { id: 'r2', title: 'A friendship', after: 1 },
+  { id: 'c1', title: 'By love', after: 1 },
+  { id: 'r3', title: 'Four waters', after: 2 },
+  { id: 'r4', title: 'Two fountains', after: 3 },
+  { id: 'c2', title: 'Two clouds', after: 3 },
+  { id: 'r5', title: 'The silkworm', after: 4 },
+  { id: 'c3', title: 'One short word', after: 4 },
+  { id: 'r6', title: 'Nothing', after: 5 },
+  { id: 'r7', title: 'Martha and Mary', after: 6 },
+] as const;
+export const openReadings = (g: Game) => READINGS.filter((r) => g.cleared >= r.after);
 export const NIGHT2_SECONDS = 70;
 /** Length of each drawn film, with its music and its explanation. */
 export const FILM_SECONDS = 46;
@@ -134,6 +150,7 @@ export function newGame(seed: number): Game {
     fifth: { served: 0 },
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
     night2: { active: false, t: 0 },
+    reading: { next: 0, read: 0, active: 0, film: null },
     gateWarnT: 0, prompt: '', events: [],
   };
 }
@@ -409,6 +426,21 @@ function interactions(g: Game, inp: Input, dt: number) {
         g.prompt = `Your brother on the bench. ${ask.ask} Hold E to stay.`;
         if (hold(6)) { g.fifth.served++; g.events.push({ type: 'served' }); turned(g); }
       }
+    } else if (near(g, s.lectern, 2.3)) {
+      // Study: one reading opens with each dwelling, and any of them can be read again.
+      const open = openReadings(g);
+      const pick = open[g.reading.next % open.length];
+      if (g.night.active) g.prompt = 'The lectern. It is too dark to read.';
+      else {
+        const fresh = g.reading.read < open.length ? ' (new)' : '';
+        g.prompt = `Press E to read: ${pick.title}${fresh}`;
+        if (inp.interact) {
+          g.reading.film = pick.id; g.reading.active = FILM_SECONDS;
+          g.reading.next = (g.reading.next + 1) % open.length;
+          g.reading.read = Math.min(open.length, g.reading.read + 1);
+          g.events.push({ type: 'read' });
+        }
+      }
     } else if (near(g, s.well, 2.4)) {
       // Work: Teresa's first water, drawn by hand, "which is very laborious".
       if (g.home.carryingWater) g.prompt = 'You are carrying water. The garden is by the tree.';
@@ -513,7 +545,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   g.time += dt;
   g.prompt = '';
   // While a film plays the world stands still. After a few seconds E lets the player move on.
-  for (const film of [g.vision, g.sixth] as { active?: number; activeT?: number }[]) {
+  for (const film of [g.vision, g.sixth, g.reading] as { active?: number; activeT?: number }[]) {
     const left = film.active ?? film.activeT ?? 0;
     if (left <= 0) continue;
     const next = inp.interact && left < FILM_SECONDS - 3 ? 0 : left - dt;
@@ -683,6 +715,7 @@ export interface Save {
   tended: number; neglected: number; garden: number; served: number; relics: Relic[];
   needs: boolean; needT: number; waitT: number;
   guideSilent: boolean; guideIgnored: number; visionSeen: boolean; visionHunting: boolean;
+  read: number;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -692,6 +725,7 @@ export const snapshot = (g: Game): Save => ({
   relics: g.relics,
   needs: g.brother.needs, needT: Math.max(0, g.brother.needT), waitT: Math.max(0, g.brother.waitT),
   guideSilent: g.guide.silent, guideIgnored: g.guide.ignored, visionSeen: g.vision.seen, visionHunting: g.vision.hunting,
+  read: g.reading.read,
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -714,7 +748,7 @@ export function restore(g: Game, data: unknown): boolean {
   const flag = (b: unknown) => b === undefined || typeof b === 'boolean';
   if (!whole(s.cleared, LAST_DWELLING) || !whole(s.works ?? 0, 9999) || !whole(s.tended ?? 0, 9999)
     || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
-    || !whole(s.lights ?? 0, 2)) return false;
+    || !whole(s.lights ?? 0, 2) || !whole(s.read ?? 0, READINGS.length)) return false;
   if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter,
     s.needs, s.guideSilent, s.visionSeen, s.visionHunting].every(flag)) return false;
   const seconds = (n: unknown) => n === undefined || (typeof n === 'number' && n >= 0 && n <= 600);
@@ -748,6 +782,8 @@ export function restore(g: Game, data: unknown): boolean {
   }
   g.guide.silent = s.guideSilent === true;
   g.guide.ignored = (s.guideIgnored ?? 0) as number;
+  g.reading.read = (s.read ?? 0) as number;
+  g.reading.next = g.reading.read % Math.max(1, openReadings(g).length);
   g.vision.seen = s.visionSeen === true;
   g.vision.hunting = s.visionHunting === true;
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
@@ -773,6 +809,7 @@ export function objective(g: Game): string {
     if (g.cleared === 2 && g.countGiven && !g.servedUnseen) return 'Nothing is counted now. Your brother, or the garden, still wants looking after.';
     if (g.cleared === 2 && !g.countGiven && g.works >= 3) return 'You are keeping a count. The common store, in the north-east, takes whatever a friar holds.';
     if (g.relics.length) return 'You may leave what you carry at the common store, in the north-east. The gate out is under the bell.';
+    if (g.reading.read < openReadings(g).length) return 'There is something new to read at the lectern, in front of the oratory. The gate out is under the bell.';
     return 'Go out by the gate under the bell, in the north wall.';
   }
   const atGate = near(g, g.dwelling.spots.narrowGate, 3.2);
@@ -810,11 +847,13 @@ export function decodeSave(code: string): unknown {
 
 /** Called by the page while a film is really playing, with the seconds it has left. */
 export function holdFilm(g: Game, secondsLeft: number): void {
-  if (g.vision.active > 0) g.vision.active = Math.max(0.2, secondsLeft);
+  if (g.reading.active > 0) g.reading.active = Math.max(0.2, secondsLeft);
+  else if (g.vision.active > 0) g.vision.active = Math.max(0.2, secondsLeft);
   else if (g.sixth.activeT > 0) g.sixth.activeT = Math.max(0.2, secondsLeft);
 }
 /** Called when the film has finished, failed, or cannot be shown. */
 export function endFilm(g: Game): void {
   g.vision.active = Math.min(g.vision.active, 0);
+  g.reading.active = Math.min(g.reading.active, 0);
   g.sixth.activeT = Math.min(g.sixth.activeT, 0);
 }

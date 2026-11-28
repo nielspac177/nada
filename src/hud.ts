@@ -73,6 +73,7 @@ export function createHud(): Hud {
       mark(sp.well.x, sp.well.z, '#9db8d8', 'well');
       mark(sp.tree.x, sp.tree.z, '#7f9a6a', 'garden');
       mark(sp.cell.x, sp.cell.z, '#d9b26a', 'cell');
+      mark(sp.lectern.x, sp.lectern.z, '#e6dcc6', 'lectern');
       if (g.cleared === 4) mark(sp.bench.x, sp.bench.z, '#ffb45a', 'bench');
     } else {
       mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
