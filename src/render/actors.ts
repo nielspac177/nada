@@ -19,6 +19,9 @@ export interface Actors {
   update(g: Game, dt: number, t: number): void;
 }
 
+// Instance tints for the creatures: pale before a blow, dull while dazed.
+const TINT_NONE = new THREE.Color(1, 1, 1), TINT_TELL = new THREE.Color(3.2, 2.6, 2.2), TINT_STUN = new THREE.Color(0.45, 0.45, 0.6);
+
 export function createActors(scene: THREE.Scene): Actors {
   const friar = buildFriar();
   const guide = buildFriar({ habit: 0x6a5642, mantle: 0xf4ecd8, staff: false, ghost: true, hoodUp: true });
@@ -148,6 +151,11 @@ export function createActors(scene: THREE.Scene): Actors {
   sweep.rotation.x = -Math.PI / 2; sweep.position.y = 0.95;
   sweepHolder.add(sweep);
   scene.add(sweepHolder);
+  // The Name: a ring of light that spreads out from him along the ground.
+  const nameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.9, 1.3), transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const nameRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), nameMat);
+  nameRing.rotation.x = -Math.PI / 2;
+  scene.add(nameRing);
 
   // Cords: a rope from the waist to a weight dragged along the ground.
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 });
@@ -210,8 +218,17 @@ export function createActors(scene: THREE.Scene): Actors {
       }
 
       sweepHolder.position.set(p.x, 0, p.z);
+      // In the wide sweep the whole figure goes round with the staff.
+      if (p.sweepT > 0) friar.group.rotation.y = friarYaw + (1 - p.sweepT / 0.4) * Math.PI * 2;
+      // In the side-step he leans low into it.
+      friar.group.rotation.x = p.dodgeT > 0 ? 0.35 : 0;
       sweepHolder.rotation.y = p.face - Math.PI / 2;
       sweepMat.opacity = (p.swingT / 0.28) * 0.5;
+      const spread = 1 - p.nameT / 0.6;
+      nameRing.visible = p.nameT > 0;
+      nameRing.position.set(p.x, 0.25, p.z);
+      nameRing.scale.setScalar(0.5 + spread * 5);
+      nameMat.opacity = (1 - spread) * 0.8;
 
       // Guide
       // Whoever wrote the words is the one who appears.
@@ -261,13 +278,16 @@ export function createActors(scene: THREE.Scene): Actors {
         const model = models[e.kind], i = counts[e.kind];
         if (i >= MAX_PER_KIND) continue;
         counts[e.kind]++;
-        const s = e.scale * (e.hitT > 0 ? 1.18 : 1);
-        const lunge = Math.min(1, Math.max(0, (e.cd - 1.1) / 0.3));
+        // The warning: it swells and rears back, and turns pale, before the blow.
+        const tell = e.windT > 0 ? 1 : 0;
+        const s = e.scale * (e.hitT > 0 ? 1.18 : 1 + tell * (0.12 + 0.06 * Math.sin(t * 40)));
+        const lunge = e.dashT > 0 ? 1 : tell ? -0.6 : 0;
         let yaw = Math.atan2(p.x - e.x, p.z - e.z), y = 0, pitch = lunge * 0.35, roll = 0;
         if (e.kind === 'viper') { yaw += Math.sin(t * 9 + e.id) * 0.3; roll = Math.sin(t * 9 + e.id + 1) * 0.12; }
         else if (e.kind === 'toad') y = Math.abs(Math.sin(t * 4 + e.id)) * 0.28;
         else if (e.kind === 'glutton' || e.kind === 'pride') { y = Math.sin(t * 3 + e.id) * 0.05; roll = Math.sin(t * 2.2 + e.id) * 0.05; pitch += 0.12; }
         else { y = 0.08 + Math.sin(t * 1.6 + e.id) * 0.08; roll = Math.sin(t * 1.3 + e.id) * 0.07; }
+        if (e.stunT > 0) { roll = 0.5; pitch = -0.25; yaw += Math.sin(t * 5 + e.id) * 0.2; }
         const fx = Math.sin(yaw), fz = Math.cos(yaw);
         const px = e.x + fx * lunge * 0.4, pz = e.z + fz * lunge * 0.4;
         dummy.position.set(px, y, pz);
@@ -276,6 +296,7 @@ export function createActors(scene: THREE.Scene): Actors {
         dummy.updateMatrix();
         const fix = fit[e.kind];
         bodies[e.kind].setMatrixAt(i, fix ? placed.multiplyMatrices(dummy.matrix, fix) : dummy.matrix);
+        bodies[e.kind].setColorAt(i, tell ? TINT_TELL : e.stunT > 0 ? TINT_STUN : TINT_NONE);
 
         const [ex, ey, ez] = model.eye;
         // The generated creatures have eyes of their own.
@@ -292,6 +313,8 @@ export function createActors(scene: THREE.Scene): Actors {
       for (const kind of kinds) {
         bodies[kind].count = counts[kind];
         bodies[kind].instanceMatrix.needsUpdate = true;
+        const tint = bodies[kind].instanceColor;
+        if (tint) tint.needsUpdate = true;
       }
       eyes.count = eyeCount;
       eyes.instanceMatrix.needsUpdate = true;

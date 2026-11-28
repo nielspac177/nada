@@ -12,6 +12,14 @@ export type EnemyKind = 'viper' | 'toad' | 'glutton' | 'shade' | 'pride';
 export interface Enemy {
   id: number; kind: EnemyKind; x: number; z: number;
   hp: number; scale: number; dmg: number; speed: number; cd: number; hitT: number;
+  /** Seconds left of the warning before its blow lands. */
+  windT: number;
+  /** Seconds it cannot act. */
+  stunT: number;
+  /** Being thrown back. */
+  kx: number; kz: number;
+  /** The glutton's charge: seconds left, and its direction. */
+  dashT: number; ax: number; az: number;
 }
 export interface Bolt { x: number; z: number; dx: number; dz: number; life: number }
 export interface Drop { relic: Relic; x: number; z: number }
@@ -20,17 +28,20 @@ export interface Input {
   moveX: number; moveZ: number; aimX: number; aimZ: number;
   attack: boolean; word: boolean; recollect: boolean;
   interact: boolean; interactHeld: boolean; layDown: boolean;
+  dodge: boolean; sweep: boolean; name: boolean;
 }
 export const idleInput = (): Input => ({
   moveX: 0, moveZ: 0, aimX: 0, aimZ: -1,
   attack: false, word: false, recollect: false, interact: false, interactHeld: false, layDown: false,
+  dodge: false, sweep: false, name: false,
 });
 
 export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
-      | 'light' | 'night2' | 'morning' | 'read' }
+      | 'light' | 'night2' | 'morning' | 'read'
+      | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -43,6 +54,14 @@ export interface Game {
     x: number; z: number; face: number; hp: number; spirit: number;
     swingT: number; swingCd: number; wordCd: number; hurtT: number;
     moving: boolean; recollecting: boolean; praying: boolean; tending: number;
+    /** Which blow of three comes next, and how long the run of blows stays open. */
+    combo: number; comboT: number;
+    /** The side-step: time left, its direction, the wait before another, and the time no blow can land. */
+    dodgeT: number; dodgeX: number; dodgeZ: number; dodgeCd: number; guardT: number;
+    /** The wide sweep: its wind-up, and the wait before another. */
+    sweepT: number; sweepCd: number;
+    /** The Name called aloud: the ring still spreading, and the wait before he can call again. */
+    nameT: number; nameCd: number;
   };
   relics: Relic[]; enemies: Enemy[]; bolts: Bolt[]; drops: Drop[];
   seenRooms: Set<number>; kills: { staff: number; word: number };
@@ -72,6 +91,8 @@ export interface Game {
   night2: { active: boolean; t: number };
   /** The lectern: which reading comes next, how many have been read, and the one showing now. */
   reading: { next: number; read: number; active: number; film: string | null };
+  /** Help that comes unasked when he is overwhelmed. No key brings it and nothing shows when it is due. */
+  help: { cd: number; activeT: number };
   gateWarnT: number; prompt: string; events: Ev[];
 }
 
@@ -83,6 +104,21 @@ const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: 
   shade: { hp: 1, dmg: 2, speed: 3.2, scale: 1 },
   pride: { hp: 60, dmg: 6, speed: 2.2, scale: 1.4 },
 };
+/** How each creature attacks: how near it starts, how long it warns, how far the blow reaches, how long it rests. */
+const ATTACK: Record<EnemyKind, { from: number; wind: number; reach: number; rest: number }> = {
+  viper: { from: 1.5, wind: 0.42, reach: 1.9, rest: 1.6 },
+  toad: { from: 2.2, wind: 0.8, reach: 2.8, rest: 2.4 },
+  glutton: { from: 7, wind: 0.7, reach: 1.6, rest: 2.6 },
+  shade: { from: 1.5, wind: 0, reach: 1.5, rest: 1.4 },
+  pride: { from: 1.5, wind: 0.7, reach: 2.2, rest: 1.8 },
+};
+/** However many there are, only this many strike at once. The rest circle. */
+export const MAX_ATTACKERS = 2;
+/** The side-step comes after the first dwelling, the sweep after the second. After that nothing new is given. */
+export const canDodge = (g: Game) => g.cleared >= 1;
+export const canSweep = (g: Game) => g.cleared >= 2;
+/** What it costs in spirit to call on the Name. Spirit comes back only in stillness. */
+export const NAME_COST = 50;
 const MAX_SHADES = 36;
 export const LAST_DWELLING = 6;
 export const MAX_DROPS = 48;
@@ -147,6 +183,7 @@ export function newGame(seed: number): Game {
     player: {
       x: cell.x, z: cell.z + 1.2, face: 0, hp: 100, spirit: 60,
       swingT: 0, swingCd: 0, wordCd: 0, hurtT: 0, moving: false, recollecting: false, praying: false, tending: 0,
+      combo: 0, comboT: 0, dodgeT: 0, dodgeX: 0, dodgeZ: 0, dodgeCd: 0, guardT: 0, sweepT: 0, sweepCd: 0, nameT: 0, nameCd: 0,
     },
     relics: [], enemies: [], bolts: [], drops: [],
     seenRooms: new Set([0]), kills: { staff: 0, word: 0 },
@@ -163,6 +200,7 @@ export function newGame(seed: number): Game {
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
     night2: { active: false, t: 0 },
     reading: { next: 0, read: 0, active: 0, film: null },
+    help: { cd: 30, activeT: 0 },
     gateWarnT: 0, prompt: '', events: [],
   };
 }
@@ -204,10 +242,13 @@ export function spawnEnemy(g: Game, kind: EnemyKind, x: number, z: number): Enem
   const greed = kind === 'toad' ? 1 + 0.35 * cords : 1;
   // Pride feeds on the count of good works.
   const fed = kind === 'pride' ? Math.min(3, 1 + 0.12 * g.works) : 1;
+  // Further in, the vermin are a little tougher. Mostly they are subtler, not bigger.
+  const deep = kind === 'shade' || kind === 'pride' ? 0 : Math.max(0, g.depth - 1);
   const e: Enemy = {
-    id: g.nextId++, kind, x, z, hp: base.hp * greed, dmg: base.dmg * (kind === 'toad' ? 1 + 0.2 * cords : 1),
+    id: g.nextId++, kind, x, z, hp: base.hp * greed * (1 + 0.12 * deep),
+    dmg: base.dmg * (kind === 'toad' ? 1 + 0.2 * cords : 1) * (1 + 0.1 * deep),
     speed: base.speed, scale: base.scale * fed * (kind === 'toad' ? Math.min(2.2, 1 + 0.15 * cords) : 1),
-    cd: 0.6, hitT: 0,
+    cd: 0.6, hitT: 0, windT: 0, stunT: 0, kx: 0, kz: 0, dashT: 0, ax: 0, az: 0,
   };
   g.enemies.push(e);
   return e;
@@ -247,8 +288,18 @@ function spawnPack(g: Game, roomIndex: number) {
   }
 }
 
+/** Throws a creature back from the friar and leaves it dazed. Shades and pride are not moved by force. */
+function shove(g: Game, e: Enemy, force: number, stun: number) {
+  if (e.kind === 'shade' || e.kind === 'pride') return;
+  const dx = e.x - g.player.x, dz = e.z - g.player.z, d = Math.hypot(dx, dz) || 1;
+  e.kx = (dx / d) * force / e.scale; e.kz = (dz / d) * force / e.scale;
+  e.stunT = Math.max(e.stunT, stun);
+  e.windT = 0; e.dashT = 0;
+}
+
 export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word') {
   e.hitT = 0.15;
+  if (e.kind === 'viper') e.windT = 0; // a small thing struck loses its blow; the heavy ones do not
   if (e.kind === 'shade') {
     // Pushing harder does not help: a shade struck comes back, with others.
     g.night.struckRecent++;
@@ -584,17 +635,33 @@ export function step(g: Game, inp: Input, dt: number): void {
   const p = g.player, st = stats(g), night = g.night;
   if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling'))) g.openT = Math.max(0, g.openT - dt);
   p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
+  p.dodgeCd -= dt; p.sweepCd -= dt; p.comboT -= dt; p.nameCd -= dt;
+  p.nameT = Math.max(0, p.nameT - dt);
+  p.guardT = Math.max(0, p.guardT - dt);
   p.swingT = Math.max(0, p.swingT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
   p.hp = Math.min(p.hp, st.maxHp);
 
   // Walking
   const len = Math.hypot(inp.moveX, inp.moveZ);
-  p.moving = len > 0.1;
-  if (p.moving) {
+  // The side-step: a short dash that no blow can follow. It goes where he walks, or back from where he looks.
+  if (inp.dodge && canDodge(g) && p.dodgeCd <= 0) {
+    p.dodgeX = len > 0.1 ? inp.moveX / len : -inp.aimX;
+    p.dodgeZ = len > 0.1 ? inp.moveZ / len : -inp.aimZ;
+    p.dodgeT = 0.22; p.guardT = 0.32; p.dodgeCd = 0.9;
+    p.swingCd = Math.min(p.swingCd, 0.05); p.swingT = 0; p.sweepT = 0; p.praying = false;
+    g.events.push({ type: 'dodge' });
+  }
+  p.moving = len > 0.1 || p.dodgeT > 0;
+  if (p.dodgeT > 0) {
+    // What he carries still weighs on him: st.speed already has the cords in it.
+    p.dodgeT -= dt;
+    moveBody(g.level, p, p.dodgeX * st.speed * 2.6 * dt, p.dodgeZ * st.speed * 2.6 * dt, 0.45);
+  } else if (p.moving) {
     p.praying = false;
     const mx = inp.moveX / len, mz = inp.moveZ / len;
-    moveBody(g.level, p, mx * st.speed * dt, mz * st.speed * dt, 0.45);
+    const pace = st.speed * (p.sweepT > 0 ? 0.25 : 1);
+    moveBody(g.level, p, mx * pace * dt, mz * pace * dt, 0.45);
     p.face = Math.atan2(mx, mz);
   }
 
@@ -609,23 +676,52 @@ export function step(g: Game, inp: Input, dt: number): void {
   }
 
   // Staff and Word
-  const busy = p.recollecting || p.praying;
+  const busy = p.recollecting || p.praying || p.dodgeT > 0 || p.sweepT > 0;
   if (inp.attack && p.swingCd <= 0 && !busy) {
-    p.swingT = 0.28; p.swingCd = 0.5;
+    // Three blows in a run. The third is wide and heavy and throws them back.
+    p.combo = p.comboT > 0 ? (p.combo % 3) + 1 : 1;
+    p.comboT = 0.9;
+    const last = p.combo === 3;
+    p.swingT = 0.28; p.swingCd = last ? 0.7 : 0.42;
     p.face = Math.atan2(inp.aimX, inp.aimZ);
-    g.events.push({ type: 'swing' });
+    g.events.push({ type: last ? 'finisher' : 'swing' });
     for (const e of [...g.enemies]) {
-      if (dist(e.x, e.z, p.x, p.z) > 2.7) continue;
+      if (dist(e.x, e.z, p.x, p.z) > (last ? 3.1 : 2.7)) continue;
       let diff = Math.atan2(e.x - p.x, e.z - p.z) - p.face;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      if (Math.abs(diff) < 1.25) strike(g, e, st.staff, 'staff');
+      if (Math.abs(diff) >= (last ? 2 : 1.25)) continue;
+      strike(g, e, st.staff * (last ? 1.5 : 1), 'staff');
+      if (last && e.hp > 0) shove(g, e, 9, 0.5);
     }
   }
-  if (inp.word && p.wordCd <= 0 && p.spirit >= 25 && !busy) {
+  // The sweep: he plants his feet, and then the staff goes all the way round.
+  if (inp.sweep && canSweep(g) && p.sweepCd <= 0 && !busy && p.swingT <= 0) {
+    p.sweepT = 0.4; p.sweepCd = 3;
+    g.events.push({ type: 'windup' });
+  } else if (p.sweepT > 0 && (p.sweepT -= dt) <= 0) {
+    p.sweepT = 0; p.swingT = 0.28; p.combo = 0;
+    g.events.push({ type: 'sweep' });
+    for (const e of [...g.enemies]) {
+      if (dist(e.x, e.z, p.x, p.z) > 3.4) continue;
+      strike(g, e, st.staff * 1.2, 'staff');
+      if (e.hp > 0) shove(g, e, 11, 1.2);
+    }
+  }
+  if (inp.word && p.wordCd <= 0 && p.spirit >= 25 && !busy && p.sweepT <= 0) {
     p.spirit -= 25; p.wordCd = 0.6;
     p.face = Math.atan2(inp.aimX, inp.aimZ);
     g.bolts.push({ x: p.x + inp.aimX * 0.6, z: p.z + inp.aimZ * 0.6, dx: inp.aimX, dz: inp.aimZ, life: 1.4 });
     g.events.push({ type: 'word' });
+  }
+  // The Name: he calls aloud, and everything round him is driven back. It spends what stillness gave.
+  if (inp.name && p.nameCd <= 0 && p.spirit >= NAME_COST && !busy && p.sweepT <= 0) {
+    p.spirit -= NAME_COST; p.nameCd = 6; p.nameT = 0.6;
+    g.events.push({ type: 'name' });
+    for (const e of [...g.enemies]) {
+      if (dist(e.x, e.z, p.x, p.z) > 5.5) continue;
+      strike(g, e, st.word * 0.8, 'word');
+      if (e.hp > 0) shove(g, e, 9, 1.6);
+    }
   }
   for (const b of [...g.bolts]) {
     b.x += b.dx * 22 * dt; b.z += b.dz * 22 * dt; b.life -= dt;
@@ -679,18 +775,84 @@ export function step(g: Game, inp: Input, dt: number): void {
         if (g.second.bellT <= 0) { g.second.bellT = 24; g.events.push({ type: 'call' }); }
       }
     }
+    // Help that nobody sent for. It looks only at how things stand, never at a key.
+    // It does not win the fight for him: it gives him room, and the fight is still his.
+    if (!night.active) {
+      const h = g.help;
+      h.cd -= dt; h.activeT = Math.max(0, h.activeT - dt);
+      const close = g.enemies.filter((e) => e.kind !== 'shade' && e.kind !== 'pride' && dist(e.x, e.z, p.x, p.z) < 6).length;
+      const overwhelmed = close >= 6 || (close >= 3 && p.hp < st.maxHp * 0.3);
+      if (overwhelmed && h.cd <= 0 && g.rng.next() < 0.6 * dt) {
+        h.cd = g.rng.range(90, 150); h.activeT = 4;
+        for (const e of g.enemies) if (dist(e.x, e.z, p.x, p.z) < 9) shove(g, e, 12, 3.5);
+        p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.35);
+        p.guardT = Math.max(p.guardT, 1);
+        g.events.push({ type: 'help' });
+      }
+    }
+    let attackers = g.enemies.filter((e) => e.windT > 0 || e.dashT > 0).length;
+    const quick = g.depth >= 3 ? 0.85 : 1;
+    const land = (amount: number) => { if (p.guardT <= 0) hurtPlayer(g, amount); };
     for (const e of g.quiet.activeT > 0 ? [] : g.enemies) {
       e.cd -= dt; e.hitT = Math.max(0, e.hitT - dt);
+      if (e.kx !== 0 || e.kz !== 0) {
+        moveBody(g.level, e, e.kx * dt, e.kz * dt, 0.4);
+        const k = Math.max(0, 1 - 7 * dt);
+        e.kx *= k; e.kz *= k;
+        if (Math.hypot(e.kx, e.kz) < 0.2) e.kx = e.kz = 0;
+      }
+      if (e.stunT > 0) { e.stunT -= dt; continue; }
       const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
       if (d > 20) continue;
-      let vx = d > 1.1 ? dx / d : 0, vz = d > 1.1 ? dz / d : 0;
+      const a = ATTACK[e.kind];
+      if (e.dashT > 0) {
+        // The glutton's charge runs straight. Step aside and it is left open.
+        e.dashT -= dt;
+        moveBody(g.level, e, e.ax * 11 * dt, e.az * 11 * dt, 0.4);
+        const hit = d < a.reach;
+        if (hit) land(e.dmg);
+        if (hit || e.dashT <= 0) { e.dashT = 0; e.stunT = 1; e.cd = a.rest; }
+        if (g.zone !== 'dwelling') return;
+        continue;
+      }
+      if (e.windT > 0) {
+        // The warning. It stands where it is until the blow falls.
+        if ((e.windT -= dt) > 0) continue;
+        e.windT = 0;
+        if (e.kind === 'glutton') { e.dashT = 0.55; e.ax = dx / d; e.az = dz / d; continue; }
+        e.cd = a.rest;
+        if (e.kind === 'toad') { e.stunT = 0.9; g.events.push({ type: 'slam' }); }
+        if (d < a.reach) { land(e.dmg); if (g.zone !== 'dwelling') return; }
+        continue;
+      }
+      const ready = e.cd <= 0 && e.hitT <= 0;
+      if (ready && d < a.from && e.kind === 'shade') {
+        e.cd = a.rest; land(e.dmg);
+        if (g.zone !== 'dwelling') return;
+      } else if (ready && d < a.from && attackers < MAX_ATTACKERS) {
+        e.windT = a.wind * quick; attackers++;
+        g.events.push({ type: 'tell' });
+        continue;
+      }
+      // One that may strike closes in. One that must wait keeps its distance and goes round.
+      const closing = e.kind === 'shade' || (e.cd <= 0 && attackers < MAX_ATTACKERS);
+      let vx = 0, vz = 0;
+      if (closing) {
+        if (d > 1.1) { vx = dx / d; vz = dz / d; }
+      } else {
+        const hold = e.kind === 'glutton' ? 5 : a.from + 1.3;
+        const push = d > hold + 0.4 ? 1 : d < hold - 0.4 ? -0.8 : 0;
+        // Further in they go for his back; in the first dwelling they just mill about.
+        const tx = -dz / d, tz = dx / d;
+        const side = g.depth >= 2 ? (Math.sign(tx * Math.sin(p.face) + tz * Math.cos(p.face)) || 1) * -1 : e.id % 2 ? 1 : -1;
+        vx = (dx / d) * push + tx * side * 0.7; vz = (dz / d) * push + tz * side * 0.7;
+      }
       for (const o of g.enemies) {
         if (o === e) continue;
         const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz);
         if (od > 0.001 && od < 1) { vx += (ox / od) * 0.6; vz += (oz / od) * 0.6; }
       }
       moveBody(g.level, e, vx * e.speed * dt, vz * e.speed * dt, 0.4);
-      if (d < 1.5 && e.cd <= 0) { e.cd = 1.4; hurtPlayer(g, e.dmg); if (g.zone !== 'dwelling') return; }
     }
     g.enemies = g.enemies.filter((e) => e.kind === 'shade' || e.hp > 0);
   }

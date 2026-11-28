@@ -700,3 +700,163 @@ describe('the sick brother', () => {
     expect(g.brother.neglected).toBe(1);
   });
 });
+
+describe('fighting', () => {
+  const fight = (cleared = 0) => { const g = inDwelling(7, cleared); g.enemies = []; g.events = []; return g; };
+  const beside = (g: Game, kind: Parameters<typeof spawnEnemy>[1], d = 1.2) => {
+    const e = spawnEnemy(g, kind, g.player.x, g.player.z + d);
+    e.cd = 0;
+    return e;
+  };
+
+  it('warns before every blow, and walking off the spot escapes it', () => {
+    const g = fight();
+    const e = beside(g, 'toad', 2);
+    tap(g);
+    expect(e.windT).toBeGreaterThan(0);
+    expect(types(g)).toContain('tell');
+    expect(g.player.hp).toBe(100);
+    g.player.z -= 3; // out of reach before it lands
+    run(g, 1);
+    expect(g.player.hp).toBe(100);
+    expect(e.stunT).toBeGreaterThan(0); // the slam leaves it open
+  });
+
+  it('a blow lands on one who stands still', () => {
+    const g = fight();
+    beside(g, 'viper');
+    run(g, 0.6);
+    expect(g.player.hp).toBeLessThan(100);
+  });
+
+  it('lets only two strike at once, however many there are', () => {
+    const g = fight();
+    for (let i = 0; i < 8; i++) { const e = spawnEnemy(g, 'viper', g.player.x + Math.sin(i) * 1.2, g.player.z + Math.cos(i) * 1.2); e.cd = 0; }
+    for (let i = 0; i < 240; i++) {
+      tap(g);
+      g.player.hp = 100;
+      expect(g.enemies.filter((e) => e.windT > 0 || e.dashT > 0).length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('gives the side-step only after the first dwelling, and no blow lands during it', () => {
+    const early = fight(0);
+    tap(early, { dodge: true });
+    expect(early.player.dodgeT).toBe(0);
+
+    const g = fight(1);
+    const e = beside(g, 'viper');
+    tap(g);
+    e.windT = 1 / 60; // about to land
+    const z = g.player.z;
+    tap(g, { dodge: true, moveZ: 1 }); // even stepping into it
+    expect(types(g)).toContain('dodge');
+    expect(g.player.hp).toBe(100);
+    expect(g.player.z).not.toBe(z);
+  });
+
+  it('makes the third blow of a run wide and heavy, and throws them back', () => {
+    const g = fight();
+    const e = beside(g, 'glutton', 1.5);
+    e.cd = 99; e.speed = 0; // it stays put and does not strike
+    const blows: number[] = [];
+    for (let i = 0; i < 150 && blows.length < 3; i++) {
+      tap(g, { attack: true, aimX: 0, aimZ: 1 });
+      for (const ev of g.events.splice(0)) if (ev.type === 'hit') blows.push(ev.amount);
+    }
+    expect(blows[2]).toBeGreaterThan(blows[0]);
+    expect(e.kz).toBeGreaterThan(0);
+    expect(e.stunT).toBeGreaterThan(0);
+  });
+
+  it('gives the sweep after the second dwelling: all round him, after a wind-up', () => {
+    const early = fight(1);
+    tap(early, { sweep: true });
+    expect(early.player.sweepT).toBe(0);
+
+    const g = fight(2);
+    const front = beside(g, 'toad', 2), back = beside(g, 'toad', -2);
+    front.cd = back.cd = 99;
+    tap(g, { sweep: true });
+    expect(front.hp).toBe(back.hp);
+    const before = front.hp;
+    run(g, 0.5);
+    expect(front.hp).toBeLessThan(before);
+    expect(back.hp).toBeLessThan(before);
+    expect(back.stunT).toBeGreaterThan(0);
+  });
+
+  it('the Name drives back all round him, and costs the spirit that stillness gave', () => {
+    const g = fight();
+    const front = beside(g, 'toad', 3), back = beside(g, 'toad', -3);
+    g.player.spirit = 40;
+    tap(g, { name: true });
+    expect(types(g)).not.toContain('name'); // not enough spirit
+    g.player.spirit = 60;
+    const before = front.hp;
+    tap(g, { name: true });
+    expect(g.player.spirit).toBeCloseTo(10, 0);
+    expect(front.hp).toBeLessThan(before);
+    expect(back.hp).toBeLessThan(before);
+    expect(back.stunT).toBeGreaterThan(0);
+    g.player.spirit = 100; g.events = [];
+    tap(g, { name: true });
+    expect(types(g)).not.toContain('name'); // not again at once
+  });
+
+  it('makes the vermin tougher further in', () => {
+    const g = fight();
+    const a = spawnEnemy(g, 'viper', 0, 0);
+    g.depth = 3;
+    const b = spawnEnemy(g, 'viper', 0, 0);
+    expect(b.hp).toBeGreaterThan(a.hp);
+    expect(b.dmg).toBeGreaterThan(a.dmg);
+  });
+});
+
+describe('help that comes unasked', () => {
+  const crowd = (g: Game, n: number) => {
+    g.enemies = [];
+    for (let i = 0; i < n; i++) { const e = spawnEnemy(g, 'viper', g.player.x + Math.sin(i) * 3, g.player.z + Math.cos(i) * 3); e.cd = 99; }
+  };
+  const helped = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
+    for (let t = 0; t < seconds; t += 1 / 60) { tap(g, inp); if (types(g).includes('help')) return true; }
+    return false;
+  };
+
+  it('comes when he is overwhelmed, gives him room, and kills nothing', () => {
+    const g = inDwelling();
+    crowd(g, 7);
+    g.help.cd = 0; g.player.hp = 20;
+    expect(helped(g, 30)).toBe(true);
+    expect(g.enemies.length).toBe(7);
+    expect(g.enemies.every((e) => e.hp > 0 && e.stunT > 0)).toBe(true);
+    expect(g.player.hp).toBeGreaterThan(20);
+    expect(g.player.hp).toBeLessThan(100);
+    expect(g.kills.staff + g.kills.word).toBe(0);
+  });
+
+  it('does not come for a few, and no key brings it', () => {
+    const g = inDwelling();
+    crowd(g, 2);
+    g.help.cd = 0;
+    for (const key of ['recollect', 'interact', 'word', 'attack', 'dodge', 'sweep', 'layDown'] as const) {
+      expect(helped(g, 5, { [key]: true })).toBe(false);
+    }
+  });
+
+  it('does not come twice close together, and not in the night', () => {
+    const g = inDwelling();
+    crowd(g, 7);
+    g.help.cd = 0;
+    expect(helped(g, 30)).toBe(true);
+    g.events = [];
+    crowd(g, 7);
+    expect(helped(g, 60)).toBe(false);
+
+    const n = inDwelling();
+    crowd(n, 7);
+    n.help.cd = 0; n.night.active = true;
+    expect(helped(n, 30)).toBe(false);
+  });
+});

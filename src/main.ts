@@ -3,7 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { ASKS, FILM_SECONDS, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
@@ -132,6 +132,9 @@ async function main() {
     firstFrame = true;
   };
 
+  // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
+  let hitStop = 0, shake = 0;
+  const tDodge = document.getElementById('t-dodge') as HTMLButtonElement, tSweep = document.getElementById('t-sweep') as HTMLButtonElement;
   const handle = (ev: Ev) => {
     switch (ev.type) {
       case 'zone':
@@ -140,15 +143,24 @@ async function main() {
         if (g.zone === 'carmel') save();
         break;
       case 'swing': sound.swing(); break;
+      case 'finisher': case 'sweep': sound.swing(true); shake = Math.max(shake, 0.12); break;
+      case 'dodge': case 'windup': sound.step(); break;
+      case 'tell': sound.tell(); break;
+      case 'name': sound.name(); shake = Math.max(shake, 0.1); break;
+      case 'slam': sound.slam(); shake = Math.max(shake, 0.2); break;
+      case 'help':
+        sound.help(); hud.say(QUOTES.angels, 9);
+        break;
       case 'word': sound.word(); break;
       case 'hit': {
         sound.hit();
+        if (ev.killed) { hitStop = 0.05; shake = Math.max(shake, 0.08); }
         if (g.night.active || ev.amount <= 0) break; // in the night the numbers are gone
         projected.set(ev.x, 1.6, ev.z).project(stage.camera);
         hud.number((projected.x * 0.5 + 0.5) * innerWidth, (-projected.y * 0.5 + 0.5) * innerHeight, String(ev.amount));
         break;
       }
-      case 'hurt': if (ev.amount > 0) { sound.hurt(); hud.flash(); } break;
+      case 'hurt': if (ev.amount > 0) { sound.hurt(); hud.flash(); shake = Math.max(shake, 0.18); } break;
       case 'death': hud.toast('You wake in your cell.', 5); break;
       case 'pickup': hud.toast(`${ev.relic.name}: ${ev.relic.cords === 1 ? 'one cord' : ev.relic.cords + ' cords'} tied.`); break;
       case 'full': hud.toast('Your hands are full.'); break;
@@ -156,6 +168,8 @@ async function main() {
       case 'bell': sound.bell(); hud.toast('A bell rings. Your brother is calling from his cell.', 6); break;
       case 'tend': hud.toast('You sat with him a while.', 5); save(); break;
       case 'cleared':
+        if (g.cleared === 1) setTimeout(() => hud.toast('You are steadier on your feet. Shift, or the Step button, side-steps a blow.', 9), 9000);
+        if (g.cleared === 2) setTimeout(() => hud.toast('You have learned to plant your feet. F, or the Sweep button, swings the staff all the way round.', 9), 9000);
         hud.toast(`You pass through the narrow gate. ${DWELLING[g.cleared + 1]} lies beyond the wall.`, 8);
         sound.bell(); save();
         if (g.cleared === 5) {
@@ -217,7 +231,8 @@ async function main() {
     const t = now / 1000;
 
     if (started) {
-      acc += dt;
+      // The held moment after a kill: the world waits, the picture does not.
+      if (hitStop > 0) hitStop -= dt; else acc += dt;
       // A press is kept until a tick has used it: on a fast screen some frames run no tick at all.
       const sampled = controls.sample(dt);
       pendingInteract ||= sampled.interact;
@@ -301,6 +316,11 @@ async function main() {
       look.lerp(target, 1 - Math.exp(-14 * dt));
     }
     stage.camera.position.copy(camPos);
+    if (shake > 0) {
+      shake = Math.max(0, shake - dt);
+      stage.camera.position.x += Math.sin(t * 91) * shake * 0.5;
+      stage.camera.position.y += Math.sin(t * 77) * shake * 0.35;
+    }
     stage.camera.lookAt(look);
 
     // Music follows the scene. Battle music lingers a few seconds after the last creature falls.
@@ -323,6 +343,7 @@ async function main() {
     }
 
     hud.update(g);
+    tDodge.hidden = !canDodge(g); tSweep.hidden = !canSweep(g);
     stage.render();
   };
   stage.renderer.setAnimationLoop(frame);

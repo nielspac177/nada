@@ -1,6 +1,6 @@
 // Keyboard and mouse, turned into the Input the rules understand.
 // W A S D walk · mouse or arrow keys turn · click or J strike · right-click or
-// K speak the Word · E interact · R recollect · X lay a relic down.
+// K speak the Word · E interact · R recollect · X lay a relic down · Shift or L side-step · F sweep.
 
 import { idleInput, type Input } from './sim/game';
 
@@ -118,6 +118,9 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
         interact: pressed.has('KeyE'),
         interactHeld: down.has('KeyE'),
         layDown: pressed.has('KeyX'),
+        dodge: down.has('ShiftLeft') || down.has('ShiftRight') || down.has('KeyL'),
+        sweep: down.has('KeyF'),
+        name: down.has('KeyQ'),
       };
       pressed.clear();
       return inp;

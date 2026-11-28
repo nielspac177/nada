@@ -10,6 +10,12 @@ const JOHN = 'St John of the Cross';
 const TERESA = 'St Teresa of Ávila';
 
 export const QUOTES = {
+  // Shown when help comes unasked. Psalm 90 in the Vulgate numbering (91 in most modern Bibles).
+  angels: {
+    who: 'Psalm 90:11',
+    text: 'For he hath given his angels charge over thee; to keep thee in all thy ways.',
+    source: 'Douay-Rheims Bible',
+  },
   cords: {
     who: JOHN,
     text: '…it comes to the same thing whether a bird be held by a slender cord or by a stout one… the bird will not fly away if it be not broken.',

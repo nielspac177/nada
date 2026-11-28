@@ -19,7 +19,7 @@ export interface Sound {
   /** Hush the game's own music while a film with its own sound plays. */
   duck(on: boolean): void;
   update(dt: number): void;
-  swing(): void; hit(): void; hurt(): void; word(): void; bell(soft?: boolean): void;
+  swing(heavy?: boolean): void; step(): void; tell(): void; name(): void; slam(): void; help(): void; hit(): void; hurt(): void; word(): void; bell(soft?: boolean): void;
   setNight(on: boolean): void;
 }
 
@@ -100,7 +100,12 @@ export function createSound(): Sound {
         else if (goal > 0 && a.paused && !a.ended && s === scene) a.play().catch(() => {});
       }
     },
-    swing: () => hiss(0.18, 0.25, 900),
+    swing: (heavy = false) => heavy ? hiss(0.3, 0.35, 500) : hiss(0.18, 0.25, 900),
+    step: () => hiss(0.12, 0.12, 1600),
+    name: () => { tone(392, 1.4, 0.16, 'sine', 392); tone(587, 1.6, 0.1); tone(196, 1.2, 0.12, 'triangle', 196); },
+    tell: () => tone(1250, 0.1, 0.05, 'triangle', 1500),
+    slam: () => { tone(70, 0.35, 0.4, 'sine', 35); hiss(0.2, 0.2, 300); },
+    help: () => { tone(523, 3, 0.1); tone(784, 3, 0.07); tone(1047, 3.4, 0.05); },
     hit: () => { tone(140, 0.12, 0.3, 'triangle', 60); hiss(0.08, 0.2, 2000); },
     hurt: () => tone(90, 0.25, 0.35, 'sawtooth', 45),
     word: () => { tone(520, 0.5, 0.18, 'sine', 780); tone(780, 0.6, 0.08); },

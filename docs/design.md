@@ -220,3 +220,17 @@ each device until a shared database is configured in `src/book.ts`.
   finished game's ending, the book saying "Written" when nothing was saved,
   one-shot music restarting). All accepted and fixed in the commit after this
   line. Those fixes have not been inspected by the other provider.
+
+## Fighting, after the research in `reports/Finishing the game.md`
+
+What changed, and the rule each change has to keep.
+
+- **Three blows in a run.** The third is wide, heavier, and throws creatures back. Given from the start.
+- **The Name** (Q, or the Name button). He calls aloud and a ring of light drives back and dazes everything round him. It costs half his spirit, and spirit only comes back in stillness, so its strength is borrowed from prayer. In the night it does what every blow does there: it makes things worse.
+- **The side-step** (Shift, L, or the Step button). A short dash during which no blow lands. Given after Dwelling I. The cords slow it, like walking.
+- **The sweep** (F, or the Sweep button). A committed wind-up, then the staff goes all the way round and leaves creatures dazed. Given after Dwelling II.
+- **Nothing new is given after that.** From the first night on, skill is not what carries him. There is no experience bar and no strength number that grows.
+- **Fair creatures.** Every blow is warned: the creature swells and turns pale first. At most two strike at once; the rest keep off and circle, and from Dwelling II they go for his back. Vipers lose their blow when struck. The toad slams the ground and is left open. The glutton charges in a straight line and is left open. Deeper in they are a little tougher (12% health and 10% harm per dwelling) and a little quicker to strike, never much bigger.
+- **Help that comes unasked.** When he is overwhelmed (six or more close, or three with his health under a third), help may come: the creatures are thrown back and dazed, and part of his health returns. Psalm 90:11 is shown. It kills nothing, so the fight stays his (*Dark Night* II.23.6). No key brings it, nothing on screen shows when it is due, it cannot come again for at least 90 seconds, and it does not come in the night. There is no meter and no currency for it (CCC 2005).
+
+Not done from the report's list: an always-on hidden floor of help separate from the visible gift, late "enemies" that look like goods, and a title-screen line saying the game is short and will take things away.

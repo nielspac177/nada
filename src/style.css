@@ -89,6 +89,10 @@ body.touch .desk-only { display: none; }
 #touch button[data-key='KeyK'] { right: 116px; bottom: 26px; }
 #touch button[data-key='KeyE'] { right: 100px; bottom: 100px; }
 #touch button[data-key='KeyR'] { right: 26px; bottom: 132px; }
+#touch button[data-key='KeyQ'] { right: 190px; bottom: 26px; }
+#touch button[data-key='KeyL'] { right: 174px; bottom: 96px; }
+#touch button[data-key='KeyF'] { right: 100px; bottom: 174px; }
+#touch button[hidden] { display: none; }
 #touch button[data-key='KeyX'] { right: 22px; bottom: 206px; width: 54px; height: 54px; font-size: 10px; }
 @media (max-width: 700px) {
   #map { width: 112px; height: 112px; right: 12px; top: 12px; }
