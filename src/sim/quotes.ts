@@ -63,7 +63,7 @@ export const QUOTES = {
   seeking: {
     who: TERESA,
     text: '…never to pray nor desire to be led by this way yourself… it is a want of humility to desire what you have never deserved.',
-    source: 'Interior Castle, VI',
+    source: 'Interior Castle, VI.9',
   },
   fire: {
     who: JOHN,
@@ -74,6 +74,11 @@ export const QUOTES = {
     who: TERESA,
     text: 'This is the end and aim of prayer, my daughters; this is the reason of the spiritual marriage whose children are always good works.',
     source: 'Interior Castle, VII.4.10',
+  },
+  neglect: {
+    who: TERESA,
+    text: 'We cannot know whether we love God although there may be strong reasons for thinking so, but there can be no doubt about whether we love our neighbour or no.',
+    source: 'Interior Castle, V.3.8',
   },
   gate: {
     who: JOHN,

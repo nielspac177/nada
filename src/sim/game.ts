@@ -192,6 +192,7 @@ function ringSpot(g: Game, lo: number, hi: number): Spot {
 }
 
 function spawnPack(g: Game, roomIndex: number) {
+  if (g.depth === 5) return; // nothing gets into the fifth dwelling
   const room = g.dwelling.rooms[roomIndex];
   const cords = countCords(g.relics);
   const total = g.kills.staff + g.kills.word;
@@ -202,7 +203,7 @@ function spawnPack(g: Game, roomIndex: number) {
   const vipers = g.depth === 5 ? 0 : g.depth >= 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
   for (let i = 0; i < Math.min(vipers, 12); i++) kinds.push('viper');
   for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
-  if (skew > 0.85) kinds.push('glutton', 'glutton');
+  if (skew > 0.85 && g.depth <= 3) kinds.push('glutton', 'glutton');
   for (const kind of kinds) {
     let x = 0, z = 0;
     for (let tries = 0; tries < 20; tries++) {
@@ -246,8 +247,9 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
 }
 
 /** In the third dwelling the game counts good works, until the count is given away. */
-function countWork(g: Game) {
-  if (g.cleared === 2 && g.countGiven && !g.night.active) g.servedUnseen = true;
+function countWork(g: Game, service = false) {
+  // Only an act of service, with the count already gone, weakens pride. A kill never does.
+  if (service && g.cleared === 2 && g.countGiven && !g.night.active) g.servedUnseen = true;
   if (g.cleared !== 2 || g.countGiven || g.night.active) return;
   g.works++;
   g.events.push({ type: 'work' });
@@ -366,7 +368,7 @@ function interactions(g: Game, inp: Input, dt: number) {
         if (hold(TEND_SECONDS)) {
           g.brother.tended++; g.brother.needs = false; g.brother.needT = 80;
           g.events.push({ type: 'tend' });
-          countWork(g);
+          countWork(g, true);
           ordinaryWork(g);
           turned(g);
           if (g.night.active) {
@@ -405,7 +407,7 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (near(g, s.tree, 2.6)) {
       if (g.home.carryingWater) {
         g.prompt = 'Press E to water the garden';
-        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); countWork(g); ordinaryWork(g); }
+        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); countWork(g, true); ordinaryWork(g); }
       } else g.prompt = 'The garden is dry. The well is close by.';
     } else if (near(g, s.cell, 2.2)) {
       // Rest: the body is cared for, not despised. In the night, sleep will not come.
@@ -483,6 +485,7 @@ function currentFaults(g: Game): Fault[] {
   if (g.night.active && g.night.forcingT > 3) f.push('forcing');
   if (st.cords >= 3 || (atGate && st.cords > 0)) f.push('cords');
   if (st.favours >= 2) f.push('favours');
+  if (!g.night.active && g.brother.needs && g.brother.waitT > 60) f.push('neglect');
   if (atGate && g.depth === 2 && st.cords === 0 && !g.second.prayedAfter) f.push('faint');
   if (g.cleared === 2 && !g.countGiven && g.works >= 3) f.push('counting');
   if (g.depth === 4 && g.zone === 'dwelling' && !g.quiet.came && g.quiet.strainT > 3) f.push('straining');
@@ -514,7 +517,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   }
 
   const p = g.player, st = stats(g), night = g.night;
-  if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling'))) g.openT -= dt;
+  if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling'))) g.openT = Math.max(0, g.openT - dt);
   p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
   p.swingT = Math.max(0, p.swingT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
@@ -658,9 +661,9 @@ export interface Save {
   tended: number; neglected: number; garden: number; served: number; relics: Relic[];
 }
 export const snapshot = (g: Game): Save => ({
-  cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended, night: g.night.active,
+  cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
   works: g.works, countGiven: g.countGiven, servedUnseen: g.servedUnseen,
-  reachedGate: g.second.reachedGate, prayedAfter: g.second.prayedAfter, openT: g.openT, lights: g.sixth.seen,
+  reachedGate: g.second.reachedGate, prayedAfter: g.second.prayedAfter, openT: Math.max(0, g.openT), lights: g.sixth.seen,
   tended: g.brother.tended, neglected: g.brother.neglected, garden: g.home.garden, served: g.fifth.served,
   relics: g.relics,
 });
@@ -687,8 +690,10 @@ export function restore(g: Game, data: unknown): boolean {
     || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
     || !whole(s.lights ?? 0, 2)) return false;
   if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter].every(flag)) return false;
-  const openT = s.openT ?? 0;
-  if (typeof openT !== 'number' || !(openT >= 0 && openT <= 600)) return false;
+  // Older saves could hold a timer a hair below zero; that only means it has run out.
+  const rawT = s.openT ?? 0;
+  if (typeof rawT !== 'number' || !(rawT >= -1 && rawT <= 600)) return false;
+  const openT = Math.max(0, rawT);
   const relics = s.relics ?? [];
   if (!Array.isArray(relics) || relics.length > MAX_RELICS || !relics.every(validRelic)) return false;
 

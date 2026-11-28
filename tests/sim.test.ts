@@ -146,11 +146,16 @@ describe('the narrow gate', () => {
     g.works = 0; g.countGiven = true;
     strike(g, pride, 9999, 'staff');
     expect(pride.hp).toBe(hp);
+    // Killing something is not service either.
+    const viper = spawnEnemy(g, 'viper', pride.x + 1, pride.z);
+    strike(g, viper, 9999, 'staff');
+    expect(g.servedUnseen).toBe(false);
     // He has to have served with nothing counted.
     g.servedUnseen = true;
     strike(g, pride, 9999, 'staff');
     tap(g);
     expect(g.enemies.some((e) => e.kind === 'pride')).toBe(false);
+    g.drops = []; // whatever the viper left is not picked up
     tap(g, { interact: true });
     expect(g.night.active).toBe(true);
     expect(g.brother.needs).toBe(true);
@@ -504,6 +509,36 @@ describe('the third dwelling and saved progress', () => {
       expect([h.cleared, h.works, h.relics.length]).toEqual([0, 0, 0]);
       run(h, 1); // and it still runs
     }
+  });
+});
+
+describe('second review round', () => {
+  it('keeps a save valid after the hidden gate timers run out', () => {
+    const g = inDwelling(7, 5);
+    g.openT = 0.005;
+    run(g, 1);
+    expect(g.openT).toBe(0);
+    expect(restore(newGame(1), JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+    expect(restore(newGame(1), { cleared: 5, openT: -0.01 })).toBe(true); // a save written before the fix
+  });
+
+  it('lets nothing into the fifth dwelling, whatever the friar\'s habits have been', () => {
+    const g = inDwelling(7, 4);
+    g.kills = { staff: 40, word: 0 };
+    g.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    for (const room of g.dwelling.rooms) {
+      g.player.x = (room.x + room.w / 2) * CELL; g.player.z = (room.y + room.h / 2) * CELL;
+      tap(g);
+    }
+    expect(g.enemies).toHaveLength(0);
+  });
+
+  it('sends the guide when the brother has been left calling for a minute', () => {
+    const g = newGame(2);
+    g.guide.cooldown = 0;
+    g.brother.needs = true; g.brother.waitT = 61;
+    tap(g);
+    expect(g.guide.active?.counsel).toBe('neglect');
   });
 });
 

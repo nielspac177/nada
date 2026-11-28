@@ -179,3 +179,22 @@ Carmelite should correct it.
 2. Dwellings IV and V, the monk of the Cloud.
 3. Dwelling VI, the second night, Dwelling VII and the ending.
 4. Spanish, phones, and a Carmelite's review.
+
+
+# Independent review log (2026-11-28)
+
+Builder: Claude. Inspector: Codex CLI 0.166.0 (model reported by the client:
+gpt-6.1-sol), fresh read-only sessions, against this document, base commit
+`fbf5d53`. The inspector read the code; it ran nothing.
+
+- Round 1, commit `9a2c5de`: REVISE, 10 findings (save validation, unsaved
+  phases, completion not saved, missed autosaves, fifth and sixth gates not on
+  a hidden schedule, pride falling without service, farmable lights, brother
+  timers running in the second night, mouse lost on touch laptops, render
+  capacity below spawn count). All accepted and fixed in `ace77e7`.
+- Round 2, commit `ace77e7`: REVISE, 5 findings (expired timer breaking saves,
+  a kill counting as service, creatures in the fifth dwelling, no guide for a
+  neglected brother, a citation without its chapter). All accepted and fixed
+  in the commit after this log.
+- The round-2 fixes have not been inspected by the other provider. The
+  inspection budget of two rounds is used up.
