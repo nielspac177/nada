@@ -1,0 +1,471 @@
+// The rules of the game, with no drawing in them, so they can be tested
+// without a browser. main.ts feeds this an Input every tick and draws the
+// result.
+
+import { makeRng, type Rng } from './rng';
+import { canStand, carmelLevel, generateDwelling, isFloor, roomIndexAt, CELL, type Level, type Spot } from './dungeon';
+import { countCords, relicBonus, rollDrop, MAX_RELICS, type Relic } from './loot';
+import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
+import { cordBurden } from './burden';
+
+export type EnemyKind = 'viper' | 'toad' | 'glutton' | 'shade';
+export interface Enemy {
+  id: number; kind: EnemyKind; x: number; z: number;
+  hp: number; scale: number; dmg: number; speed: number; cd: number; hitT: number;
+}
+export interface Bolt { x: number; z: number; dx: number; dz: number; life: number }
+export interface Drop { relic: Relic; x: number; z: number }
+
+export interface Input {
+  moveX: number; moveZ: number; aimX: number; aimZ: number;
+  attack: boolean; word: boolean; recollect: boolean;
+  interact: boolean; interactHeld: boolean; layDown: boolean;
+}
+export const idleInput = (): Input => ({
+  moveX: 0, moveZ: 0, aimX: 0, aimZ: -1,
+  attack: false, word: false, recollect: false, interact: false, interactHeld: false, layDown: false,
+});
+
+export type Ev =
+  | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
+      | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest' }
+  | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
+  | { type: 'hurt'; amount: number }
+  | { type: 'pickup'; relic: Relic }
+  | { type: 'guide'; what: GuideEvent };
+
+export interface Game {
+  rng: Rng; time: number; ended: boolean; deaths: number; nextId: number;
+  zone: 'carmel' | 'dwelling'; level: Level; carmel: Level; dwelling: Level;
+  player: {
+    x: number; z: number; face: number; hp: number; spirit: number;
+    swingT: number; swingCd: number; wordCd: number; hurtT: number;
+    moving: boolean; recollecting: boolean; praying: boolean; tending: number;
+  };
+  relics: Relic[]; enemies: Enemy[]; bolts: Bolt[]; drops: Drop[];
+  seenRooms: Set<number>; kills: { staff: number; word: number };
+  brother: { needs: boolean; needT: number; waitT: number; tended: number; neglected: number };
+  night: { active: boolean; struckRecent: number; forcingT: number; calmT: number; thinT: number };
+  guide: GuideState; guidePos: Spot | null;
+  vision: { seen: boolean; active: number; prayTimes: number[]; hunting: boolean };
+  /** The ordinary day at home: work at the well and garden, rest in the cell. */
+  home: { carryingWater: boolean; garden: number; rested: number };
+  gateWarnT: number; prompt: string; events: Ev[];
+}
+
+export const TEND_SECONDS = 3;
+const ENEMY: Record<EnemyKind, { hp: number; dmg: number; speed: number; scale: number }> = {
+  viper: { hp: 40, dmg: 4, speed: 4.2, scale: 1 },
+  toad: { hp: 70, dmg: 7, speed: 3, scale: 1 },
+  glutton: { hp: 120, dmg: 10, speed: 3.4, scale: 1.5 },
+  shade: { hp: 1, dmg: 2, speed: 3.2, scale: 1 },
+};
+const MAX_SHADES = 36;
+
+export function stats(g: Game) {
+  const b = relicBonus(g.relics);
+  const cords = countCords(g.relics);
+  return {
+    cords,
+    favours: g.relics.filter((r) => r.family === 'favour').length,
+    maxHp: 100 + b.vigor,
+    staff: 22 + b.staff,
+    word: 34 + b.word,
+    speed: 6.2 * (1 + b.haste / 100) * cordBurden(cords),
+    recollect: 18 + b.solace,
+  };
+}
+
+export function newGame(seed: number): Game {
+  const rng = makeRng(seed);
+  const carmel = carmelLevel();
+  const dwelling = generateDwelling(makeRng(rng.int(1e9)));
+  const cell = carmel.spots.cell;
+  return {
+    rng, time: 0, ended: false, deaths: 0, nextId: 1,
+    zone: 'carmel', level: carmel, carmel, dwelling,
+    player: {
+      x: cell.x, z: cell.z + 1.2, face: 0, hp: 100, spirit: 60,
+      swingT: 0, swingCd: 0, wordCd: 0, hurtT: 0, moving: false, recollecting: false, praying: false, tending: 0,
+    },
+    relics: [], enemies: [], bolts: [], drops: [],
+    seenRooms: new Set([0]), kills: { staff: 0, word: 0 },
+    brother: { needs: false, needT: 45, waitT: 0, tended: 0, neglected: 0 },
+    night: { active: false, struckRecent: 0, forcingT: 0, calmT: 0, thinT: 0 },
+    guide: newGuide(), guidePos: null,
+    vision: { seen: false, active: 0, prayTimes: [], hunting: false },
+    home: { carryingWater: false, garden: 0, rested: 0 },
+    gateWarnT: 0, prompt: '', events: [],
+  };
+}
+
+const dist = (ax: number, az: number, bx: number, bz: number) => Math.hypot(ax - bx, az - bz);
+const near = (g: Game, s: Spot, r: number) => dist(g.player.x, g.player.z, s.x, s.z) < r;
+
+function moveBody(lv: Level, b: { x: number; z: number }, dx: number, dz: number, radius: number) {
+  if (canStand(lv, b.x + dx, b.z, radius)) b.x += dx;
+  if (canStand(lv, b.x, b.z + dz, radius)) b.z += dz;
+}
+
+function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
+  g.zone = zone;
+  g.level = zone === 'carmel' ? g.carmel : g.dwelling;
+  g.player.x = at.x; g.player.z = at.z;
+  g.player.praying = false; g.player.tending = 0;
+  g.bolts = []; g.guidePos = null;
+  if (zone === 'carmel') { g.enemies = []; g.drops = []; }
+  g.events.push({ type: 'zone' });
+}
+
+function newDwelling(g: Game) {
+  g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
+  g.seenRooms = new Set([0]);
+  g.enemies = []; g.drops = [];
+}
+
+export function spawnEnemy(g: Game, kind: EnemyKind, x: number, z: number): Enemy {
+  const base = ENEMY[kind];
+  const cords = countCords(g.relics);
+  // The toad is avarice: it grows with what the friar is carrying.
+  const greed = kind === 'toad' ? 1 + 0.35 * cords : 1;
+  const e: Enemy = {
+    id: g.nextId++, kind, x, z, hp: base.hp * greed, dmg: base.dmg * (kind === 'toad' ? 1 + 0.2 * cords : 1),
+    speed: base.speed, scale: base.scale * (kind === 'toad' ? Math.min(2.2, 1 + 0.15 * cords) : 1),
+    cd: 0.6, hitT: 0,
+  };
+  g.enemies.push(e);
+  return e;
+}
+
+function ringSpot(g: Game, lo: number, hi: number): Spot {
+  const p = g.player;
+  for (let i = 0; i < 30; i++) {
+    const a = g.rng.range(0, Math.PI * 2), r = g.rng.range(lo, hi);
+    const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+    if (canStand(g.level, x, z, 0.5)) return { x, z };
+  }
+  return { x: p.x, z: p.z };
+}
+
+function spawnPack(g: Game, roomIndex: number) {
+  const room = g.dwelling.rooms[roomIndex];
+  const cords = countCords(g.relics);
+  const total = g.kills.staff + g.kills.word;
+  // The glutton comes when the friar keeps repeating whatever pays best.
+  const skew = total >= 8 ? Math.max(g.kills.staff, g.kills.word) / total : 0;
+  const kinds: EnemyKind[] = [];
+  for (let i = 0; i < 4 + roomIndex + g.rng.int(3); i++) kinds.push('viper');
+  for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
+  if (skew > 0.85) kinds.push('glutton', 'glutton');
+  for (const kind of kinds) {
+    let x = 0, z = 0;
+    for (let tries = 0; tries < 20; tries++) {
+      x = (room.x + 0.5 + g.rng.next() * (room.w - 1)) * CELL;
+      z = (room.y + 0.5 + g.rng.next() * (room.h - 1)) * CELL;
+      if (dist(x, z, g.player.x, g.player.z) > 5) break;
+    }
+    spawnEnemy(g, kind, x, z);
+  }
+}
+
+export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word') {
+  e.hitT = 0.15;
+  if (e.kind === 'shade') {
+    // Pushing harder does not help: a shade struck comes back, with others.
+    g.night.struckRecent++;
+    g.night.calmT = 0;
+    Object.assign(e, ringSpot(g, 7, 10));
+    const shades = g.enemies.filter((o) => o.kind === 'shade').length;
+    for (let i = 0; i < 2 && shades + i < MAX_SHADES; i++) {
+      const s = ringSpot(g, 7, 10);
+      spawnEnemy(g, 'shade', s.x, s.z);
+    }
+    g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false });
+    return;
+  }
+  e.hp -= amount;
+  const killed = e.hp <= 0;
+  g.events.push({ type: 'hit', x: e.x, z: e.z, amount: Math.round(amount), killed });
+  if (!killed) return;
+  g.kills[how]++;
+  const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: 1 });
+  if (relic) { g.drops.push({ relic, x: e.x, z: e.z }); g.events.push({ type: 'drop' }); }
+}
+
+function hurtPlayer(g: Game, amount: number) {
+  const p = g.player;
+  p.hp -= amount; p.hurtT = 0.3; p.praying = false;
+  g.events.push({ type: 'hurt', amount: Math.round(amount) });
+  if (p.hp > 0) return;
+  g.deaths++;
+  g.events.push({ type: 'death' });
+  if (!g.night.active) newDwelling(g);
+  travel(g, 'carmel', { x: g.carmel.spots.cell.x, z: g.carmel.spots.cell.z + 1.2 });
+  p.hp = stats(g).maxHp; p.spirit = 50;
+}
+
+function turned(g: Game) {
+  const ev = guideTurned(g.guide);
+  if (ev) { placeGuide(g); g.events.push({ type: 'guide', what: ev }); }
+}
+
+function placeGuide(g: Game) {
+  const p = g.player;
+  const target = g.zone === 'carmel' ? g.carmel.spots.store : g.dwelling.spots.wayBack;
+  let dx = target.x - p.x, dz = target.z - p.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 4) { dx = Math.sin(p.face); dz = Math.cos(p.face); } else { dx /= len; dz /= len; }
+  const pos = { x: p.x, z: p.z };
+  for (let s = 0; s < 12 && canStand(g.level, pos.x + dx * 0.5, pos.z + dz * 0.5, 0.5); s++) {
+    pos.x += dx * 0.5; pos.z += dz * 0.5;
+  }
+  g.guidePos = pos;
+}
+
+function beginNight(g: Game) {
+  g.night.active = true;
+  g.enemies = []; g.drops = []; g.bolts = [];
+  for (let i = 0; i < 6; i++) { const s = ringSpot(g, 7, 10); spawnEnemy(g, 'shade', s.x, s.z); }
+  g.brother.needs = true;
+  g.events.push({ type: 'night' });
+}
+
+function beginPrayer(g: Game) {
+  const v = g.vision;
+  g.player.praying = true;
+  g.events.push({ type: 'pray' });
+  v.prayTimes = v.prayTimes.filter((t) => g.time - t < 120);
+  v.prayTimes.push(g.time);
+  // Whoever goes looking for it stops finding it.
+  if (v.prayTimes.length >= 4) v.hunting = true;
+  if (!v.seen && !v.hunting && !g.night.active && g.time > 90 && g.rng.chance(0.2)) {
+    v.seen = true; v.active = 9;
+    g.events.push({ type: 'vision' });
+  }
+}
+
+function stepBrother(g: Game, dt: number) {
+  const b = g.brother;
+  if (g.night.active) return;
+  if (!b.needs) {
+    b.needT -= dt;
+    if (b.needT <= 0) { b.needs = true; b.waitT = 0; g.events.push({ type: 'bell' }); }
+  } else {
+    b.waitT += dt;
+    if (b.waitT > 150) { b.neglected++; b.needs = false; b.needT = 80; }
+  }
+}
+
+function interactions(g: Game, inp: Input, dt: number) {
+  const p = g.player, st = stats(g);
+  let tending = false;
+  // Some acts take time: hold the key until it is done.
+  const hold = (seconds: number) => {
+    if (!inp.interactHeld) return false;
+    tending = true;
+    p.tending += dt;
+    if (p.tending < seconds) return false;
+    p.tending = 0;
+    return true;
+  };
+
+  if (inp.layDown && g.relics.length) {
+    const relic = g.relics.pop()!;
+    g.drops.push({ relic, x: p.x - Math.sin(p.face), z: p.z - Math.cos(p.face) });
+    g.events.push({ type: 'laydown' });
+    if (g.relics.length === 0) turned(g);
+  }
+
+  if (g.zone === 'carmel') {
+    const s = g.carmel.spots;
+    if (near(g, s.store, 2.6)) {
+      g.prompt = g.relics.length ? 'Press E to give everything to the common store' : 'The common store. Nothing here belongs to one friar.';
+      if (inp.interact && g.relics.length) { g.relics = []; g.events.push({ type: 'laydown' }); turned(g); }
+    } else if (near(g, s.brother, 2.8)) {
+      if (g.brother.needs) {
+        g.prompt = 'Hold E to sit with your brother';
+        if (hold(TEND_SECONDS)) {
+          g.brother.tended++; g.brother.needs = false; g.brother.needT = 80;
+          g.events.push({ type: 'tend' });
+          turned(g);
+          if (g.night.active) { g.ended = true; g.events.push({ type: 'dawn' }); }
+        }
+      } else {
+        g.prompt = 'Your brother is sleeping.';
+      }
+    } else if (near(g, s.oratory, 2.4)) {
+      g.prompt = p.praying ? 'You kneel in the oratory.' : 'Press E to kneel and pray';
+      if (inp.interact && !p.praying) beginPrayer(g);
+    } else if (near(g, s.well, 2.4)) {
+      // Work: Teresa's first water, drawn by hand, "which is very laborious".
+      if (g.home.carryingWater) g.prompt = 'You are carrying water. The garden is by the tree.';
+      else {
+        g.prompt = 'Hold E to draw water from the well';
+        if (hold(2)) { g.home.carryingWater = true; g.events.push({ type: 'draw' }); }
+      }
+    } else if (near(g, s.tree, 2.6)) {
+      if (g.home.carryingWater) {
+        g.prompt = 'Press E to water the garden';
+        if (inp.interact) { g.home.carryingWater = false; g.home.garden++; g.events.push({ type: 'water' }); }
+      } else g.prompt = 'The garden is dry. The well is close by.';
+    } else if (near(g, s.cell, 2.2)) {
+      // Rest: the body is cared for, not despised. In the night, sleep will not come.
+      if (g.night.active) g.prompt = 'Your cell. You cannot sleep.';
+      else if (p.hp >= st.maxHp) g.prompt = 'Your cell.';
+      else {
+        g.prompt = 'Hold E to rest a while';
+        if (hold(2.5)) { p.hp = st.maxHp; g.home.rested++; g.events.push({ type: 'rest' }); }
+      }
+    } else if (near(g, s.gate, 2.6)) {
+      g.prompt = 'Press E to go out to the First Dwelling';
+      if (inp.interact) {
+        if (!g.night.active) newDwelling(g);
+        travel(g, 'dwelling', g.dwelling.spots.wayBack);
+      }
+    }
+  } else {
+    const s = g.dwelling.spots;
+    const drop = g.drops.find((d) => dist(d.x, d.z, p.x, p.z) < 1.8);
+    const cordWord = (n: number) => (n === 1 ? '1 cord' : `${n} cords`);
+    if (drop) {
+      g.prompt = `Press E to take up ${drop.relic.name} (${drop.relic.affixes.map((a) => a.label).join(', ')}; ${cordWord(drop.relic.cords)})`;
+      if (inp.interact) {
+        if (g.relics.length >= MAX_RELICS) g.events.push({ type: 'full' });
+        else {
+          g.drops.splice(g.drops.indexOf(drop), 1);
+          g.relics.push(drop.relic);
+          g.events.push({ type: 'pickup', relic: drop.relic });
+        }
+      }
+    } else if (near(g, s.narrowGate, 3.2) && !g.night.active) {
+      if (st.cords > 0) {
+        g.prompt = `The narrow gate stays shut while you carry ${cordWord(st.cords)}. Press X to lay one relic down.`;
+        if (g.gateWarnT <= 0) { g.gateWarnT = 10; g.events.push({ type: 'gateShut' }); }
+      } else {
+        g.prompt = 'Press E to go through the narrow gate';
+        if (inp.interact) beginNight(g);
+      }
+    } else if (near(g, s.wayBack, 2.6)) {
+      g.prompt = 'Press E to return to the Carmel';
+      if (inp.interact) travel(g, 'carmel', { x: g.carmel.spots.gate.x, z: g.carmel.spots.gate.z + CELL });
+    }
+  }
+  if (!tending) p.tending = 0;
+}
+
+function currentFaults(g: Game): Fault[] {
+  const st = stats(g), f: Fault[] = [];
+  const atGate = g.zone === 'dwelling' && !g.night.active && near(g, g.dwelling.spots.narrowGate, 3.2);
+  if (g.night.active && g.night.struckRecent >= 3) f.push('striking');
+  if (g.night.active && g.night.forcingT > 3) f.push('forcing');
+  if (st.cords >= 3 || (atGate && st.cords > 0)) f.push('cords');
+  if (st.favours >= 2) f.push('favours');
+  return f;
+}
+
+export function step(g: Game, inp: Input, dt: number): void {
+  if (g.ended) return;
+  g.time += dt;
+  g.prompt = '';
+  stepBrother(g, dt);
+  if (g.vision.active > 0) { g.vision.active -= dt; return; }
+
+  const p = g.player, st = stats(g), night = g.night;
+  p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
+  p.swingT = Math.max(0, p.swingT - dt);
+  p.hurtT = Math.max(0, p.hurtT - dt);
+  p.hp = Math.min(p.hp, st.maxHp);
+
+  // Walking
+  const len = Math.hypot(inp.moveX, inp.moveZ);
+  p.moving = len > 0.1;
+  if (p.moving) {
+    p.praying = false;
+    const mx = inp.moveX / len, mz = inp.moveZ / len;
+    moveBody(g.level, p, mx * st.speed * dt, mz * st.speed * dt, 0.45);
+    p.face = Math.atan2(mx, mz);
+  }
+
+  // Recollection and prayer prepare; in the night they give nothing back.
+  p.recollecting = inp.recollect && !p.moving && p.swingT <= 0;
+  if (night.active) {
+    night.forcingT = p.recollecting ? night.forcingT + dt : Math.max(0, night.forcingT - dt * 0.5);
+  } else if (p.recollecting || p.praying) {
+    const rate = p.praying ? 1.4 : 1;
+    p.spirit = Math.min(100, p.spirit + st.recollect * rate * dt);
+    p.hp = Math.min(st.maxHp, p.hp + 9 * rate * dt);
+  }
+
+  // Staff and Word
+  const busy = p.recollecting || p.praying;
+  if (inp.attack && p.swingCd <= 0 && !busy) {
+    p.swingT = 0.28; p.swingCd = 0.5;
+    p.face = Math.atan2(inp.aimX, inp.aimZ);
+    g.events.push({ type: 'swing' });
+    for (const e of [...g.enemies]) {
+      if (dist(e.x, e.z, p.x, p.z) > 2.7) continue;
+      let diff = Math.atan2(e.x - p.x, e.z - p.z) - p.face;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) < 1.25) strike(g, e, st.staff, 'staff');
+    }
+  }
+  if (inp.word && p.wordCd <= 0 && p.spirit >= 25 && !busy) {
+    p.spirit -= 25; p.wordCd = 0.6;
+    p.face = Math.atan2(inp.aimX, inp.aimZ);
+    g.bolts.push({ x: p.x + inp.aimX * 0.6, z: p.z + inp.aimZ * 0.6, dx: inp.aimX, dz: inp.aimZ, life: 1.4 });
+    g.events.push({ type: 'word' });
+  }
+  for (const b of [...g.bolts]) {
+    b.x += b.dx * 22 * dt; b.z += b.dz * 22 * dt; b.life -= dt;
+    const target = g.enemies.find((e) => dist(e.x, e.z, b.x, b.z) < 1 * e.scale);
+    if (target) strike(g, target, st.word, 'word');
+    if (target || b.life <= 0 || !isFloor(g.level, b.x, b.z)) g.bolts.splice(g.bolts.indexOf(b), 1);
+  }
+
+  // Creatures
+  if (g.zone === 'dwelling') {
+    if (!night.active) {
+      const room = roomIndexAt(g.dwelling, p.x, p.z);
+      if (room > 0 && room < g.dwelling.rooms.length - 1 && !g.seenRooms.has(room)) {
+        g.seenRooms.add(room);
+        spawnPack(g, room);
+      }
+    }
+    for (const e of g.enemies) {
+      e.cd -= dt; e.hitT = Math.max(0, e.hitT - dt);
+      const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 20) continue;
+      let vx = d > 1.1 ? dx / d : 0, vz = d > 1.1 ? dz / d : 0;
+      for (const o of g.enemies) {
+        if (o === e) continue;
+        const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz);
+        if (od > 0.001 && od < 1) { vx += (ox / od) * 0.6; vz += (oz / od) * 0.6; }
+      }
+      moveBody(g.level, e, vx * e.speed * dt, vz * e.speed * dt, 0.4);
+      if (d < 1.5 && e.cd <= 0) { e.cd = 1.4; hurtPlayer(g, e.dmg); if (g.zone !== 'dwelling') return; }
+    }
+    g.enemies = g.enemies.filter((e) => e.kind === 'shade' || e.hp > 0);
+  }
+
+  // In the night the shades thin out only when left alone.
+  if (night.active) {
+    night.calmT += dt;
+    night.struckRecent = Math.max(0, night.struckRecent - dt * 0.25);
+    if (night.calmT > 6) {
+      night.thinT += dt;
+      const shades = g.enemies.filter((e) => e.kind === 'shade');
+      if (night.thinT > 2.5 && shades.length > 2) {
+        night.thinT = 0;
+        g.enemies.splice(g.enemies.indexOf(shades[shades.length - 1]), 1);
+      }
+    }
+  }
+
+  interactions(g, inp, dt);
+
+  const guideEv = stepGuide(g.guide, currentFaults(g), dt);
+  if (guideEv) {
+    if (guideEv === 'appear') placeGuide(g); else g.guidePos = null;
+    g.events.push({ type: 'guide', what: guideEv });
+  }
+}

@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest';
+import { makeRng } from '../src/sim/rng';
+import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/dungeon';
+import { rollDrop, rollRelic } from '../src/sim/loot';
+import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
+import { idleInput, newGame, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+
+const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
+  for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
+};
+const tap = (g: Game, inp: Partial<Input>) => step(g, { ...idleInput(), ...inp }, 1 / 60);
+const types = (g: Game) => g.events.map((e) => e.type);
+
+function inDwelling(seed = 7): Game {
+  const g = newGame(seed);
+  const gate = g.carmel.spots.gate;
+  g.player.x = gate.x; g.player.z = gate.z;
+  tap(g, { interact: true });
+  expect(g.zone).toBe('dwelling');
+  return g;
+}
+function atNarrowGate(g: Game) {
+  const s = g.dwelling.spots.narrowGate;
+  g.player.x = s.x; g.player.z = s.z;
+}
+
+describe('dwelling generation', () => {
+  it('always joins the way back to the narrow gate', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const lv = generateDwelling(makeRng(seed));
+      expect(lv.rooms.length).toBeGreaterThanOrEqual(4);
+      const cx = (s: { x: number }) => Math.floor(s.x / CELL);
+      const cz = (s: { z: number }) => Math.floor(s.z / CELL);
+      const seen = new Set<number>();
+      const stack = [[cx(lv.spots.wayBack), cz(lv.spots.wayBack)]];
+      while (stack.length) {
+        const [x, y] = stack.pop()!;
+        if (seen.has(y * lv.w + x) || cellAt(lv, x, y) !== FLOOR) continue;
+        seen.add(y * lv.w + x);
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      expect(seen.has(cz(lv.spots.narrowGate) * lv.w + cx(lv.spots.narrowGate))).toBe(true);
+    }
+  });
+
+  it('puts every named place of the Carmel on open floor', () => {
+    const lv = carmelLevel();
+    for (const name of ['gate', 'brother', 'store', 'oratory', 'cell']) {
+      const s = lv.spots[name];
+      expect(cellAt(lv, Math.floor(s.x / CELL), Math.floor(s.z / CELL))).toBe(FLOOR);
+    }
+  });
+});
+
+describe('relics', () => {
+  it('tie one cord per property and repeat for the same seed', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const a = rollRelic(makeRng(seed), 1, 1), b = rollRelic(makeRng(seed), 1, 1);
+      expect(a).toEqual(b);
+      expect(a.cords).toBe(a.affixes.length);
+      expect(a.cords).toBeGreaterThanOrEqual(1);
+      expect(new Set(a.affixes.map((x) => x.stat)).size).toBe(a.affixes.length);
+    }
+  });
+
+  it('never drop in the night', () => {
+    const rng = makeRng(3);
+    for (let i = 0; i < 200; i++) expect(rollDrop(rng, { night: true, id: i, depth: 1 })).toBeNull();
+  });
+
+  it('make the friar stronger and the toad stronger with him', () => {
+    const g = inDwelling();
+    const before = stats(g);
+    const plainToad = spawnEnemy(g, 'toad', 0, 0);
+    g.relics.push(rollRelic(makeRng(5), 99, 1), rollRelic(makeRng(6), 98, 1));
+    const after = stats(g);
+    expect(after.cords).toBeGreaterThan(0);
+    expect(after.speed).toBeLessThanOrEqual(before.speed * 1.2);
+    expect(spawnEnemy(g, 'toad', 0, 0).hp).toBeGreaterThan(plainToad.hp);
+  });
+});
+
+describe('the narrow gate', () => {
+  it('stays shut for a friar carrying a single cord', () => {
+    const g = inDwelling();
+    g.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.night.active).toBe(false);
+    expect(types(g)).toContain('gateShut');
+  });
+
+  it('opens on the night once everything is laid down', () => {
+    const g = inDwelling();
+    g.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    atNarrowGate(g);
+    tap(g, { layDown: true });
+    expect(g.relics).toHaveLength(0);
+    g.drops = []; // step away from what was laid down
+    tap(g, { interact: true });
+    expect(g.night.active).toBe(true);
+    expect(g.brother.needs).toBe(true);
+  });
+});
+
+describe('the night', () => {
+  const inNight = () => {
+    const g = inDwelling();
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.night.active).toBe(true);
+    return g;
+  };
+
+  it('gives nothing back for recollection', () => {
+    const g = inNight();
+    g.enemies = [];
+    g.player.hp = 40; g.player.spirit = 10;
+    run(g, 5, { recollect: true });
+    expect(g.player.hp).toBe(40);
+    expect(g.player.spirit).toBe(10);
+  });
+
+  it('multiplies the shades when they are struck and thins them when they are left alone', () => {
+    const g = inNight();
+    const start = g.enemies.length;
+    for (let i = 0; i < 5; i++) strike(g, g.enemies[0], 999, 'staff');
+    expect(g.enemies.length).toBe(start + 10);
+    expect(g.drops).toHaveLength(0);
+    for (const e of g.enemies) e.dmg = 0; // only the count matters here
+    run(g, 60);
+    expect(g.enemies.length).toBe(2);
+  });
+
+  it('ends when the friar goes back and sits with his brother', () => {
+    const g = inNight();
+    g.enemies = [];
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('carmel');
+    const b = g.carmel.spots.brother;
+    g.player.x = b.x + 1; g.player.z = b.z + 1;
+    run(g, TEND_SECONDS + 0.2, { interactHeld: true });
+    expect(g.ended).toBe(true);
+    expect(types(g)).toContain('dawn');
+    expect(g.brother.tended).toBe(1);
+  });
+});
+
+describe('the guide', () => {
+  it('falls silent after being ignored three times and returns when the friar turns', () => {
+    const guide = newGuide();
+    const events: string[] = [];
+    for (let t = 0; t < 4 * (APPEAR_SECONDS + COOLDOWN_SECONDS); t += 0.1) {
+      const ev = stepGuide(guide, ['cords'], 0.1);
+      if (ev) events.push(ev);
+    }
+    expect(events.filter((e) => e === 'appear')).toHaveLength(3);
+    expect(events.at(-1)).toBe('silenced');
+    expect(guide.silent).toBe(true);
+    expect(stepGuide(guide, ['cords'], 100)).toBeNull();
+    expect(guideTurned(guide)).toBe('returned');
+    expect(guide.silent).toBe(false);
+    expect(guide.active?.counsel).toBe('returned');
+  });
+
+  it('forgets earlier warnings once the friar heeds one', () => {
+    const guide = newGuide();
+    stepGuide(guide, ['cords'], 10);
+    stepGuide(guide, ['cords'], APPEAR_SECONDS);
+    expect(guide.ignored).toBe(1);
+    stepGuide(guide, ['cords'], COOLDOWN_SECONDS);
+    stepGuide(guide, [], APPEAR_SECONDS);
+    expect(guide.ignored).toBe(0);
+  });
+});
+
+describe('prayer in the oratory', () => {
+  const kneel = (g: Game) => {
+    const o = g.carmel.spots.oratory;
+    g.player.x = o.x; g.player.z = o.z + 1.5;
+    g.player.praying = false;
+    tap(g, { interact: true });
+  };
+
+  it('restores the friar before the night', () => {
+    const g = newGame(1);
+    g.player.hp = 30;
+    kneel(g);
+    run(g, 3);
+    expect(g.player.hp).toBeGreaterThan(30);
+  });
+
+  it('gives nothing when the hidden moment comes', () => {
+    let seen: Game | null = null;
+    for (let seed = 1; seed <= 60 && !seen; seed++) {
+      const g = newGame(seed);
+      g.time = 100;
+      g.player.hp = 100; g.player.spirit = 100;
+      kneel(g);
+      if (g.vision.active > 0) seen = g;
+    }
+    expect(seen).not.toBeNull();
+    const g = seen!;
+    const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, stats(g), g.brother.tended]);
+    run(g, 10);
+    expect(g.vision.active).toBeLessThanOrEqual(0);
+    expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, stats(g), g.brother.tended])).toBe(before);
+  });
+
+  it('never shows the hidden moment to someone hunting for it', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = newGame(seed);
+      g.time = 100;
+      g.vision.prayTimes = [98, 99, 99.5];
+      for (let i = 0; i < 30; i++) { kneel(g); g.time += 1; }
+      expect(g.vision.seen).toBe(false);
+    }
+  });
+});
+
+describe('the day at home', () => {
+  it('lets the friar draw water, carry it and water the garden', () => {
+    const g = newGame(4);
+    const { well, tree } = g.carmel.spots;
+    g.player.x = well.x + 1.2; g.player.z = well.z;
+    run(g, 2.2, { interactHeld: true });
+    expect(g.home.carryingWater).toBe(true);
+    g.player.x = tree.x + 1.5; g.player.z = tree.z;
+    tap(g, { interact: true });
+    expect(g.home.garden).toBe(1);
+    expect(g.home.carryingWater).toBe(false);
+  });
+
+  it('restores the friar when he rests in his cell', () => {
+    const g = newGame(4);
+    g.player.hp = 20;
+    run(g, 2.7, { interactHeld: true });
+    expect(g.player.hp).toBe(100);
+    expect(g.home.rested).toBe(1);
+  });
+
+  it('makes the first cord the heaviest', () => {
+    const g = newGame(4);
+    const free = stats(g).speed;
+    g.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    const one = stats(g).speed;
+    g.relics.push({ id: 2, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    const two = stats(g).speed;
+    expect(free - one).toBeGreaterThan(one - two);
+    expect(two).toBeLessThan(one);
+  });
+});
+
+describe('the sick brother', () => {
+  it('rings, and is recorded as neglected if nobody comes', () => {
+    const g = newGame(2);
+    run(g, 46);
+    expect(g.brother.needs).toBe(true);
+    expect(types(g)).toContain('bell');
+    run(g, 151);
+    expect(g.brother.neglected).toBe(1);
+  });
+});

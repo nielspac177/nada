@@ -1,0 +1,102 @@
+// Effects are made in the browser from tones and noise. Music is recorded
+// chant and one battle piece, streamed as it plays and faded by scene.
+// Sources and licences: CREDITS.md.
+
+export type Scene = 'carmel' | 'ruins' | 'combat' | 'night' | 'dawn';
+
+// file, volume (the recordings differ a lot in loudness), and whether it repeats
+const TRACKS: Record<Scene, { file: string; volume: number; loop: boolean }> = {
+  carmel: { file: 'salve', volume: 0.8, loop: true },
+  ruins: { file: 'dies', volume: 0.3, loop: true },
+  combat: { file: 'corruption', volume: 0.16, loop: true },
+  night: { file: 'ecce', volume: 0.22, loop: false },
+  dawn: { file: 'veni', volume: 0.5, loop: false },
+};
+
+export interface Sound {
+  start(): void;
+  setScene(scene: Scene): void;
+  update(dt: number): void;
+  swing(): void; hit(): void; hurt(): void; word(): void; bell(soft?: boolean): void;
+  setNight(on: boolean): void;
+}
+
+export function createSound(): Sound {
+  let ctx: AudioContext | null = null;
+  let master: GainNode, drone: GainNode, noise: AudioBuffer;
+  let scene: Scene | null = null;
+  const players = new Map<Scene, HTMLAudioElement>();
+  const player = (s: Scene) => {
+    let a = players.get(s);
+    if (!a) {
+      a = new Audio(`${import.meta.env.BASE_URL}audio/${TRACKS[s].file}.mp3`);
+      a.loop = TRACKS[s].loop; a.volume = 0; a.preload = 'auto';
+      players.set(s, a);
+    }
+    return a;
+  };
+
+  const tone = (freq: number, dur: number, gain: number, type: OscillatorType = 'sine', slideTo?: number) => {
+    if (!ctx) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t + dur);
+  };
+  const hiss = (dur: number, gain: number, freq: number) => {
+    if (!ctx) return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq;
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(master);
+    src.start(t); src.stop(t + dur);
+  };
+
+  return {
+    start() {
+      if (ctx) return;
+      ctx = new AudioContext();
+      master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      // A low, steady drone under everything.
+      drone = ctx.createGain(); drone.gain.value = 0.05; drone.connect(master);
+      for (const f of [55, 82.5, 110.4]) {
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+        o.connect(drone); o.start();
+      }
+    },
+    setScene(next) {
+      if (!ctx || next === scene) return;
+      scene = next;
+      const a = player(next);
+      if (!TRACKS[next].loop) a.currentTime = 0;
+      a.play().catch(() => {});
+    },
+    // Slow fades: chant has no beat to cut on.
+    update(dt) {
+      for (const [s, a] of players) {
+        const goal = s === scene ? TRACKS[s].volume : 0;
+        const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
+        a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
+        if (goal === 0 && a.volume === 0 && !a.paused) a.pause();
+      }
+    },
+    swing: () => hiss(0.18, 0.25, 900),
+    hit: () => { tone(140, 0.12, 0.3, 'triangle', 60); hiss(0.08, 0.2, 2000); },
+    hurt: () => tone(90, 0.25, 0.35, 'sawtooth', 45),
+    word: () => { tone(520, 0.5, 0.18, 'sine', 780); tone(780, 0.6, 0.08); },
+    bell(soft = false) {
+      const g = soft ? 0.08 : 0.2;
+      tone(660, 2.4, g); tone(1320, 1.6, g * 0.4); tone(1985, 1.0, g * 0.2);
+    },
+    setNight(on) {
+      if (ctx) drone.gain.linearRampToValueAtTime(on ? 0.012 : 0.05, ctx.currentTime + 3);
+    },
+  };
+}

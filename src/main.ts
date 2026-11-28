@@ -1,0 +1,197 @@
+// Ties everything together: read the controls, advance the rules at a fixed
+// rate, then draw.
+
+import * as THREE from 'three/webgpu';
+import './style.css';
+import { idleInput, newGame, step, type Ev, type Game } from './sim/game';
+import { isFloor } from './sim/dungeon';
+import { QUOTES } from './sim/quotes';
+import { createStage, type Stage } from './render/stage';
+import { buildWorld, type World } from './render/world';
+import { createActors } from './render/actors';
+import { createHud } from './hud';
+import { createSound } from './audio';
+import { createControls } from './input';
+
+const TICK = 1 / 60;
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const hud = createHud();
+
+async function main() {
+  let stage: Stage;
+  try {
+    stage = await createStage(canvas);
+  } catch (err) {
+    console.error(err);
+    hud.fail('This browser could not start the 3D renderer.');
+    return;
+  }
+  const sound = createSound();
+  const controls = createControls(canvas);
+  const actors = createActors(stage.scene);
+
+  const seedParam = new URLSearchParams(location.search).get('seed');
+  const g: Game = newGame(seedParam ? Number(seedParam) : Date.now() % 1e9);
+  let world: World = buildWorld(g.level, 1);
+  stage.scene.add(world.group);
+  stage.setMood('carmel', 0, true);
+
+  let calmFor = 99;
+  let started = false, acc = 0, last = performance.now(), visionWas = false, camDist = 7.5;
+  const camPos = new THREE.Vector3(), look = new THREE.Vector3(), want = new THREE.Vector3();
+  const projected = new THREE.Vector3();
+  let firstFrame = true;
+
+  hud.onBegin(() => {
+    started = true; sound.start(); controls.lock();
+    hud.toast('The Carmel, at dusk. The gate is under the bell, to the north.', 7);
+  });
+  let retro = true;
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyP') { retro = !retro; stage.setRetro(retro); } });
+
+  const rebuildWorld = () => {
+    world.dispose();
+    world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z));
+    stage.scene.add(world.group);
+    firstFrame = true;
+  };
+
+  const handle = (ev: Ev) => {
+    switch (ev.type) {
+      case 'zone':
+        rebuildWorld();
+        hud.toast(g.zone === 'carmel' ? 'The Carmel.' : g.night.active ? 'The First Dwelling, in the night.' : 'The First Dwelling.');
+        break;
+      case 'swing': sound.swing(); break;
+      case 'word': sound.word(); break;
+      case 'hit': {
+        sound.hit();
+        if (g.night.active || ev.amount <= 0) break; // in the night the numbers are gone
+        projected.set(ev.x, 1.6, ev.z).project(stage.camera);
+        hud.number((projected.x * 0.5 + 0.5) * innerWidth, (-projected.y * 0.5 + 0.5) * innerHeight, String(ev.amount));
+        break;
+      }
+      case 'hurt': if (ev.amount > 0) { sound.hurt(); hud.flash(); } break;
+      case 'death': hud.toast('You wake in your cell.', 5); break;
+      case 'pickup': hud.toast(`${ev.relic.name}: ${ev.relic.cords === 1 ? 'one cord' : ev.relic.cords + ' cords'} tied.`); break;
+      case 'full': hud.toast('Your hands are full.'); break;
+      case 'laydown': hud.toast('You laid it down.'); break;
+      case 'bell': sound.bell(); hud.toast('A bell rings. Your brother is calling from his cell.', 6); break;
+      case 'tend': hud.toast('You sat with him a while.', 5); break;
+      case 'pray': sound.bell(true); break;
+      case 'draw': hud.toast('You draw the water up by hand. It is heavy.', 5); break;
+      case 'water': hud.toast('The garden drinks.', 4); break;
+      case 'rest': hud.toast('You sleep a little.', 4); break;
+      case 'gateShut': hud.say(QUOTES.gate, 9); break;
+      case 'night':
+        sound.setNight(true); hud.setNight(true); hud.say(null);
+        hud.toast('Night has fallen. A bell rings far behind you.', 7);
+        sound.bell(true);
+        break;
+      case 'dawn': hud.setNight(false); hud.ending(g); document.exitPointerLock?.(); break;
+      case 'vision': hud.setVision(true); hud.say(null); break;
+      case 'guide':
+        if ((ev.what === 'appear' || ev.what === 'returned') && g.guide.active) {
+          sound.bell(true);
+          hud.say(QUOTES[g.guide.active.counsel], 12);
+        } else if (ev.what === 'silenced') {
+          hud.say(null);
+          hud.toast('The friar who walked with you has fallen silent.', 7);
+        } else hud.say(null);
+        break;
+    }
+  };
+
+  const frame = () => {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const t = now / 1000;
+
+    if (started) {
+      acc += dt;
+      let inp = controls.sample(dt);
+      while (acc >= TICK) {
+        step(g, inp, TICK);
+        acc -= TICK;
+        // A key press counts once, however many ticks this frame holds.
+        inp = { ...inp, interact: false, layDown: false };
+      }
+      for (const ev of g.events.splice(0)) handle(ev);
+    } else {
+      controls.yaw += dt * 0.05;
+      step(g, idleInput(), 0);
+    }
+
+    if (visionWas && g.vision.active <= 0) {
+      hud.setVision(false);
+      hud.toast('St John of the Cross once saw Christ crucified from above, and drew it. Seeing it changes nothing that you carry.', 9);
+    }
+    visionWas = g.vision.active > 0;
+
+    actors.update(g, dt, t);
+    world.setRecord(Math.max(0, g.brother.tended - g.brother.neglected));
+    world.setGarden(g.home.garden);
+    stage.setMood(g.night.active ? 'night' : g.zone, dt);
+    if (world.sky) (world.sky.material as THREE.MeshBasicMaterial).color.setScalar(stage.skyLevel);
+    if (world.gateLight) world.gateLight.visible = !g.night.active;
+
+    // The light always comes from the gate ahead (or the west, at home).
+    const p = g.player;
+    let lx = -0.55, lz = -0.75;
+    if (g.zone === 'dwelling') {
+      const gate = g.dwelling.spots.narrowGate, d = Math.hypot(gate.x - p.x, gate.z - p.z) || 1;
+      lx = (gate.x - p.x) / d; lz = (gate.z - p.z) / d;
+    }
+    stage.light.position.set(p.x + lx * 26, 17, p.z + lz * 26);
+    stage.light.target.position.set(p.x, 0, p.z);
+
+    // Lend the four real lights to the candles nearest the friar.
+    const nearest = world.candles
+      .map((c) => ({ c, d: (c.x - p.x) ** 2 + (c.z - p.z) ** 2 }))
+      .sort((a, b) => a.d - b.d);
+    stage.candleLights.forEach((lightSrc, i) => {
+      const n = nearest[i];
+      lightSrc.intensity = n ? (g.night.active ? 2 : 9) * (0.9 + 0.1 * Math.sin(t * 11 + i * 2.1)) : 0;
+      if (n) lightSrc.position.copy(n.c);
+    });
+
+    // Camera: behind and above the friar, pulled in if a wall is in the way.
+    if (g.vision.active > 0 && world.crucifix) {
+      want.copy(world.crucifix).add(new THREE.Vector3(1.1, 2.6, 1.7));
+      camPos.lerp(want, 1 - Math.exp(-1.5 * dt));
+      look.lerp(world.crucifix, 1 - Math.exp(-2 * dt));
+    } else {
+      const pitch = controls.pitch, reach = controls.reach;
+      const ox = Math.sin(controls.yaw) * Math.cos(pitch), oz = Math.cos(controls.yaw) * Math.cos(pitch);
+      let clear = reach;
+      for (let d = 1; d <= reach; d += 0.5) {
+        if (!isFloor(g.level, p.x + ox * d, p.z + oz * d)) { clear = d - 0.6; break; }
+      }
+      camDist += (Math.max(0.9, clear) - camDist) * (1 - Math.exp(-10 * dt));
+      want.set(p.x + ox * camDist, 1.6 + Math.sin(pitch) * camDist, p.z + oz * camDist);
+      const target = new THREE.Vector3(p.x, 1.5, p.z);
+      if (firstFrame) { camPos.copy(want); look.copy(target); firstFrame = false; }
+      camPos.lerp(want, 1 - Math.exp(-12 * dt));
+      look.lerp(target, 1 - Math.exp(-14 * dt));
+    }
+    stage.camera.position.copy(camPos);
+    stage.camera.lookAt(look);
+
+    // Music follows the scene. Battle music lingers a few seconds after the last creature falls.
+    calmFor = g.enemies.some((e) => e.kind !== 'shade') ? 0 : calmFor + dt;
+    if (started) {
+      sound.setScene(g.ended ? 'dawn' : g.night.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
+      sound.update(dt);
+    }
+
+    hud.update(g);
+    stage.render();
+  };
+  stage.renderer.setAnimationLoop(frame);
+
+  // For checking the game from the browser console.
+  Object.assign(window, { nada: { g, stage, controls, step: (inp = idleInput(), seconds = TICK) => { for (let s = 0; s < seconds; s += TICK) step(g, inp, TICK); } } });
+}
+
+main();
