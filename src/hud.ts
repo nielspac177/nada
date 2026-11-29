@@ -1,5 +1,6 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
+import { tr } from './i18n';
 import { objective, stats, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
@@ -62,7 +63,7 @@ export function createHud(): Hud {
       const [mx, my] = at(wx, wz);
       pen.fillStyle = colour;
       pen.fillRect(mx - 3, my - 3, 6, 6);
-      if (label) { pen.font = '9px Georgia, serif'; pen.textAlign = 'center'; pen.fillText(label, mx, my - 5); }
+      if (label) { pen.font = '9px Georgia, serif'; pen.textAlign = 'center'; pen.fillText(tr(label), mx, my - 5); }
     };
     if (lv.kind === 'carmel') {
       const sp = lv.spots;

@@ -4,6 +4,9 @@ import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/d
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
+import i18n from '../src/i18n.ts?raw';
+import gameSource from '../src/sim/game.ts?raw';
+import mainSource from '../src/main.ts?raw';
 import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
@@ -858,5 +861,23 @@ describe('help that comes unasked', () => {
     crowd(n, 7);
     n.help.cd = 0; n.night.active = true;
     expect(helped(n, 30)).toBe(false);
+  });
+});
+
+describe('the Spanish text', () => {
+  it('has a line for every fixed sentence the game shows', () => {
+    const missing: string[] = [];
+    const pieces = [', in the night.', 'one cord']; // parts of longer lines, covered by the rules with patterns
+    const sources: [string, RegExp][] = [
+      [gameSource, /(?:g\.prompt = |return |\? |: |ask: |after: |title: )'((?:[^'\\]|\\.)*[a-z] [a-z](?:[^'\\]|\\.)*)'/g],
+      [mainSource, /(?:toast\(|textContent = |\? |: |fail\()'((?:[^'\\]|\\.)*[a-z] [a-z](?:[^'\\]|\\.)*)'/g],
+    ];
+    for (const [file, pattern] of sources) {
+      for (const m of file.matchAll(pattern)) {
+        const line = m[1].replace(/\\'/g, "'");
+        if (!pieces.includes(line) && !i18n.includes(`'${line.replace(/'/g, "\\'")}'`) && !i18n.includes(`"${line}"`)) missing.push(line);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

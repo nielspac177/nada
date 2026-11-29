@@ -3,6 +3,7 @@
 
 import * as THREE from 'three/webgpu';
 import './style.css';
+import { startLanguage, tr } from './i18n';
 import { ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
@@ -26,10 +27,10 @@ function wireTitle(g: Game, saveKey: string) {
   byId('copy-code').addEventListener('click', async () => {
     const code = encodeSave(snapshot(g));
     try { await navigator.clipboard.writeText(code); note.textContent = 'Save code copied. Paste it into this game on another device.'; }
-    catch { prompt('Copy this save code:', code); }
+    catch { prompt(tr('Copy this save code:'), code); }
   });
   byId('enter-code').addEventListener('click', () => {
-    const code = prompt('Paste a save code:');
+    const code = prompt(tr('Paste a save code:'));
     if (!code) return;
     const data = decodeSave(code);
     // Tried on a throwaway game first, so a bad code changes nothing.
@@ -67,6 +68,7 @@ function wireTitle(g: Game, saveKey: string) {
 }
 
 async function main() {
+  startLanguage();
   let stage: Stage;
   try {
     stage = await createStage(canvas);

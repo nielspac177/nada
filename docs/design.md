@@ -234,3 +234,11 @@ What changed, and the rule each change has to keep.
 - **Help that comes unasked.** When he is overwhelmed (six or more close, or three with his health under a third), help may come: the creatures are thrown back and dazed, and part of his health returns. Psalm 90:11 is shown. It kills nothing, so the fight stays his (*Dark Night* II.23.6). No key brings it, nothing on screen shows when it is due, it cannot come again for at least 90 seconds, and it does not come in the night. There is no meter and no currency for it (CCC 2005).
 
 Not done from the report's list: an always-on hidden floor of help separate from the visible gift, late "enemies" that look like goods, and a title-screen line saying the game is short and will take things away.
+
+## Spanish
+
+The game can be played in Spanish. The rules keep their English text; `src/i18n.ts` translates each line as it reaches the screen, so saved games and tests are the same in both languages. The language follows the browser, and a link on the title screen switches it.
+
+John of the Cross and Teresa of Ávila appear in their own Spanish, copied from an online text that names no edition (pages listed in `research_notes/Spanish quotes.json`). The Cloud of Unknowing and the Rule are translated here from the game's English and marked "trad. propia". The psalm is Torres Amat's version. All of these need checking against a critical edition.
+
+Not translated: the 25 films. Their narration and the captions on the picture are still in English.
