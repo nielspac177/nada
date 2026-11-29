@@ -241,4 +241,4 @@ The game can be played in Spanish. The rules keep their English text; `src/i18n.
 
 John of the Cross and Teresa of Ávila appear in their own Spanish, copied from an online text that names no edition (pages listed in `research_notes/Spanish quotes.json`). The Cloud of Unknowing and the Rule are translated here from the game's English and marked "trad. propia". The psalm is Torres Amat's version. All of these need checking against a critical edition.
 
-Not translated: the 25 films. Their narration and the captions on the picture are still in English.
+The 25 films have Spanish versions in `public/vision/es/`, with the same pictures and music, a Spanish narration and Spanish captions. Their texts and where each quotation came from are in `research_notes/films/es/`. Teresa and John are in their original Spanish; Scripture is Torres Amat (Scío for the Canticle); the Cloud, the Rule, Thérèse, Brother Lawrence and Rūmī are translated here from the game's English.

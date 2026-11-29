@@ -1,6 +1,6 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
-import { tr } from './i18n';
+import { lang, tr } from './i18n';
 import { objective, stats, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
@@ -171,8 +171,9 @@ export function createHud(): Hud {
       el('film-hint').classList.toggle('show', name !== null && skippable);
       root.classList.toggle('vision', name !== null); // bars, map and direction step back while a film shows
       if (name === null) { film.classList.remove('show'); setTimeout(() => { if (!film.classList.contains('show')) film.pause(); }, 2600); return; }
-      const src = `${import.meta.env.BASE_URL}vision/${name}.mp4`;
-      if (!film.src.endsWith(`vision/${name}.mp4`)) film.src = src;
+      // The Spanish films sit in their own folder, with the same names.
+      const path = `vision/${lang === 'es' ? 'es/' : ''}${name}.mp4`;
+      if (!film.src.endsWith(path)) film.src = `${import.meta.env.BASE_URL}${path}`;
       film.currentTime = 0;
       film.muted = false;
       // If the browser refuses sound here, play it silent: the words are on the picture too.

@@ -1,0 +1,295 @@
+{
+  "c1": {
+    "title": "Por amor",
+    "source": "La nube del no saber, capítulos 3 y 6 (trad. propia)",
+    "quotes": [
+      {
+        "es": "Eleva tu corazón a Dios con un humilde impulso de amor; y búscalo a Él mismo, y ninguno de sus bienes.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Por el amor se le puede alcanzar y retener; por el pensamiento, nunca.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "golpea esa espesa nube del no saber con un dardo afilado de amor anhelante; y no te apartes de allí, pase lo que pase.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "Traducción propia del inglés del juego. La frase del capítulo 6 es idéntica a la usada en k4."
+  },
+  "c2": {
+    "title": "Dos nubes",
+    "source": "La nube del no saber, capítulos 3 y 5 (trad. propia)",
+    "quotes": [
+      {
+        "es": "no encuentras más que una oscuridad; y como una nube del no saber.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Así como esta nube del no saber está sobre ti, entre tú y tu Dios,",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "pon también una nube del olvido debajo de ti; entre tú y todas las criaturas que han sido creadas.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "Traducción propia. 'Cloud of unknowing' se traduce siempre 'nube del no saber' y 'cloud of forgetting' 'nube del olvido'."
+  },
+  "c3": {
+    "title": "Una palabra breve",
+    "source": "La nube del no saber, capítulos 7 y 37 (trad. propia)",
+    "quotes": [
+      {
+        "es": "grita una palabra pequeña, de una sola sílaba: fuego, o fuera.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "la oración breve traspasa el cielo.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "toma solo una palabra pequeña, de una sola sílaba.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Una palabra así es la palabra Dios, o la palabra Amor.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Y sujeta esta palabra a tu corazón.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "DUDA: el texto insiste en 'una sola sílaba', pero en español 'fuego', 'fuera' y 'Amor' tienen dos sílabas (solo 'Dios' tiene una). Se ha traducido fielmente; si molesta, se puede cambiar 'de una sola sílaba' por 'muy corta' en las dos frases."
+  },
+  "s1": {
+    "title": "El huésped",
+    "source": "Evangelio de san Juan, 14, 23 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "Cualquiera que me ama, observará mi doctrina, y mi Padre le amará, y vendremos a él, y haremos mansión dentro de él.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      }
+    ],
+    "note": "Torres Amat, edición de 1836 en Wikisource. Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada. Torres Amat dice 'mansión', no 'morada'. Sin citas literales de Teresa."
+  },
+  "s2": {
+    "title": "La llamada",
+    "source": "Apocalipsis, 3, 20 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "He aquí que estoy a la puerta de tu corazón, y llamo.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XV)/Apocalipsis"
+      },
+      {
+        "es": "Si alguno escuchare mi voz, y me abriere la puerta, entraré a él, y con él cenaré, y él conmigo.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XV)/Apocalipsis"
+      }
+    ],
+    "note": "CAMBIO DE PUNTUACIÓN: Torres Amat tiene una sola frase ('...y llamo: si alguno escuchare...'); se ha puesto punto en lugar de los dos puntos para conservar las dos frases del inglés. 'de tu corazón' es una glosa de Torres Amat (en cursiva en el original), no está en la Vulgata. Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada."
+  },
+  "s3": {
+    "title": "El joven",
+    "source": "Evangelio de san Mateo, 19, 21-22 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "Respondióle Jesús: Si quieres ser perfecto, anda, y vende cuanto tienes, y dáselo a los pobres, y tendrás un tesoro en el cielo: ven después, y sígueme.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Mateo"
+      },
+      {
+        "es": "Habiendo oído el joven estas palabras, se retiró entristecido; y era que tenía muchas posesiones.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Mateo"
+      }
+    ],
+    "note": "Torres Amat, edición de 1836 en Wikisource. Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada."
+  },
+  "s4": {
+    "title": "Agua viva",
+    "source": "Evangelio de san Juan, 4, 13-14 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "Cualquiera que bebe de esta agua, tendrá otra vez sed; pero quien bebiere del agua que yo le daré, nunca jamás volverá a tener sed.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      },
+      {
+        "es": "Antes el agua que yo le daré, vendrá a ser dentro de él un manantial de agua que manará sin cesar hasta la vida eterna.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      }
+    ],
+    "note": "CAMBIO DE PUNTUACIÓN: en Torres Amat los versículos 13 y 14 forman una frase ('...tener sed: antes el agua...'); se ha puesto punto para conservar las dos frases del inglés. Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada. Sin citas literales de Teresa."
+  },
+  "s5": {
+    "title": "El grano de trigo",
+    "source": "Evangelio de san Juan, 12, 24-25 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "En verdad, en verdad os digo, que si el grano de trigo, después de echado en la tierra, no muere, queda infecundo.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      },
+      {
+        "es": "Pero si muere, produce mucho fruto.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      },
+      {
+        "es": "Así el que ama desordenadamente su alma, la perderá.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      }
+    ],
+    "note": "CAMBIO DE PUNTUACIÓN: Torres Amat dice '...queda infecundo; pero si muere...'; se ha puesto punto para conservar las tres frases del inglés. El versículo 25 se corta donde lo corta el inglés (el original sigue con punto y coma). 'desordenadamente' es glosa de Torres Amat; dice 'su alma' donde el inglés dice 'his life'. Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada."
+  },
+  "s6": {
+    "title": "De noche",
+    "source": "Cantar de los Cantares, 3, 1-2 (Scío)",
+    "quotes": [
+      {
+        "es": "En mi lecho por las noches busqué al que ama mi alma: le busqué, y no le hallé.",
+        "status": "pd_translation_verified",
+        "url": "https://archive.org/details/biblia-vulgata-bilingue-felipe-scio-de-san-miguel_20241231"
+      },
+      {
+        "es": "Me levantaré, y daré vueltas a la ciudad: por las calles y por las plazas buscaré al que ama mi alma: le busqué, y no le hallé.",
+        "status": "pd_translation_verified",
+        "url": "https://archive.org/details/biblia-vulgata-bilingue-felipe-scio-de-san-miguel_20241231"
+      }
+    ],
+    "note": "Aquí se usa Scío y no Torres Amat: Torres Amat parafrasea ('Mas ¡ay! que todo fue un sueño. En mi lecho eché de menos por la noche...', '¡Ay! le busqué...'), lo que añade frases y rompería los subtítulos. Scío leído en el OCR de archive.org (edición bilingüe 1856-1857, tomo 3 del Antiguo Testamento) y cotejado con el OCR de la edición de 1879 (archive.org/details/sagradabibliafelipescio523). Solo se ha modernizado 'á' en 'a'. Sin citas literales de Juan de la Cruz."
+  },
+  "s7": {
+    "title": "La vid",
+    "source": "Evangelio de san Juan, 15, 4-5 (Torres Amat)",
+    "quotes": [
+      {
+        "es": "Permaneced en mí; que yo permaneceré en vosotros.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      },
+      {
+        "es": "Al modo que el sarmiento no puede de suyo producir fruto, si no está unido con la vid, así tampoco vosotros si no estáis unidos conmigo.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      },
+      {
+        "es": "Yo soy la vid, vosotros los sarmientos: quien está unido pues conmigo, y yo con él, ese da mucho fruto; porque sin mí nada podéis hacer.",
+        "status": "pd_translation_verified",
+        "url": "https://es.wikisource.org/wiki/La_Sagrada_Biblia_(XIII)/Juan"
+      }
+    ],
+    "note": "La transcripción de Wikisource dice 'yo permanecerá' (errata); se ha puesto 'permaneceré', como lee el OCR de la edición de 1823 (archive.org/details/bub_gb_Q2DB8gcMVXsC). Solo se ha modernizado la acentuación (a, después, corazón, Jesús, etc.); ninguna palabra cambiada. Sin citas literales de Teresa."
+  },
+  "k1": {
+    "title": "La Regla",
+    "source": "Regla de san Alberto, números 10, 14 y 21 (trad. propia)",
+    "quotes": [
+      {
+        "es": "Todos han de permanecer en sus celdas o cerca de ellas,",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "meditando día y noche en la Ley del Señor y velando en oración.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Ha de construirse un oratorio en medio de las celdas.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "En el silencio y en la esperanza estará vuestra fuerza.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "Traducción propia del inglés del juego, sin copiar ediciones españolas de la Regla. La última frase es Isaías 30, 15 citado por la Regla."
+  },
+  "k2": {
+    "title": "El caminito",
+    "source": "Santa Teresa de Lisieux, Historia de un alma (trad. propia)",
+    "quotes": [
+      {
+        "es": "Vivimos en un siglo de inventos,",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "hoy los ricos ya no tienen que molestarse en subir las escaleras, tienen ascensores en su lugar.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Tus brazos, oh Jesús, son el ascensor que ha de elevarme hasta el Cielo.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Para llegar allí no necesito crecer; al contrario, tengo que seguir siendo pequeña.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "Traducción propia del inglés del juego (no del francés ni de ediciones españolas). 'Teresa' sola es la de Ávila; la de Lisieux va con su nombre completo. Título: 'El caminito' es el nombre habitual en español de 'the little way'."
+  },
+  "k3": {
+    "title": "La cocina",
+    "source": "Hermano Lorenzo de la Resurrección, La práctica de la presencia de Dios, conversaciones segunda y cuarta (trad. propia)",
+    "quotes": [
+      {
+        "es": "El tiempo del trabajo,",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "no se distingue para mí del tiempo de la oración, y en el ruido y el alboroto de mi cocina, mientras varias personas piden a la vez cosas distintas, poseo a Dios con tanta tranquilidad como si estuviera de rodillas ante el Santísimo Sacramento.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "Traducción propia del inglés del juego. La última frase es larga, igual que en inglés."
+  },
+  "k4": {
+    "title": "La voz de un vecino",
+    "source": "Rumi, Masnaví, libro primero, verso 114 (trad. propia); Nostra aetate, 3 (texto oficial); La nube del no saber, capítulo 6 (trad. propia)",
+    "quotes": [
+      {
+        "es": "mira con aprecio a los musulmanes",
+        "status": "official_verified",
+        "url": "https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_decl_19651028_nostra-aetate_sp.html"
+      },
+      {
+        "es": "Mientras la pluma se apresuraba a escribir, se partió en dos en cuanto llegó al Amor.",
+        "status": "own_translation",
+        "url": null
+      },
+      {
+        "es": "Por el amor se le puede alcanzar y retener; por el pensamiento, nunca.",
+        "status": "own_translation",
+        "url": null
+      }
+    ],
+    "note": "El texto oficial de Nostra aetate 3 dice 'La Iglesia mira también con aprecio a los musulmanes'; se omite 'también' porque aquí la frase no sigue a otra. El inglés es paráfrasis, no cita. Rumi traducido del inglés del juego (versión de Nicholson), no del persa. 'Vecino' traduce 'neighbour'; 'prójimo' sería la alternativa con más peso bíblico."
+  }
+}

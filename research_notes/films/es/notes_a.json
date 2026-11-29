@@ -1,0 +1,293 @@
+{
+  "john": {
+    "title": "El crucifijo visto desde arriba",
+    "source": "San Juan de la Cruz · Subida del Monte Carmelo, II.22",
+    "quotes": [],
+    "note": "Sin cita literal: el inglés solo resume Subida II.22 con palabras del narrador, así que todo es traducción propia de la narración."
+  },
+  "teresa": {
+    "title": "El ángel y el dardo",
+    "source": "Santa Teresa de Jesús · Vida, 29; Moradas, VI.9 y VII.4",
+    "quotes": [
+      {
+        "es": "un dardo de oro largo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "toda abrasada en amor grande de Dios",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "jamás le supliquéis ni deseéis que os lleve por este camino",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "obras, obras",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "Esta es la verdadera muestra",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      }
+    ],
+    "note": "Vida 29.13: 'a su lado' y 'con un poco de fuego en la punta' son paráfrasis del narrador (original: 'cabe mí', 'al fin del hierro me parecía tener un poco de fuego'). 'esta es la verdadera muestra' va en minúscula inicial por ir tras dos puntos (Moradas VII.4.6-7). La última frase (amor al prójimo) es narración; el inglés no la cita literalmente."
+  },
+  "window": {
+    "title": "La vidriera y el rayo",
+    "source": "San Juan de la Cruz · Subida del Monte Carmelo, II.5",
+    "quotes": [
+      {
+        "es": "Si la vidriera tiene algunos velos de manchas o nieblas",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "limpia y pura del todo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "parecerá el mismo rayo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "tiene su naturaleza distinta del mismo rayo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      }
+    ],
+    "note": "Subida II.5.6. El original dice 'vidriera' (no 'ventana'), y así queda el título."
+  },
+  "fire": {
+    "title": "El madero en el fuego",
+    "source": "San Juan de la Cruz · Noche oscura, II.10",
+    "quotes": [
+      {
+        "es": "el fuego en el madero",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_Noche_Oscura,_ES.doc"
+      },
+      {
+        "es": "lo primero que hace es comenzarle a secar, echándole la humedad fuera",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_Noche_Oscura,_ES.doc"
+      },
+      {
+        "es": "le va poniendo negro, oscuro y feo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_Noche_Oscura,_ES.doc"
+      },
+      {
+        "es": "viene a transformarle en sí",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_Noche_Oscura,_ES.doc"
+      }
+    ],
+    "note": "Noche II.10.1. Leísmo del original conservado ('comenzarle', 'transformarle')."
+  },
+  "r1": {
+    "title": "El castillo",
+    "source": "Santa Teresa de Jesús · Moradas, I.1",
+    "quotes": [
+      {
+        "es": "como un castillo todo de un diamante o muy claro cristal, adonde hay muchos aposentos",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "la puerta para entrar en este castillo es la oración y consideración",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      }
+    ],
+    "note": "Moradas I.1.1 y I.1.7. En la segunda cita se intercala 'escribe' del narrador. 'consideración' es la palabra original (el inglés dice 'meditation')."
+  },
+  "r2": {
+    "title": "Una amistad",
+    "source": "Santa Teresa de Jesús · Vida, 8; Catecismo de la Iglesia Católica, 2709",
+    "quotes": [
+      {
+        "es": "no es otra cosa oración mental, a mi parecer, sino tratar de amistad, estando muchas veces tratando a solas con quien sabemos nos ama",
+        "status": "official_verified",
+        "url": "https://www.vatican.va/archive/catechism_sp/p4s1c3a1_sp.html"
+      }
+    ],
+    "note": "Texto oficial de CIC 2709 en vatican.va; coincide palabra por palabra con Vida 8.5 en documentacatholicaomnia.eu."
+  },
+  "r3": {
+    "title": "Cuatro aguas",
+    "source": "Santa Teresa de Jesús · Vida, 11",
+    "quotes": [
+      {
+        "es": "se puede regar de cuatro maneras",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "con sacar el agua de un pozo, que es a nuestro gran trabajo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "o con noria y arcaduces",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "es a menos trabajo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "y sácase más agua",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "o de un río o arroyo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      },
+      {
+        "es": "o con llover mucho, que lo riega el Señor sin trabajo ninguno nuestro",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_La_Vida,_ES.pdf"
+      }
+    ],
+    "note": "Vida 11.7. En la noria se omite 'que estotro' ('es a menos trabajo que estotro y sácase más agua'). 'arcaduces' son los cangilones de la noria; palabra antigua, conservada."
+  },
+  "r4": {
+    "title": "Dos fuentes",
+    "source": "Santa Teresa de Jesús · Moradas, IV.2",
+    "quotes": [
+      {
+        "es": "dos pilas que se hinchen de agua",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "viene de más lejos por muchos arcaduces y artificio",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "está hecho en el mismo nacimiento del agua y vase hinchendo sin ningún ruido",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "no los procurar",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "humildad, humildad",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "amar a Dios sin interés",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      }
+    ],
+    "note": "Moradas IV.2.2-3 y IV.2.9. 'hinchen', 'vase hinchendo' (= llenan, se va llenando) son formas antiguas tal como las imprime la página; pueden sonar raras en voz alta. 'hecha' concuerda con 'la otra' (original 'el otro está hecho', referido a pilón)."
+  },
+  "r5": {
+    "title": "El gusano de seda",
+    "source": "Santa Teresa de Jesús · Moradas, V.2",
+    "quotes": [
+      {
+        "es": "con las boquillas van de sí mismos hilando la seda y hacen unos capuchillos muy apretados adonde se encierran",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "y acaba este gusano que es grande y feo, y sale del mismo capucho una mariposica blanca, muy graciosa",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "es Cristo",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "las confesiones, como con buenas lecciones y sermones",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "quitando nuestro amor propio y nuestra voluntad",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      }
+    ],
+    "note": "Moradas V.2.2-6. El inglés junta 'grande y feo' con el hilado; en el original 'grande y feo' va en la frase de la mariposa, y así queda aquí (misma cantidad de frases). 'es Cristo' viene de 'Esta casa querría dar a entender aquí, que es Cristo'. 'buenas lecciones' (= lecturas) es el original de 'good books'; en el texto se omite el 'como con' intermedio."
+  },
+  "r6": {
+    "title": "Nada",
+    "source": "San Juan de la Cruz · Subida del Monte Carmelo, I.13",
+    "quotes": [
+      {
+        "es": "Para venir a gustarlo todo, no quieras tener gusto en nada.",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "Para venir a poseerlo todo, no quieras poseer algo en nada.",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "Para venir a serlo todo, no quieras ser algo en nada.",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      },
+      {
+        "es": "n esta desnudez halla el espiritual su quietud y descanso, porque, no codiciando nada, nada le fatiga",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1542-1591,_Ioannes_a_Cruce,_La_Subida_Del_Monte_Carmelo,_ES.doc"
+      }
+    ],
+    "note": "Subida I.13.11 y I.13.13. La página imprime 'halla el espiritual' (otras ediciones: 'el alma espiritual' o 'el espíritu'). La última cita se corta antes de 'hacia arriba y nada le oprime hacia abajo'."
+  },
+  "r7": {
+    "title": "Marta y María",
+    "source": "Santa Teresa de Jesús · Moradas, VII.4",
+    "quotes": [
+      {
+        "es": "Para esto es la oración",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "de que nazcan siempre obras, obras",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "Esta es la verdadera muestra de ser cosa y merced hecha de Dios",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "Marta y María han de andar juntas",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      },
+      {
+        "es": "no mira tanto la grandeza de las obras como el amor con que se hacen",
+        "status": "original_verified",
+        "url": "http://www.documentacatholicaomnia.eu/03d/1515-1582,_Teresa_d'Avila,_Libro_de_Las_Moradas_O_Castillo_Interior,_ES.pdf"
+      }
+    ],
+    "note": "Moradas VII.4.6-7, 12 y 15. Entre 'Para esto es la oración' y 'de que nazcan' se omite 'hijas mías; de esto sirve este matrimonio espiritual'. 'Esta' sin tilde, como en la página."
+  }
+}
