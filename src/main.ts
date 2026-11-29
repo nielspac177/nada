@@ -1,6 +1,8 @@
 // Ties everything together: read the controls, advance the rules at a fixed
 // rate, then draw.
 
+import { FIND_BY_ID } from './sim/finds';
+import { createFinds } from './render/finds';
 import * as THREE from 'three/webgpu';
 import './style.css';
 import { startLanguage, tr } from './i18n';
@@ -80,6 +82,7 @@ async function main() {
   const sound = createSound();
   const controls = createControls(canvas);
   const actors = createActors(stage.scene);
+  const finds = createFinds(stage.scene);
 
   const seedParam = new URLSearchParams(location.search).get('seed');
   const g: Game = newGame(seedParam ? Number(seedParam) : Date.now() % 1e9);
@@ -204,9 +207,31 @@ async function main() {
         break;
       case 'finished': hud.ending(g); document.exitPointerLock?.(); save(); break;
       case 'night2':
-        sound.setNight(true); hud.setNight(true); hud.setHeld(true);
+        sound.setNight(true); hud.setNight(true); hud.say(null);
+        hud.toast('Night again, and deeper. They are all round you.', 7);
+        break;
+      case 'held':
+        hud.setHeld(true);
         hud.say(QUOTES.fire, 30);
         break;
+      case 'fail':
+        hud.toast(ev.what === 'word' ? 'The Word will not come.' : ev.what === 'staff' ? 'The staff passes through them.'
+          : ev.what === 'step' ? 'Your feet are slow.' : 'You cannot move.', 6);
+        break;
+      case 'thought':
+        projected.set(ev.x, 2.1, ev.z).project(stage.camera);
+        if (projected.z < 1) hud.whisper((projected.x * 0.5 + 0.5) * innerWidth, (-projected.y * 0.5 + 0.5) * innerHeight, ev.text);
+        break;
+      case 'find': {
+        const f = FIND_BY_ID.get(ev.id);
+        if (f) { sound.bell(true); hud.say(f, 18); save(); }
+        break;
+      }
+      case 'candle': sound.step(); hud.toast('The candle takes.', 4); break;
+      case 'elder': sound.tell(); hud.toast('Something old has its nest in this room.', 6); break;
+      case 'dusk': sound.bell(true); hud.toast('The light is going. They are coming in from outside.', 7); break;
+      case 'duskEnd': sound.bell(); hud.toast('A bell. The dusk lifts, and the gate shows again.', 7); break;
+      case 'watch': sound.bell(true); hud.toast('A bell, far off. The doorway home shows again.', 8); break;
       case 'morning':
         hud.setNight(false); hud.setHeld(false); sound.setNight(false); sound.bell();
         hud.say(null);
@@ -268,17 +293,19 @@ async function main() {
     world.setRecord(g.cleared === 5 ? 0 : Math.max(0, g.brother.tended - g.brother.neglected));
     world.setGarden(g.home.garden);
     // The hour: night in the nights, a slow round of four hours at home, and one fixed, odd hour for each dwelling.
-    const hour: MoodName = g.night.active || g.night2.active ? 'night'
+    const hour: MoodName = g.night.active || g.night2.active || g.dusk.t > 0 ? 'night'
       : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[Math.floor(g.time / 100) % HOURS.length])
       : (`ruin${g.depth}` as MoodName);
     stage.setMood(hour, dt);
     world.setSky(stage.morn, stage.skyLevel, stage.skyTint);
-    if (world.gateLight) world.gateLight.visible = !g.night.active;
+    if (world.gateLight) world.gateLight.visible = !g.night.active && g.dusk.t <= 0;
+    finds.update(g, t);
     // When the quiet comes, the same light is simply seen more clearly.
     // In the second night it is dark, and then the dark itself turns to fire.
     const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / (NIGHT2_SECONDS - FILM_SECONDS), 3) * 6 : 0;
     const lit = (g.quiet.activeT > 0 || g.sixth.activeT > 0) && g.zone === 'dwelling';
-    const exposure = g.night2.active ? burn : lit ? 1.8 : 1.1;
+    // Dusk and the nights are dark, but there is fighting in them, so the eye is given a little more.
+    const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : 1.1;
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).

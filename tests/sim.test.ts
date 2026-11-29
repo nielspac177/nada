@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/sim/rng';
-import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling } from '../src/sim/dungeon';
+import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, roomCentre } from '../src/sim/dungeon';
+import { FINDS, FIND_BY_ID, HIS_LEAVES, THOUGHTS_DRY } from '../src/sim/finds';
+import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, NIGHT2_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -22,6 +24,22 @@ function inDwelling(seed = 7, cleared = 0): Game {
   g.player.x = gate.x; g.player.z = gate.z;
   tap(g, { interact: true });
   expect(g.zone).toBe('dwelling');
+  return g;
+}
+function inDwellingFrom(g: Game): Game {
+  const gate = g.carmel.spots.gate;
+  g.player.x = gate.x; g.player.z = gate.z;
+  tap(g, { interact: true });
+  return g;
+}
+function nightGame(): Game {
+  const g = inDwelling(7, 2);
+  g.countGiven = true;
+  atNarrowGate(g);
+  tap(g);
+  g.enemies = [];
+  tap(g, { interact: true });
+  expect(g.night.active).toBe(true);
   return g;
 }
 function atNarrowGate(g: Game) {
@@ -194,6 +212,7 @@ describe('the night', () => {
     expect(g.enemies.length).toBe(start + 10);
     expect(g.drops).toHaveLength(0);
     for (const e of g.enemies) e.dmg = 0; // only the count matters here
+    g.night.t = WATCH_SECONDS; g.night.waveT = 1e9; // past the first watch, and no creatures coming
     run(g, 60);
     expect(g.enemies.length).toBe(2);
   });
@@ -201,6 +220,7 @@ describe('the night', () => {
   it('ends when the friar goes back and sits with his brother', () => {
     const g = inNight();
     g.enemies = [];
+    g.night.t = WATCH_SECONDS; g.night.waveT = 1e9;
     const back = g.dwelling.spots.wayBack;
     g.player.x = back.x; g.player.z = back.z;
     tap(g, { interact: true });
@@ -382,6 +402,7 @@ describe('the fourth and fifth dwellings', () => {
     atNarrowGate(g);
     tap(g, { interact: true });
     expect(g.night2.active).toBe(true);
+    g.night2.fightT = 0; // the struggle is over; see 'the two nights' for that part
     const { x, z } = g.player;
     run(g, 10, { moveX: 1, attack: true, interact: true, recollect: true });
     expect([g.player.x, g.player.z]).toEqual([x, z]);
@@ -449,7 +470,7 @@ describe('the fourth and fifth dwellings', () => {
     g.brother.needs = true; g.brother.waitT = 140;
     atNarrowGate(g);
     tap(g, { interact: true });
-    run(g, NIGHT2_SECONDS + 1);
+    run(g, NIGHT2_FIGHT + NIGHT2_SECONDS + 1);
     expect(g.brother.neglected).toBe(0);
     expect(g.brother.waitT).toBeLessThan(5);
   });
@@ -861,6 +882,225 @@ describe('help that comes unasked', () => {
     crowd(n, 7);
     n.help.cd = 0; n.night.active = true;
     expect(helped(n, 30)).toBe(false);
+  });
+});
+
+describe('off the road', () => {
+  const firstFind = (g: Game, kind: string) => g.finds.find((f) => FIND_BY_ID.get(f.id)!.kind === kind)!;
+  const standAt = (g: Game, at: { x: number; z: number }) => { g.player.x = at.x + 0.5; g.player.z = at.z; };
+
+  it('gives every ruin side rooms that can be reached and that the road does not need', () => {
+    let withSides = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const lv = generateDwelling(makeRng(seed));
+      if (lv.sides.length) withSides++;
+      const seen = new Set<number>();
+      const stack = [[Math.floor(lv.spots.wayBack.x / CELL), Math.floor(lv.spots.wayBack.z / CELL)]];
+      while (stack.length) {
+        const [x, y] = stack.pop()!;
+        if (seen.has(y * lv.w + x) || cellAt(lv, x, y) !== FLOOR) continue;
+        seen.add(y * lv.w + x);
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      for (const r of lv.sides) {
+        const c = roomCentre(r);
+        expect(seen.has(Math.floor(c.z / CELL) * lv.w + Math.floor(c.x / CELL))).toBe(true);
+      }
+    }
+    expect(withSides).toBeGreaterThanOrEqual(36);
+  });
+
+  it('puts the dwelling\'s own finds on open floor, and reading one gives nothing but itself', () => {
+    const g = inDwelling();
+    expect(g.finds.length).toBeGreaterThan(0);
+    for (const f of g.finds) {
+      expect(FIND_BY_ID.get(f.id)!.depth).toBe(1);
+      expect(cellAt(g.dwelling, Math.floor(f.x / CELL), Math.floor(f.z / CELL))).toBe(FLOOR);
+    }
+    const stone = firstFind(g, 'inscription');
+    const before = JSON.stringify(stats(g));
+    g.enemies = []; standAt(g, stone);
+    tap(g);
+    expect(g.prompt).toMatch(/cut in the stone/);
+    g.events = [];
+    tap(g, { interact: true });
+    expect(g.events).toContainEqual({ type: 'find', id: stone.id });
+    expect(g.found.has(stone.id)).toBe(true);
+    expect(JSON.stringify(stats(g))).toBe(before);
+    expect(g.finds).toContain(stone); // what is cut in stone stays where it is
+  });
+
+  it('lets a leaf be taken once, and keeps what was found through a save', () => {
+    const g = inDwelling();
+    const leaf = firstFind(g, 'leaf');
+    g.enemies = []; standAt(g, leaf);
+    tap(g, { interact: true });
+    expect(g.finds).not.toContain(leaf);
+    const again = newGame(3);
+    expect(restore(again, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+    expect(again.found.has(leaf.id)).toBe(true);
+    const out = inDwellingFrom(again);
+    expect(out.finds.some((f) => f.id === leaf.id)).toBe(false);
+    expect(restore(newGame(3), { ...snapshot(g), found: ['not-a-find'] })).toBe(false);
+  });
+
+  it('leaves the sixth dwelling empty', () => {
+    const g = inDwelling(7, 5);
+    expect(g.finds.length).toBeGreaterThan(0);
+    expect(g.finds.every((f) => f.id === 'niche')).toBe(true);
+    standAt(g, g.finds[0]);
+    tap(g, { interact: true });
+    expect(g.prompt).toMatch(/nothing in it/);
+    expect(g.found.size).toBe(0);
+  });
+
+  it('reads what was brought home at the lectern, and holds one last leaf until the end', () => {
+    const g = newGame(7);
+    g.found.add('castle'); g.found.add('brother1');
+    const l = g.carmel.spots.lectern;
+    g.player.x = l.x; g.player.z = l.z + 1;
+    tap(g);
+    expect(g.prompt).toMatch(/what was brought home/);
+    tap(g, { layDown: true });
+    tap(g, { layDown: true });
+    expect(g.events.filter((e) => e.type === 'find').map((e) => (e as { id: string }).id).sort()).toEqual(['brother1', 'castle']);
+    g.cleared = 6;
+    tap(g);
+    expect(g.prompt).toMatch(/folded leaf/);
+    tap(g, { interact: true });
+    expect(g.found.has('sister6')).toBe(true);
+  });
+
+  it('keeps an old creature in the furthest side room', () => {
+    const g = inDwelling();
+    g.enemies = [];
+    const c = roomCentre(g.dwelling.sides[g.dwelling.sides.length - 1]);
+    g.player.x = c.x; g.player.z = c.z + 3;
+    tap(g);
+    expect(types(g)).toContain('elder');
+    expect(Math.max(...g.enemies.map((e) => e.scale))).toBeGreaterThan(1.5);
+  });
+
+  it('has Spanish for every find, and five leaves in his hand', () => {
+    for (const f of FINDS) if (f.kind !== 'niche') expect(findsEs.includes(`${f.id}:`)).toBe(true);
+    expect(HIS_LEAVES).toHaveLength(5);
+  });
+});
+
+describe('dusk and the two nights', () => {
+  const middle = (g: Game) => {
+    const c = roomCentre(g.dwelling.rooms[Math.floor((g.dwelling.rooms.length - 1) / 2)]);
+    g.player.x = c.x; g.player.z = c.z;
+  };
+
+  it('brings dusk half way in, with waves to fight and the gate lost until it lifts', () => {
+    const g = inDwelling();
+    middle(g);
+    tap(g);
+    expect(types(g)).toContain('dusk');
+    g.enemies = [];
+    g.player.hp = 1e6;
+    run(g, 5);
+    expect(g.enemies.length).toBeGreaterThan(0);
+    expect(objective(g)).toMatch(/Hold out/);
+    g.enemies = []; g.dusk.waveT = 1e9;
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.prompt).toMatch(/cannot be found/);
+    expect(g.cleared).toBe(0);
+    g.dusk.t = 0.01; g.events = [];
+    tap(g);
+    expect(types(g)).toContain('duskEnd');
+    tap(g, { interact: true });
+    expect(g.cleared).toBe(1);
+    expect(DUSK_SECONDS).toBeGreaterThan(30);
+  });
+
+  it('has no dusk from the fourth dwelling on', () => {
+    const g = inDwelling(7, 3);
+    middle(g);
+    tap(g);
+    expect(types(g)).not.toContain('dusk');
+  });
+
+  it('fills the first night with creatures to fight and thoughts that must not be struck', () => {
+    const g = nightGame();
+    run(g, 6);
+    expect(g.enemies.some((e) => e.kind === 'viper')).toBe(true);
+    const viper = g.enemies.find((e) => e.kind === 'viper')!;
+    const count = g.enemies.length;
+    strike(g, viper, 999, 'staff');
+    run(g, 0.05);
+    expect(g.enemies.includes(viper)).toBe(false);
+    expect(g.enemies.length).toBeLessThanOrEqual(count);
+  });
+
+  it('keeps the doorway home dark through the first watch', () => {
+    const g = nightGame();
+    g.enemies = []; g.night.waveT = 1e9;
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('dwelling');
+    expect(g.prompt).toMatch(/dark/);
+    g.night.t = WATCH_SECONDS - 0.01; g.events = [];
+    tap(g);
+    expect(types(g)).toContain('watch');
+    tap(g, { interact: true });
+    expect(g.zone).toBe('carmel');
+  });
+
+  it('lets a thought take the taste for prayer, but not beside a candle lit by day', () => {
+    const g = nightGame();
+    g.night.waveT = 1e9;
+    g.enemies = g.enemies.filter((e) => e.kind === 'shade').slice(0, 1);
+    const shade = g.enemies[0];
+    shade.x = g.player.x + 1; shade.z = g.player.z; shade.cd = 0;
+    g.player.spirit = 50; g.events = [];
+    run(g, 0.5);
+    expect(g.player.spirit).toBeLessThan(50);
+    const said = g.events.find((e) => e.type === 'thought') as { text: string };
+    expect(THOUGHTS_DRY).toContain(said.text);
+
+    g.stands.push({ x: g.player.x, z: g.player.z, lit: true });
+    g.player.spirit = 50; shade.cd = 0;
+    run(g, 3);
+    expect(g.player.spirit).toBe(50);
+  });
+
+  it('takes his powers one at a time in the second night, and does not let him fall', () => {
+    const g = inDwelling(7, 5);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    expect(g.night2.fightT).toBe(NIGHT2_FIGHT);
+    run(g, 3);
+    expect(g.enemies.length).toBeGreaterThan(0);
+    const x0 = g.player.x;
+    run(g, 0.5, { moveX: 1 });
+    expect(g.player.x).not.toBe(x0); // he can still move, at first
+
+    g.player.hp = 3;
+    for (const e of g.enemies) { e.x = g.player.x + 0.5; e.z = g.player.z; e.cd = 0; }
+    run(g, 4);
+    expect(g.player.hp).toBeGreaterThanOrEqual(1);
+    expect(g.zone).toBe('dwelling');
+
+    g.night2.fightT = 27; // the staff is gone
+    const v = spawnEnemy(g, 'viper', g.player.x + 1, g.player.z);
+    const hp = v.hp;
+    strike(g, v, 999, 'staff');
+    expect(v.hp).toBe(hp);
+
+    g.night2.fightT = 5; // and now his feet
+    const { x, z } = g.player;
+    g.events = [];
+    run(g, 1, { moveX: 1, dodge: true });
+    expect([g.player.x, g.player.z]).toEqual([x, z]);
+
+    run(g, 5);
+    expect(types(g)).toContain('held');
+    expect(g.night2.active).toBe(true);
+    expect(g.enemies).toHaveLength(0);
   });
 });
 

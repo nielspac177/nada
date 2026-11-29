@@ -1,9 +1,10 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
 import { lang, tr } from './i18n';
-import { objective, stats, type Game } from './sim/game';
+import { objective, stats, WATCH_SECONDS, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
+import { FIND_BY_ID, HIS_LEAVES } from './sim/finds';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -12,6 +13,8 @@ export interface Hud {
   toast(text: string, seconds?: number): void;
   say(quote: Quote | null, seconds?: number): void;
   number(x: number, y: number, text: string): void;
+  /** A thought, said by one of the pale ones, shown where it stands. */
+  whisper(x: number, y: number, text: string): void;
   flash(): void;
   setNight(on: boolean): void;
   setHeld(on: boolean): void;
@@ -77,9 +80,17 @@ export function createHud(): Hud {
       mark(sp.lectern.x, sp.lectern.z, '#e6dcc6', 'lectern');
       if (g.cleared === 4) mark(sp.bench.x, sp.bench.z, '#ffb45a', 'bench');
     } else {
-      mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
+      if (!(g.night.active && g.night.t < WATCH_SECONDS)) mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
       // In the night the gate is dark, and the map does not show it either.
       if (!g.night.active) mark(lv.spots.narrowGate.x, lv.spots.narrowGate.z, '#ffffff', 'gate');
+      // Things off the road show once he has been near them. Candles he lit show always.
+      const dot = (wx: number, wz: number, colour: string) => {
+        if (!known![Math.floor(wz / CELL) * lv.w + Math.floor(wx / CELL)]) return;
+        const [mx, my] = at(wx, wz);
+        pen.fillStyle = colour; pen.fillRect(mx - 1.5, my - 1.5, 3, 3);
+      };
+      for (const f of g.finds) if (f.id !== 'niche' && !g.found.has(f.id)) dot(f.x, f.z, '#cdbfff');
+      for (const c of g.stands) if (c.lit) dot(c.x, c.z, '#ffb45a');
     }
     const [px, py] = at(p.x, p.z);
     pen.save();
@@ -152,6 +163,14 @@ export function createHud(): Hud {
       numbers.append(n);
       setTimeout(() => n.remove(), 700);
     },
+    whisper(x, y, text) {
+      const n = document.createElement('span');
+      n.className = 'thought';
+      n.textContent = text;
+      n.style.left = `${Math.min(innerWidth - 220, Math.max(20, x))}px`; n.style.top = `${Math.max(60, y)}px`;
+      numbers.append(n);
+      setTimeout(() => n.remove(), 3200);
+    },
     flash() {
       root.classList.remove('hurt');
       void root.offsetWidth;
@@ -196,6 +215,7 @@ export function createHud(): Hud {
       el('end-source').textContent = `${q.who}, ${q.source}`;
       const times = g.brother.tended === 1 ? 'once' : `${g.brother.tended} times`;
       el('end-record').textContent = `You sat with your brother ${times}. The game kept no other record.`;
+      el('end-leaves').textContent = HIS_LEAVES.every((id) => g.found.has(id)) ? 'On the sill of his cell lay a notebook with five leaves torn out.' : '';
       el('ending').classList.add('show');
       root.style.opacity = '0';
     },

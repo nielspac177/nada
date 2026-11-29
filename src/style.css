@@ -31,6 +31,8 @@ body { font-family: var(--serif); color: var(--bone); }
 .show { opacity: 1 !important; }
 
 #numbers span { position: absolute; color: var(--gold); font-size: 18px; text-shadow: 0 0 6px #000; animation: rise 0.7s ease-out forwards; }
+#numbers span.thought { color: #cfd6ee; font-size: 17px; font-style: italic; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
+@keyframes drift { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
 @keyframes rise { to { transform: translateY(-46px); opacity: 0; } }
 
 #hud::after { content: ''; position: absolute; inset: 0; background: radial-gradient(transparent 55%, rgba(120, 10, 0, 0.5)); opacity: 0; }

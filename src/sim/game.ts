@@ -3,7 +3,8 @@
 // result.
 
 import { makeRng, type Rng } from './rng';
-import { canStand, carmelLevel, generateDwelling, isFloor, roomIndexAt, CELL, type Level, type Spot } from './dungeon';
+import { canStand, carmelLevel, generateDwelling, isFloor, roomCentre, roomIndexAt, sideIndexAt, CELL, type Level, type Spot } from './dungeon';
+import { FINDS, FIND_BY_ID, THOUGHTS_ABANDONED, THOUGHTS_DRY } from './finds';
 import { countCords, relicBonus, rollDrop, MAX_RELICS, type Affix, type Relic } from './loot';
 import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
 import { cordBurden } from './burden';
@@ -23,6 +24,10 @@ export interface Enemy {
 }
 export interface Bolt { x: number; z: number; dx: number; dz: number; life: number }
 export interface Drop { relic: Relic; x: number; z: number }
+/** Something off the road: words cut in stone, an image from the books, a torn leaf. */
+export interface Placed { id: string; x: number; z: number }
+/** A candle stand. Lit by day, it is still burning when the night comes. */
+export interface Stand { x: number; z: number; lit: boolean }
 
 export interface Input {
   moveX: number; moveZ: number; aimX: number; aimZ: number;
@@ -41,7 +46,11 @@ export type Ev =
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
       | 'light' | 'night2' | 'morning' | 'read'
-      | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name' }
+      | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name'
+      | 'dusk' | 'duskEnd' | 'candle' | 'elder' | 'watch' | 'held' }
+  | { type: 'find'; id: string }
+  | { type: 'thought'; x: number; z: number; text: string }
+  | { type: 'fail'; what: 'word' | 'staff' | 'step' | 'feet' }
   | { type: 'hit'; x: number; z: number; amount: number; killed: boolean }
   | { type: 'hurt'; amount: number }
   | { type: 'pickup'; relic: Relic }
@@ -66,7 +75,13 @@ export interface Game {
   relics: Relic[]; enemies: Enemy[]; bolts: Bolt[]; drops: Drop[];
   seenRooms: Set<number>; kills: { staff: number; word: number };
   brother: { needs: boolean; needT: number; waitT: number; tended: number; neglected: number };
-  night: { active: boolean; struckRecent: number; forcingT: number; calmT: number; thinT: number };
+  night: { active: boolean; struckRecent: number; forcingT: number; calmT: number; thinT: number; t: number; waveT: number; saidT: number };
+  /** What lies off the road in this ruin, and the candle stands in it. */
+  finds: Placed[]; stands: Stand[]; sideSeen: Set<number>;
+  /** Everything he has read or brought home, by id. Kept, never counted on screen. */
+  found: Set<string>; shelf: number;
+  /** Dusk in the first three dwellings: a short dark in which the creatures come in waves, and fighting is right. */
+  dusk: { t: number; waveT: number; wave: number; done: boolean };
   guide: GuideState; guidePos: Spot | null;
   vision: { seen: boolean; active: number; prayTimes: number[]; hunting: boolean };
   /** The ordinary day at home: work at the well and garden, rest in the cell. */
@@ -88,7 +103,8 @@ export interface Game {
   /** Dwelling VI: lights that come unasked and advance nothing. */
   sixth: { seen: number; nextT: number; activeT: number; spot: Spot | null; seekT: number };
   /** The second night: the player's hands are taken off the game. */
-  night2: { active: boolean; t: number };
+  /** `fightT` is what is left of the struggle before his hands are taken off altogether. */
+  night2: { active: boolean; t: number; fightT: number };
   /** The lectern: which reading comes next, how many have been read, and the one showing now. */
   reading: { next: number; read: number; active: number; film: string | null };
   /** Help that comes unasked when he is overwhelmed. No key brings it and nothing shows when it is due. */
@@ -172,6 +188,15 @@ export function stats(g: Game) {
   };
 }
 
+const NO_NIGHT = { active: false, struckRecent: 0, forcingT: 0, calmT: 0, thinT: 0, t: 0, waveT: 0, saidT: 0 };
+/** How long the first watch of the night lasts. Until it is over the doorway home does not show. */
+export const WATCH_SECONDS = 50;
+/** How long dusk lasts in the first three dwellings. */
+export const DUSK_SECONDS = 60;
+/** The second night: how long he can still struggle, and when each thing is taken (seconds of struggle left). */
+export const NIGHT2_FIGHT = 50;
+const TAKEN = { word: 40, staff: 28, step: 16, feet: 6 };
+
 export function newGame(seed: number): Game {
   const rng = makeRng(seed);
   const carmel = carmelLevel();
@@ -188,7 +213,9 @@ export function newGame(seed: number): Game {
     relics: [], enemies: [], bolts: [], drops: [],
     seenRooms: new Set([0]), kills: { staff: 0, word: 0 },
     brother: { needs: false, needT: 45, waitT: 0, tended: 0, neglected: 0 },
-    night: { active: false, struckRecent: 0, forcingT: 0, calmT: 0, thinT: 0 },
+    night: { ...NO_NIGHT },
+    finds: [], stands: [], sideSeen: new Set(), found: new Set(), shelf: 0,
+    dusk: { t: 0, waveT: 0, wave: 0, done: false },
     guide: newGuide(), guidePos: null,
     vision: { seen: false, active: 0, prayTimes: [], hunting: false },
     home: { carryingWater: false, garden: 0, rested: 0 },
@@ -198,7 +225,7 @@ export function newGame(seed: number): Game {
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
-    night2: { active: false, t: 0 },
+    night2: { active: false, t: 0, fightT: 0 },
     reading: { next: 0, read: 0, active: 0, film: null },
     help: { cd: 30, activeT: 0 },
     gateWarnT: 0, prompt: '', events: [],
@@ -233,6 +260,29 @@ function newDwelling(g: Game) {
   if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
   g.seenRooms = new Set([0]);
   g.enemies = []; g.drops = [];
+  if (!sameAgain) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: false }; }
+}
+
+/** Puts this dwelling's finds in its side rooms, and an unlit candle stand in every room off the first and last. */
+function furnish(g: Game) {
+  const lv = g.dwelling;
+  g.finds = []; g.stands = []; g.sideSeen = new Set();
+  const firsts: Spot[] = [], seconds: Spot[] = [];
+  for (const r of lv.sides) {
+    const c = roomCentre(r);
+    firsts.push({ x: c.x - CELL, z: c.z - CELL * 0.8 });
+    seconds.push({ x: c.x + CELL, z: c.z + CELL * 0.8 });
+    g.stands.push({ x: c.x, z: c.z, lit: false });
+  }
+  for (let i = 1; i < lv.rooms.length - 1; i++) {
+    const c = roomCentre(lv.rooms[i]);
+    g.stands.push({ x: c.x + CELL * 0.6, z: c.z, lit: false });
+  }
+  // A leaf once taken up is gone from the ruins. What is cut in stone stays.
+  const items = FINDS.filter((f) => f.depth === g.depth && !(f.kind === 'leaf' && g.found.has(f.id)));
+  if (g.depth === 6) { for (const s of firsts) g.finds.push({ id: 'niche', ...s }); return; }
+  const slots = [...firsts, ...seconds];
+  items.slice(0, slots.length).forEach((f, i) => g.finds.push({ id: f.id, ...slots[i] }));
 }
 
 export function spawnEnemy(g: Game, kind: EnemyKind, x: number, z: number): Enemy {
@@ -298,6 +348,8 @@ function shove(g: Game, e: Enemy, force: number, stun: number) {
 }
 
 export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word') {
+  // Late in the second night nothing he does lands on anything.
+  if (g.night2.active && g.night2.fightT <= TAKEN.staff) { g.events.push({ type: 'hit', x: e.x, z: e.z, amount: 0, killed: false }); return; }
   e.hitT = 0.15;
   if (e.kind === 'viper') e.windT = 0; // a small thing struck loses its blow; the heavy ones do not
   if (e.kind === 'shade') {
@@ -349,7 +401,7 @@ function ordinaryWork(g: Game) {
 }
 
 function beginSecondNight(g: Game) {
-  g.night2 = { active: true, t: 0 };
+  g.night2 = { active: true, t: 0, fightT: NIGHT2_FIGHT };
   g.enemies = []; g.drops = []; g.bolts = []; g.guidePos = null;
   g.guide.active = null; // no one else speaks into this night
   g.events.push({ type: 'night2' });
@@ -365,6 +417,8 @@ function hurtPlayer(g: Game, amount: number) {
   const p = g.player;
   p.hp -= amount; p.hurtT = 0.3; p.praying = false;
   g.events.push({ type: 'hurt', amount: Math.round(amount) });
+  // In the second night he is not allowed even to fall.
+  if (g.night2.active) { p.hp = Math.max(1, p.hp); return; }
   if (p.hp > 0) return;
   g.deaths++;
   g.events.push({ type: 'death' });
@@ -392,7 +446,8 @@ function placeGuide(g: Game) {
 }
 
 function beginNight(g: Game) {
-  g.night.active = true;
+  g.night = { ...NO_NIGHT, active: true, waveT: 4 };
+  g.dusk.t = 0;
   g.enemies = []; g.drops = []; g.bolts = [];
   for (let i = 0; i < 6; i++) { const s = ringSpot(g, 7, 10); spawnEnemy(g, 'shade', s.x, s.z); }
   g.brother.needs = true;
@@ -440,7 +495,8 @@ function interactions(g: Game, inp: Input, dt: number) {
     return true;
   };
 
-  if (inp.layDown && g.relics.length) {
+  const atLectern = g.zone === 'carmel' && near(g, g.carmel.spots.lectern, 2.3);
+  if (inp.layDown && g.relics.length && !atLectern) {
     const relic = g.relics.pop()!;
     addDrop(g, relic, p.x - Math.sin(p.face), p.z - Math.cos(p.face));
     g.events.push({ type: 'laydown' });
@@ -467,7 +523,7 @@ function interactions(g: Game, inp: Input, dt: number) {
           turned(g);
           if (g.night.active) {
             // The night ends. He did nothing to end it.
-            g.night = { active: false, struckRecent: 0, forcingT: 0, calmT: 0, thinT: 0 };
+            g.night = { ...NO_NIGHT };
             g.cleared = 3;
             g.events.push({ type: 'dawn' });
           }
@@ -493,11 +549,19 @@ function interactions(g: Game, inp: Input, dt: number) {
       // Study: one reading opens with each dwelling, and any of them can be read again.
       const open = openReadings(g);
       const pick = open[g.reading.next % open.length];
+      const kept = FINDS.filter((f) => g.found.has(f.id));
       if (g.night.active) g.prompt = 'The lectern. It is too dark to read.';
-      else {
+      else if (g.cleared >= 6 && !g.found.has('sister6')) {
+        // After the second night there is one more leaf, and it was here all along.
+        g.prompt = 'A folded leaf lies in the book. Press E to take it up';
+        if (inp.interact) { g.found.add('sister6'); g.events.push({ type: 'find', id: 'sister6' }); }
+      } else {
         const fresh = g.reading.read < open.length ? ' (new)' : '';
-        g.prompt = `Press E to read: ${pick.title}${fresh}`;
-        if (inp.interact) {
+        g.prompt = `Press E to read: ${pick.title}${fresh}${kept.length ? ' · X: what was brought home' : ''}`;
+        if (inp.layDown && kept.length) {
+          g.shelf = (g.shelf + 1) % kept.length;
+          g.events.push({ type: 'find', id: kept[g.shelf].id });
+        } else if (inp.interact) {
           g.reading.film = pick.id; g.reading.active = FILM_SECONDS;
           g.reading.next = (g.reading.next + 1) % open.length;
           g.reading.read = Math.min(open.length, g.reading.read + 1);
@@ -539,7 +603,12 @@ function interactions(g: Game, inp: Input, dt: number) {
     const s = g.dwelling.spots;
     const drop = g.drops.find((d) => dist(d.x, d.z, p.x, p.z) < 1.8);
     const cordWord = (n: number) => (n === 1 ? '1 cord' : `${n} cords`);
-    if (drop) {
+    const here = g.finds.find((f) => dist(f.x, f.z, p.x, p.z) < 2);
+    const stand = g.stands.find((c) => !c.lit && dist(c.x, c.z, p.x, p.z) < 1.8);
+    const dark = g.night.active || g.night2.active;
+    if (g.night2.active) {
+      // Nothing here answers him now.
+    } else if (drop) {
       g.prompt = `Press E to take up ${drop.relic.name} (${drop.relic.affixes.map((a) => a.label).join(', ')}; ${cordWord(drop.relic.cords)})`;
       if (inp.interact) {
         if (g.relics.length >= MAX_RELICS) g.events.push({ type: 'full' });
@@ -549,8 +618,25 @@ function interactions(g: Game, inp: Input, dt: number) {
           g.events.push({ type: 'pickup', relic: drop.relic });
         }
       }
+    } else if (here) {
+      const f = FIND_BY_ID.get(here.id)!;
+      if (f.kind === 'niche') g.prompt = 'A niche. There is nothing in it.';
+      else if (dark) g.prompt = 'It is too dark to read.';
+      else {
+        g.prompt = f.kind === 'leaf' ? 'Press E to take up the leaf' : f.kind === 'emblem' ? 'Press E to look closer' : 'Press E to read what is cut in the stone';
+        if (inp.interact) {
+          g.found.add(f.id);
+          if (f.kind === 'leaf') g.finds.splice(g.finds.indexOf(here), 1);
+          g.events.push({ type: 'find', id: f.id });
+        }
+      }
+    } else if (stand) {
+      g.prompt = dark ? 'The wick will not take.' : 'Press E to light the candle';
+      if (inp.interact && !dark) { stand.lit = true; g.events.push({ type: 'candle' }); }
     } else if (near(g, s.narrowGate, 3.2) && !g.night.active) {
-      if (st.cords > 0) {
+      if (g.dusk.t > 0) {
+        g.prompt = 'The gate cannot be found in the dark. Hold out until the bell.';
+      } else if (st.cords > 0) {
         g.prompt = `The narrow gate stays shut while you carry ${cordWord(st.cords)}. Press X to lay one relic down.`;
         if (g.gateWarnT <= 0) { g.gateWarnT = 10; g.events.push({ type: 'gateShut' }); }
       } else if (g.depth === 2 && !g.second.prayedAfter) {
@@ -579,6 +665,8 @@ function interactions(g: Game, inp: Input, dt: number) {
           }
         }
       }
+    } else if (near(g, s.wayBack, 2.6) && g.night.active && g.night.t < WATCH_SECONDS) {
+      g.prompt = 'The doorway home is dark.';
     } else if (near(g, s.wayBack, 2.6)) {
       g.prompt = 'Press E to return to the Carmel';
       if (inp.interact) travel(g, 'carmel', { x: g.carmel.spots.gate.x, z: g.carmel.spots.gate.z + CELL });
@@ -616,7 +704,24 @@ export function step(g: Game, inp: Input, dt: number): void {
     return;
   }
   stepBrother(g, dt);
-  if (g.night2.active) {
+  if (g.night2.active && g.night2.fightT > 0) {
+    // The struggle. One thing after another stops answering him.
+    const was = g.night2.fightT;
+    g.night2.fightT = Math.max(0, was - dt);
+    for (const what of ['word', 'staff', 'step', 'feet'] as const) {
+      if (was > TAKEN[what] && g.night2.fightT <= TAKEN[what]) g.events.push({ type: 'fail', what });
+    }
+    if (g.night2.fightT <= 0) {
+      g.enemies = []; g.bolts = [];
+      g.events.push({ type: 'held' });
+      return;
+    }
+    const left = g.night2.fightT;
+    if (left <= TAKEN.word) g.player.spirit = 0;
+    inp = { ...inp, recollect: false, layDown: false, interact: false,
+      dodge: inp.dodge && left > TAKEN.step,
+      moveX: left > TAKEN.feet ? inp.moveX : 0, moveZ: left > TAKEN.feet ? inp.moveZ : 0 };
+  } else if (g.night2.active) {
     // Nothing the player presses does anything. It ends when it ends.
     g.night2.t += dt;
     g.player.moving = false; g.player.recollecting = false;
@@ -732,15 +837,71 @@ export function step(g: Game, inp: Input, dt: number): void {
 
   // Creatures
   if (g.zone === 'dwelling') {
-    if (!night.active) {
+    if (g.night2.active) {
+      // Abandonment: they come faster than he can answer, and each one says something.
+      if ((night.waveT -= dt) <= 0 && g.enemies.length < MAX_SHADES) {
+        night.waveT = 2.2;
+        const s = ringSpot(g, 6, 10);
+        spawnEnemy(g, 'shade', s.x, s.z);
+        // While the staff still answers, there is something for it to hit.
+        if (g.night2.fightT > TAKEN.staff && g.enemies.filter((e) => e.kind === 'viper').length < 8) {
+          const v = ringSpot(g, 8, 12); spawnEnemy(g, 'viper', v.x, v.z);
+        }
+      }
+    } else if (night.active) {
+      // Dryness. Creatures come all night and can be fought. The thoughts among them cannot.
+      const before = night.t;
+      night.t += dt;
+      if (before < WATCH_SECONDS && night.t >= WATCH_SECONDS) g.events.push({ type: 'watch' });
+      if ((night.waveT -= dt) <= 0) {
+        night.waveT = night.t < WATCH_SECONDS ? 7 : 11;
+        const beasts = g.enemies.filter((e) => e.kind !== 'shade').length;
+        for (let i = 0; i < 3 && beasts + i < 9; i++) { const s = ringSpot(g, 8, 12); spawnEnemy(g, 'viper', s.x, s.z); }
+        if (night.t < WATCH_SECONDS && g.enemies.filter((e) => e.kind === 'shade').length < 14) {
+          const s = ringSpot(g, 7, 10); spawnEnemy(g, 'shade', s.x, s.z);
+        }
+      }
+    }
+    if (!night.active && !g.night2.active) {
       const room = roomIndexAt(g.dwelling, p.x, p.z);
       const last = g.dwelling.rooms.length - 1;
       if (room > 0 && !g.seenRooms.has(room)) {
         g.seenRooms.add(room);
         if (room < last) spawnPack(g, room);
+        // Half way in, in the first three dwellings, the light goes for a while.
+        if (room === Math.floor(last / 2) && g.depth <= 3 && !g.dusk.done) {
+          g.dusk = { t: DUSK_SECONDS, waveT: 3, wave: 0, done: true };
+          g.events.push({ type: 'dusk' });
+        }
+        if (room < last) { /* the gate room has its own keeper */ }
         else if (g.depth === 3) {
           const gate = g.dwelling.spots.narrowGate;
           spawnEnemy(g, 'pride', gate.x, gate.z - 1);
+        }
+      }
+      // Dusk: they come in waves from outside, and here fighting is the right thing to do.
+      if (g.dusk.t > 0) {
+        const d = g.dusk;
+        d.t -= dt;
+        if (d.t <= 0) { d.t = 0; g.events.push({ type: 'duskEnd' }); }
+        else if ((d.waveT -= dt) <= 0 && g.enemies.length < 22) {
+          d.waveT = 12; d.wave++;
+          const kinds: EnemyKind[] = Array(3 + g.depth).fill('viper');
+          if (g.depth >= 2 && d.wave % 2 === 0) kinds.push('toad');
+          if (g.depth === 3 && d.wave === 3) kinds.push('glutton');
+          for (const kind of kinds) { const s = ringSpot(g, 8, 12); spawnEnemy(g, kind, s.x, s.z); }
+        }
+      }
+      // Off the road, in the furthest side room, the oldest thing in the dwelling has its nest.
+      const side = sideIndexAt(g.dwelling, p.x, p.z);
+      if (side >= 0 && !g.sideSeen.has(side)) {
+        g.sideSeen.add(side);
+        if (side === g.dwelling.sides.length - 1 && g.depth <= 4) {
+          const c = roomCentre(g.dwelling.sides[side]);
+          const elder = spawnEnemy(g, g.depth === 2 ? 'toad' : g.depth === 3 ? 'glutton' : 'viper', c.x, c.z);
+          elder.hp *= 3.5; elder.dmg *= 1.5; elder.scale *= 1.7;
+          for (let i = 0; i < 2; i++) spawnEnemy(g, 'viper', c.x + (i ? 2 : -2), c.z + 1.5);
+          g.events.push({ type: 'elder' });
         }
       }
       // In the sixth dwelling a light comes twice, unasked. It changes nothing.
@@ -777,7 +938,7 @@ export function step(g: Game, inp: Input, dt: number): void {
     }
     // Help that nobody sent for. It looks only at how things stand, never at a key.
     // It does not win the fight for him: it gives him room, and the fight is still his.
-    if (!night.active) {
+    if (!night.active && !g.night2.active) {
       const h = g.help;
       h.cd -= dt; h.activeT = Math.max(0, h.activeT - dt);
       const close = g.enemies.filter((e) => e.kind !== 'shade' && e.kind !== 'pride' && dist(e.x, e.z, p.x, p.z) < 6).length;
@@ -790,6 +951,7 @@ export function step(g: Game, inp: Input, dt: number): void {
         g.events.push({ type: 'help' });
       }
     }
+    night.saidT = Math.max(0, night.saidT - dt);
     let attackers = g.enemies.filter((e) => e.windT > 0 || e.dashT > 0).length;
     const quick = g.depth >= 3 ? 0.85 : 1;
     const land = (amount: number) => { if (p.guardT <= 0) hurtPlayer(g, amount); };
@@ -827,7 +989,17 @@ export function step(g: Game, inp: Input, dt: number): void {
       }
       const ready = e.cd <= 0 && e.hitT <= 0;
       if (ready && d < a.from && e.kind === 'shade') {
-        e.cd = a.rest; land(e.dmg);
+        // One thought at a time, however many are waiting. In the second night they come faster.
+        if (night.saidT > 0) continue;
+        night.saidT = g.night2.active ? 0.8 : 1.5;
+        e.cd = a.rest;
+        // By a candle he lit in the daytime, the thoughts cannot reach him.
+        if (g.stands.some((c) => c.lit && dist(c.x, c.z, p.x, p.z) < 3)) continue;
+        // A thought takes the taste for prayer before it takes anything else.
+        p.spirit = Math.max(0, p.spirit - 8);
+        const lines = g.night2.active ? THOUGHTS_ABANDONED : THOUGHTS_DRY;
+        g.events.push({ type: 'thought', x: e.x, z: e.z, text: lines[Math.floor(g.time / (g.night2.active ? 0.8 : 1.5)) % lines.length] });
+        land(e.dmg);
         if (g.zone !== 'dwelling') return;
       } else if (ready && d < a.from && attackers < MAX_ATTACKERS) {
         e.windT = a.wind * quick; attackers++;
@@ -861,7 +1033,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   if (night.active) {
     night.calmT += dt;
     night.struckRecent = Math.max(0, night.struckRecent - dt * 0.25);
-    if (night.calmT > 6) {
+    if (night.calmT > 6 && night.t >= WATCH_SECONDS) {
       night.thinT += dt;
       const shades = g.enemies.filter((e) => e.kind === 'shade');
       if (night.thinT > 2.5 && shades.length > 2) {
@@ -873,6 +1045,7 @@ export function step(g: Game, inp: Input, dt: number): void {
 
   interactions(g, inp, dt);
   if (g.night2.active) return;
+  if (g.zone === 'carmel') g.dusk.t = 0;
 
   const guideEv = stepGuide(g.guide, currentFaults(g), dt);
   if (guideEv) {
@@ -890,6 +1063,7 @@ export interface Save {
   needs: boolean; needT: number; waitT: number;
   guideSilent: boolean; guideIgnored: number; visionSeen: boolean; visionHunting: boolean;
   read: number;
+  found?: string[];
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -900,6 +1074,7 @@ export const snapshot = (g: Game): Save => ({
   needs: g.brother.needs, needT: Math.max(0, g.brother.needT), waitT: Math.max(0, g.brother.waitT),
   guideSilent: g.guide.silent, guideIgnored: g.guide.ignored, visionSeen: g.vision.seen, visionHunting: g.vision.hunting,
   read: g.reading.read,
+  found: [...g.found],
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -931,6 +1106,8 @@ export function restore(g: Game, data: unknown): boolean {
   const rawT = s.openT ?? 0;
   if (typeof rawT !== 'number' || !(rawT >= -1 && rawT <= 600)) return false;
   const openT = Math.max(0, rawT);
+  const found = s.found ?? [];
+  if (!Array.isArray(found) || found.length > FINDS.length || !found.every((id) => typeof id === 'string' && FIND_BY_ID.has(id) && id !== 'niche')) return false;
   const relics = s.relics ?? [];
   if (!Array.isArray(relics) || relics.length > MAX_RELICS || !relics.every(validRelic)) return false;
 
@@ -956,12 +1133,13 @@ export function restore(g: Game, data: unknown): boolean {
   }
   g.guide.silent = s.guideSilent === true;
   g.guide.ignored = (s.guideIgnored ?? 0) as number;
+  g.found = new Set(found as string[]);
   g.reading.read = (s.read ?? 0) as number;
   g.reading.next = g.reading.read % Math.max(1, openReadings(g).length);
   g.vision.seen = s.visionSeen === true;
   g.vision.hunting = s.visionHunting === true;
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
-  if (s.night === true && g.cleared === 2) { g.night.active = true; g.brother.needs = true; }
+  if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true; }
   if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
   if (s.finished === true) { g.cleared = 7; g.ended = true; }
   return true;
@@ -971,7 +1149,11 @@ export function restore(g: Game, data: unknown): boolean {
 export function objective(g: Game): string {
   if (g.ended || g.night2.active) return '';
   const st = stats(g);
-  if (g.night.active) return g.zone === 'carmel' ? 'Your brother is awake in his cell, to the north-west.' : 'Nothing here answers. A bell is ringing at home.';
+  if (g.night.active) {
+    return g.zone === 'carmel' ? 'Your brother is awake in his cell, to the north-west.'
+      : g.night.t < WATCH_SECONDS ? 'Fight what has teeth. Do not strike the pale ones: they are only thoughts.'
+      : 'Nothing here answers. A bell is ringing at home.';
+  }
   if (g.zone === 'carmel') {
     if (g.cleared >= 6) return 'Do the work of the day: sit with your brother, or water the garden.';
     if (g.brother.needs) return 'Your brother is calling from his cell, in the north-west corner.';
@@ -987,6 +1169,7 @@ export function objective(g: Game): string {
     return 'Go out by the gate under the bell, in the north wall.';
   }
   const atGate = near(g, g.dwelling.spots.narrowGate, 3.2);
+  if (g.dusk.t > 0) return 'Dusk has come down on the ruins. Hold out until the bell.';
   if (st.cords > 0 && atGate) return 'The gate opens to empty hands. Press X to lay a relic down.';
   if (g.depth === 2 && g.second.reachedGate && !g.second.prayedAfter) return 'Go home by the lit doorway, pray in the oratory, and come back.';
   if (g.depth === 4 && !g.quiet.came) return atGate ? 'Wait.' : 'Find the narrow gate, the tall slit of light. Then wait there.';

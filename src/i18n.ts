@@ -3,6 +3,8 @@
 
 import { QUOTES } from './sim/quotes';
 import { QUOTES_ES } from './sim/quotes.es';
+import { FINDS } from './sim/finds';
+import { FINDS_ES, THOUGHTS_ES } from './sim/finds.es';
 
 export type Lang = 'en' | 'es';
 
@@ -131,6 +133,31 @@ const ES: Record<string, string> = {
   'The count is gone. Serve someone at home with nothing counted, then come back.': 'La cuenta ya no está. Sirve a alguien en casa sin contar nada y luego regresa.',
   'It feeds on your count. Take the count home to the common store.': 'Se alimenta de tu cuenta. Lleva la cuenta a casa, a la despensa común.',
   'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.': 'Busca la puerta estrecha, la rendija alta de luz. La puerta iluminada a tu espalda lleva a casa.',
+  // Off the road, dusk and the nights
+  'A folded leaf lies in the book. Press E to take it up': 'Hay una hoja doblada dentro del libro. Pulsa E para tomarla',
+  ' · X: what was brought home': ' · X: lo que se trajo a casa',
+  'A niche. There is nothing in it.': 'Una hornacina. No hay nada en ella.',
+  'It is too dark to read.': 'Está demasiado oscuro para leer.',
+  'Press E to take up the leaf': 'Pulsa E para tomar la hoja',
+  'Press E to look closer': 'Pulsa E para mirar de cerca',
+  'Press E to read what is cut in the stone': 'Pulsa E para leer lo que está grabado en la piedra',
+  'The wick will not take.': 'La mecha no prende.',
+  'Press E to light the candle': 'Pulsa E para encender la vela',
+  'The gate cannot be found in the dark. Hold out until the bell.': 'La puerta no se encuentra a oscuras. Resiste hasta la campana.',
+  'The doorway home is dark.': 'La puerta de casa está a oscuras.',
+  'Fight what has teeth. Do not strike the pale ones: they are only thoughts.': 'Lucha contra lo que tiene dientes. No golpees a los pálidos: solo son pensamientos.',
+  'Dusk has come down on the ruins. Hold out until the bell.': 'Ha caído el anochecer sobre las ruinas. Resiste hasta la campana.',
+  'Night again, and deeper. They are all round you.': 'Otra vez la noche, y más honda. Te rodean por todas partes.',
+  'The Word will not come.': 'La Palabra no viene.',
+  'The staff passes through them.': 'El bastón los atraviesa.',
+  'Your feet are slow.': 'Tus pies van lentos.',
+  'You cannot move.': 'No puedes moverte.',
+  'The candle takes.': 'La vela prende.',
+  'Something old has its nest in this room.': 'Algo viejo tiene su nido en esta sala.',
+  'The light is going. They are coming in from outside.': 'Se va la luz. Están entrando desde fuera.',
+  'A bell. The dusk lifts, and the gate shows again.': 'Una campana. El anochecer se levanta y la puerta vuelve a verse.',
+  'A bell, far off. The doorway home shows again.': 'Una campana, lejos. La puerta de casa vuelve a verse.',
+  'On the sill of his cell lay a notebook with five leaves torn out.': 'En el alféizar de su celda había un cuaderno con cinco hojas arrancadas.',
   // Map labels
   'gate': 'puerta', 'brother': 'hermano', 'store': 'despensa', 'oratory': 'oratorio', 'lectern': 'atril', 'well': 'pozo', 'cell': 'celda', 'garden': 'huerto', 'home': 'casa',
   // Readings
@@ -163,7 +190,7 @@ const RULES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^Press E to take up (.+) \((.+); (\d+) cords?\)$/, (m) => `Pulsa E para tomar ${relic(m[1])} (${labels(m[2])}; ${cords(m[3])})`],
   [/^The narrow gate stays shut while you carry (\d+) cords?\. Press X to lay one relic down\.$/, (m) => `La puerta estrecha sigue cerrada mientras lleves ${cords(m[1])}. Pulsa X para soltar una reliquia.`],
   [/^Your brother on the bench\. (.+?)( Hold E to stay\.)?$/, (m) => `Tu hermano en el banco. ${tr(m[1])}${m[2] ? ' Mantén E para quedarte.' : ''}`],
-  [/^Press E to read: (.+?)( \(new\))?$/, (m) => `Pulsa E para leer: ${tr(m[1])}${m[2] ? ' (nuevo)' : ''}`],
+  [/^Press E to read: (.+?)( \(new\))?( · X: what was brought home)?$/, (m) => `Pulsa E para leer: ${tr(m[1])}${m[2] ? ' (nuevo)' : ''}${m[3] ? ' · X: lo que se trajo a casa' : ''}`],
   [/^Good works: (\d+)$/, (m) => `Buenas obras: ${m[1]}`],
   [/^A good work\. The count stands at (\d+)\.$/, (m) => `Una buena obra. La cuenta va por ${m[1]}.`],
   [/^(The \w+ Dwelling)(, in the night)?\.$/, (m) => `${dwelling(m[1])}${m[2] ? ', de noche' : ''}.`],
@@ -183,6 +210,15 @@ for (const [key, es] of Object.entries(QUOTES_ES)) {
   ES[`${en.who}, ${en.source}`] = `${es.who}, ${es.source}`;
   ES[en.source] = es.source;
 }
+
+// What is found off the road, and what the pale ones say.
+for (const f of FINDS) {
+  const es = FINDS_ES[f.id];
+  if (!es) continue;
+  ES[`“${f.text}”`] = `“${es.text}”`;
+  ES[`${f.who}, ${f.source}`] = `${es.who}, ${es.source}`;
+}
+Object.assign(ES, THOUGHTS_ES);
 
 /** The Spanish for a line, or the line itself when there is none. */
 export function tr(text: string): string {

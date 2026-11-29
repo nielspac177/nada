@@ -242,3 +242,30 @@ The game can be played in Spanish. The rules keep their English text; `src/i18n.
 John of the Cross and Teresa of Ávila appear in their own Spanish, copied from an online text that names no edition (pages listed in `research_notes/Spanish quotes.json`). The Cloud of Unknowing and the Rule are translated here from the game's English and marked "trad. propia". The psalm is Torres Amat's version. All of these need checking against a critical edition.
 
 The 25 films have Spanish versions in `public/vision/es/`, with the same pictures and music, a Spanish narration and Spanish captions. Their texts and where each quotation came from are in `research_notes/films/es/`. Teresa and John are in their original Spanish; Scripture is Torres Amat (Scío for the Canticle); the Cloud, the Rule, Thérèse, Brother Lawrence and Rūmī are translated here from the game's English.
+
+## Off the road, dusk and the two nights (2026-11-29)
+
+Asked for by the owner: a larger story, things to find, reasons to explore, a nun who went this way too, more fighting, longer nights, and the two nights shown as dryness and abandonment.
+
+**Wider ruins.** Each dwelling has up to four side rooms off the road. Nothing obliges the friar to enter them.
+
+**What is found.** Three kinds of words, kept apart in `src/sim/finds.ts`:
+- *Inscriptions and emblems*: the teachers' own words, with book and chapter, taken only from passages already checked in `research_notes/`. Each dwelling carries lines from its own part of the books. The emblems are the books' images set up in stone: the bird on a thread, the water wheel, the window, the two basins, the cocoon.
+- *Leaves*: INVENTED. An unnamed friar's notebook (brown ink) and the letters of an unnamed nun who answers him, one dwelling at a time (black ink). Neither is a saint. His last leaf shows he is the sick brother the player has been nursing. She cut her own name from the walls (the *marks*), and her last leaf is folded in the lectern's book after the second night.
+- *Nothing*: the sixth dwelling's side rooms hold empty niches.
+
+A find gives no strength and no total is shown (owner's choice). What was found can be read again at the lectern with X. It is saved.
+
+**Candles.** Unlit stands in the rooms can be lit by day. In the night a thought cannot reach the friar beside one. It prepares; it does not end the night.
+
+**An old creature** nests in the furthest side room of Dwellings I to IV: a hard fight for whoever goes looking.
+
+**Dusk** (Dwellings I to III, owner's choice). Half way in, the light goes for a minute. Creatures come in waves and fighting is right. The gate cannot be found until the bell.
+
+**The first night: dryness.** It now has two parts. For the first watch (50 seconds) the doorway home does not show. Creatures come all night and are fought as usual. Among them are the pale ones, which are the friar's own thoughts ("You pray to a wall", "You were never called"). Their touch takes spirit, the taste for prayer. A pale one that is struck still splits in two, so the lesson of the night is kept: the skill is to fight what has teeth and leave the thoughts alone. The sweep and the Name are dangerous here.
+
+**The second night: abandonment.** Before control is taken, there are 50 seconds of struggle in which things are taken one at a time: the Word, then the staff (blows pass through), then the side-step, then his feet. The thoughts are harsher ("Unloved", "No one is coming"). He cannot die in it. Then the dark turns to fire as before.
+
+The thoughts are invented and quote no one. *Dark Night* I.8 to 10 and II.5 to 7 describe both states; a Carmelite should check that the game's picture of them is fair.
+
+Not built from the brainstorm: sealed doors, a room that exists only at night, a pilgrim to carry home.

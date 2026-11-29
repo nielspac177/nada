@@ -16,7 +16,16 @@ export interface Level {
   h: number;
   cells: Uint8Array;
   rooms: Room[];
+  /** Rooms off the road. Nothing obliges the friar to enter them. */
+  sides: Room[];
+  /** For each side room, the room on the road it opens from. */
+  sideFrom: number[];
   spots: Record<string, Spot>;
+}
+
+export function sideIndexAt(lv: Level, x: number, z: number): number {
+  const cx = x / CELL, cy = z / CELL;
+  return lv.sides.findIndex((r) => cx >= r.x && cx < r.x + r.w && cy >= r.y && cy < r.y + r.h);
 }
 
 export const cellAt = (lv: Level, cx: number, cy: number): number =>
@@ -72,13 +81,14 @@ export function carmelLevel(): Level {
       if (SPOT_NAMES[ch]) spots[SPOT_NAMES[ch]] = cellCentre(x, y);
     }
   }
-  return { kind: 'carmel', w, h, cells, rooms: [], spots };
+  return { kind: 'carmel', w, h, cells, rooms: [], sides: [], sideFrom: [], spots };
 }
 
 export function generateDwelling(rng: Rng, w = 40, h = 40): Level {
   const cells = new Uint8Array(w * h);
   const rooms: Room[] = [];
-  const overlaps = (a: Room) => rooms.some((b) =>
+  const sides: Room[] = [], sideFrom: number[] = [];
+  const overlaps = (a: Room) => [...rooms, ...sides].some((b) =>
     a.x - 2 < b.x + b.w && a.x + a.w + 2 > b.x && a.y - 2 < b.y + b.h && a.y + a.h + 2 > b.y);
 
   for (let tries = 0; tries < 400 && rooms.length < 7; tries++) {
@@ -96,16 +106,33 @@ export function generateDwelling(rng: Rng, w = 40, h = 40): Level {
   for (const r of rooms) {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) cells[y * w + x] = FLOOR;
   }
-  // Join each room to the next with an L-shaped passage two cells wide.
-  for (let i = 0; i + 1 < rooms.length; i++) {
-    const a = rooms[i], b = rooms[i + 1];
+  // Join two rooms with an L-shaped passage two cells wide.
+  const join = (a: Room, b: Room) => {
     let x = Math.floor(a.x + a.w / 2), y = Math.floor(a.y + a.h / 2);
     const tx = Math.floor(b.x + b.w / 2), ty = Math.floor(b.y + b.h / 2);
     while (x !== tx) { carve(x, y); x += Math.sign(tx - x); }
     while (y !== ty) { carve(x, y); y += Math.sign(ty - y); }
     carve(x, y);
+  };
+  for (let i = 0; i + 1 < rooms.length; i++) join(rooms[i], rooms[i + 1]);
+
+  // Side rooms: smaller, off the road, each opening from the nearest room that is
+  // neither the first nor the last. They lead nowhere.
+  for (let tries = 0; tries < 300 && sides.length < 4 && rooms.length > 2; tries++) {
+    const rw = 4 + rng.int(2), rh = 4 + rng.int(2);
+    const room = { x: 2 + rng.int(w - rw - 4), y: 2 + rng.int(h - rh - 4), w: rw, h: rh };
+    if (overlaps(room)) continue;
+    let from = 1, best = Infinity;
+    for (let i = 1; i < rooms.length - 1; i++) {
+      const d = Math.abs(rooms[i].x + rooms[i].w / 2 - room.x - rw / 2) + Math.abs(rooms[i].y + rooms[i].h / 2 - room.y - rh / 2);
+      if (d < best) { best = d; from = i; }
+    }
+    if (best > 16) continue; // too far off to be worth the walk
+    for (let y = room.y; y < room.y + rh; y++) for (let x = room.x; x < room.x + rw; x++) cells[y * w + x] = FLOOR;
+    join(rooms[from], room);
+    sides.push(room); sideFrom.push(from);
   }
 
   const spots = { wayBack: roomCentre(rooms[0]), narrowGate: roomCentre(rooms[rooms.length - 1]) };
-  return { kind: 'dwelling', w, h, cells, rooms, spots };
+  return { kind: 'dwelling', w, h, cells, rooms, sides, sideFrom, spots };
 }
