@@ -49,6 +49,27 @@ export function canStand(lv: Level, x: number, z: number, radius: number): boole
     && isFloor(lv, x - radius, z + radius) && isFloor(lv, x + radius, z + radius);
 }
 
+/** The shortest way over the floor from one place to another, as cell centres. Empty if there is none. */
+export function pathBetween(lv: Level, from: Spot, to: Spot): Spot[] {
+  const start = Math.floor(from.z / CELL) * lv.w + Math.floor(from.x / CELL);
+  const goal = Math.floor(to.z / CELL) * lv.w + Math.floor(to.x / CELL);
+  const prev = new Int32Array(lv.w * lv.h).fill(-1);
+  const queue = [start];
+  prev[start] = start;
+  for (let q = 0; q < queue.length && prev[goal] < 0; q++) {
+    const c = queue[q], x = c % lv.w, y = Math.floor(c / lv.w);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = (y + dy) * lv.w + x + dx;
+      if (cellAt(lv, x + dx, y + dy) === FLOOR && prev[n] < 0) { prev[n] = c; queue.push(n); }
+    }
+  }
+  if (prev[goal] < 0) return [];
+  const path: Spot[] = [];
+  for (let c = goal; c !== start; c = prev[c]) path.unshift(cellCentre(c % lv.w, Math.floor(c / lv.w)));
+  path.push({ x: to.x, z: to.z });
+  return path;
+}
+
 // '#' wall, '.' floor, letters are named spots standing on floor.
 const CARMEL_MAP = [
   '################',

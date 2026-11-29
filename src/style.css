@@ -31,7 +31,15 @@ body { font-family: var(--serif); color: var(--bone); }
 .show { opacity: 1 !important; }
 
 #numbers span { position: absolute; color: var(--gold); font-size: 18px; text-shadow: 0 0 6px #000; animation: rise 0.7s ease-out forwards; }
-#numbers span.thought { color: #cfd6ee; font-size: 17px; font-style: italic; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
+/* Sunrise: light comes up from the bottom of the screen, fills it, and thins away. */
+.sunrise { position: fixed; inset: 0; pointer-events: none; z-index: 5; mix-blend-mode: screen;
+  background: radial-gradient(120% 90% at 50% 105%, rgba(255, 214, 140, 0.95), rgba(255, 150, 90, 0.5) 35%, rgba(190, 110, 150, 0.18) 60%, transparent 78%);
+  animation: sunrise 26s ease-in-out forwards; }
+@keyframes sunrise { 0% { opacity: 0; transform: translateY(45%); } 35% { opacity: 1; transform: translateY(8%); } 65% { opacity: 0.8; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-6%); } }
+/* Doubt: the edges of the world close in while a thought still weighs on him. */
+#hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(transparent 30%, rgba(4, 6, 14, 0.82)); opacity: 0; transition: opacity 0.5s; }
+#hud.doubt::before { opacity: 1; }
+#numbers span.thought { color: #e3e8fa; font-size: 21px; font-style: italic; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
 @keyframes drift { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
 @keyframes rise { to { transform: translateY(-46px); opacity: 0; } }
 

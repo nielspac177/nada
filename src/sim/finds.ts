@@ -117,6 +117,7 @@ export const HIS_LEAVES = FINDS.filter((f) => f.hand === 'brother').map((f) => f
 export const THOUGHTS_DRY = [
   'You pray to a wall.',
   'You were never called.',
+  'All this is an illusion.',
   'There was never any sweetness. You made it up.',
   'Ten years. For what?',
   'The others only pretend, too.',

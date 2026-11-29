@@ -16,6 +16,8 @@ export interface Hud {
   /** A thought, said by one of the pale ones, shown where it stands. */
   whisper(x: number, y: number, text: string): void;
   flash(): void;
+  /** Warm light rising over the whole screen, once, at the end of a night. */
+  sunrise(): void;
   setNight(on: boolean): void;
   setHeld(on: boolean): void;
   setVision(on: boolean): void;
@@ -80,7 +82,7 @@ export function createHud(): Hud {
       mark(sp.lectern.x, sp.lectern.z, '#e6dcc6', 'lectern');
       if (g.cleared === 4) mark(sp.bench.x, sp.bench.z, '#ffb45a', 'bench');
     } else {
-      if (!(g.night.active && g.night.t < WATCH_SECONDS)) mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
+      if (!g.night.active || g.flame?.arrived || (g.night.t >= WATCH_SECONDS && !g.flame)) mark(lv.spots.wayBack.x, lv.spots.wayBack.z, '#ffb45a', 'home');
       // In the night the gate is dark, and the map does not show it either.
       if (!g.night.active) mark(lv.spots.narrowGate.x, lv.spots.narrowGate.z, '#ffffff', 'gate');
       // Things off the road show once he has been near them. Candles he lit show always.
@@ -91,6 +93,7 @@ export function createHud(): Hud {
       };
       for (const f of g.finds) if (f.id !== 'niche' && !g.found.has(f.id)) dot(f.x, f.z, '#cdbfff');
       for (const c of g.stands) if (c.lit) dot(c.x, c.z, '#ffb45a');
+      if (g.flame && g.flame.hideT <= 0) { const [fx, fy] = at(g.flame.x, g.flame.z); pen.fillStyle = '#ffd27a'; pen.fillRect(fx - 2, fy - 2, 4, 4); }
     }
     const [px, py] = at(p.x, p.z);
     pen.save();
@@ -143,6 +146,7 @@ export function createHud(): Hud {
       const counting = g.cleared === 2 && !g.countGiven && g.works > 0;
       works.textContent = counting ? `Good works: ${g.works}` : '';
       prompt.classList.toggle('show', !!g.prompt);
+      root.classList.toggle('doubt', g.player.doubtT > 0 || g.dark.t > 0 || (g.night2.active && g.night2.fightT > 0));
       if (now > toastUntil) toastEl.classList.remove('show');
       if (now > quoteUntil) quoteEl.classList.remove('show');
     },
@@ -170,6 +174,12 @@ export function createHud(): Hud {
       n.style.left = `${Math.min(innerWidth - 220, Math.max(20, x))}px`; n.style.top = `${Math.max(60, y)}px`;
       numbers.append(n);
       setTimeout(() => n.remove(), 3200);
+    },
+    sunrise() {
+      const sun = document.createElement('div');
+      sun.className = 'sunrise';
+      document.body.append(sun);
+      setTimeout(() => sun.remove(), 26000);
     },
     flash() {
       root.classList.remove('hurt');

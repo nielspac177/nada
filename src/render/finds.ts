@@ -13,6 +13,10 @@ export function createFinds(scene: THREE.Scene): Finds {
   let key = '';
   let flames: THREE.Mesh[] = [];
   let leaves: THREE.Mesh[] = [];
+  // The small flame of the night: one bright point low to the ground, kept apart from the rest.
+  const guide = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3.2, 1.2) }));
+  guide.visible = false;
+  scene.add(guide);
 
   const std = (color: number, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
   const glow = (r: number, g: number, b: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
@@ -106,6 +110,9 @@ export function createFinds(scene: THREE.Scene): Finds {
       const now = `${g.zone}|${g.dwelling.spots.narrowGate.x},${g.dwelling.spots.narrowGate.z}|${g.finds.map((f) => f.id).join()}|${g.stands.length}`;
       if (now !== key) { key = now; build(g); }
       flames.forEach((f, i) => { f.visible = !!g.stands[i]?.lit; f.scale.y = 1.9 + 0.2 * Math.sin(t * 9 + i); });
+      const fl = g.flame;
+      guide.visible = !!fl && fl.hideT <= 0 && g.zone === 'dwelling';
+      if (fl) { guide.position.set(fl.x, 0.55 + 0.08 * Math.sin(t * 5), fl.z); guide.scale.set(1, 1.7 + 0.25 * Math.sin(t * 13), 1); }
       leaves.forEach((l, i) => { l.position.y = 0.53 + 0.02 * Math.sin(t * 2 + i); });
     },
   };

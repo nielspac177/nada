@@ -269,3 +269,18 @@ A find gives no strength and no total is shown (owner's choice). What was found 
 The thoughts are invented and quote no one. *Dark Night* I.8 to 10 and II.5 to 7 describe both states; a Carmelite should check that the game's picture of them is fair.
 
 Not built from the brainstorm: sealed doors, a room that exists only at night, a pilgrim to carry home.
+
+### Harder nights, the small flame, darkness at home (2026-11-29, owner's request)
+
+- **First night.** The watch is 75 seconds. Waves are larger, toads come with them, and up to twenty pale ones. Each touch of a pale one says its line, takes 12 spirit, hurts twice as much, and leaves him in *doubt* for three seconds: slower, with weaker blows, and the edges of the screen close in.
+- **Falling is no way out.** To die in the ruins in either night no longer wakes him at home. He comes to where the night began. So that this cannot become an endless loop, each fall in the first night shortens the watch still ahead by 15 seconds, and after three falls in the second night he can no longer fall.
+- **The small flame.** When the watch ends a small flame shows and goes toward home over the floor. It moves only while he is within seven paces, and it hides for six seconds if he strikes a thought. The doorway home opens only when the flame has reached it. Claude's reading, for a Carmelite to correct: the flame is the "dark" guidance of faith that John describes (the poem's light "that burned in my heart"), which is followed, not produced.
+- **Second night.** The struggle is 70 seconds, the thoughts come faster and hurt three times as much, and toads come with the vipers.
+- **At home in the first night.** The thoughts follow him into the Carmel. Nothing with teeth gets in. They cannot reach him beside his brother.
+
+### Longer nights, trust, the dark that returns, sunrise (2026-11-29, owner's request)
+
+- **Lengths.** The first night's watch is 3 minutes before the flame shows. The second night's struggle is 5 minutes, with the powers taken at 1, 2 minutes 10, 3 minutes 20 and 4 minutes 30. A fall in the second night no longer restarts it; after three he cannot fall.
+- **The only way out is trust.** At any moment of the second night's struggle he may hold R, stand still and not fight for five seconds. The struggle ends and he is carried. Fighting on to the end loses everything piece by piece and arrives at the same place. Nothing is promised for trusting except that the fighting stops; the night that follows is the same.
+- **The dark returns.** From the end of the first night until the end of the game, every three to four minutes the dark falls for 60 seconds, at home or in the ruins, with the thoughts in it (the harsher ones from the sixth dwelling on). Nothing with teeth comes with it. Striking a thought adds 8 seconds. It is not saved: a reload starts the wait again.
+- **Sunrise.** Each night ends with the sky going from dawn to morning over 40 seconds, the light swelling and settling, and warm light rising over the screen.

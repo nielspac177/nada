@@ -143,6 +143,9 @@ async function main() {
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
   let hitStop = 0, shake = 0;
+  // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
+  const SUNRISE = 40;
+  let sunriseT = 0;
   const tDodge = document.getElementById('t-dodge') as HTMLButtonElement, tSweep = document.getElementById('t-sweep') as HTMLButtonElement;
   const handle = (ev: Ev) => {
     switch (ev.type) {
@@ -202,6 +205,7 @@ async function main() {
         break;
       case 'dawn':
         hud.setNight(false); sound.setNight(false); sound.bell();
+        sunriseT = SUNRISE; hud.sunrise();
         hud.toast('Dawn. The night has passed. The fourth dwelling lies beyond the wall.', 9);
         save();
         break;
@@ -231,9 +235,16 @@ async function main() {
       case 'elder': sound.tell(); hud.toast('Something old has its nest in this room.', 6); break;
       case 'dusk': sound.bell(true); hud.toast('The light is going. They are coming in from outside.', 7); break;
       case 'duskEnd': sound.bell(); hud.toast('A bell. The dusk lifts, and the gate shows again.', 7); break;
-      case 'watch': sound.bell(true); hud.toast('A bell, far off. The doorway home shows again.', 8); break;
+      case 'watch': sound.bell(true); hud.toast('A small flame, low to the ground. It is moving off.', 8); break;
+      case 'flameHid': hud.toast('The flame has gone in. It will not be followed by someone still arguing.', 6); break;
+      case 'flameHome': sound.bell(true); hud.toast('The flame has stopped at a doorway.', 6); break;
+      case 'trust': hud.toast('You let the staff fall. You stop fighting.', 8); break;
+      case 'darkFalls': sound.tell(); hud.say(null); hud.toast('The dark has come back.', 6); break;
+      case 'darkLifts': sound.bell(true); hud.toast('It has passed.', 5); break;
+      case 'fall': hud.flash(); hud.toast('You fall. You come to where the night began.', 7); break;
       case 'morning':
         hud.setNight(false); hud.setHeld(false); sound.setNight(false); sound.bell();
+        sunriseT = SUNRISE; hud.sunrise();
         hud.say(null);
         hud.toast('Morning in the Carmel. The bell is ringing, and your brother is awake.', 10);
         save();
@@ -293,7 +304,9 @@ async function main() {
     world.setRecord(g.cleared === 5 ? 0 : Math.max(0, g.brother.tended - g.brother.neglected));
     world.setGarden(g.home.garden);
     // The hour: night in the nights, a slow round of four hours at home, and one fixed, odd hour for each dwelling.
-    const hour: MoodName = g.night.active || g.night2.active || g.dusk.t > 0 ? 'night'
+    sunriseT = Math.max(0, sunriseT - dt);
+    const hour: MoodName = g.night.active || g.night2.active || g.dusk.t > 0 || g.dark.t > 0 ? 'night'
+      : sunriseT > 0 && g.zone === 'carmel' ? (sunriseT > SUNRISE * 0.6 ? 'dawn' : 'morning')
       : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[Math.floor(g.time / 100) % HOURS.length])
       : (`ruin${g.depth}` as MoodName);
     stage.setMood(hour, dt);
@@ -305,7 +318,8 @@ async function main() {
     const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / (NIGHT2_SECONDS - FILM_SECONDS), 3) * 6 : 0;
     const lit = (g.quiet.activeT > 0 || g.sixth.activeT > 0) && g.zone === 'dwelling';
     // Dusk and the nights are dark, but there is fighting in them, so the eye is given a little more.
-    const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : 1.1;
+    const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : g.dark.t > 0 ? 2.0
+      : 1.1 + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).

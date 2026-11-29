@@ -74,6 +74,7 @@ export const FINDS_ES: Record<string, FindEs> = {
 export const THOUGHTS_ES: Record<string, string> = {
   'You pray to a wall.': 'Rezas a una pared.',
   'You were never called.': 'Nunca te llamaron.',
+  'All this is an illusion.': 'Todo esto es una ilusión.',
   'There was never any sweetness. You made it up.': 'Nunca hubo dulzura. Te la inventaste.',
   'Ten years. For what?': 'Diez años. ¿Para qué?',
   'The others only pretend, too.': 'Los demás también fingen.',

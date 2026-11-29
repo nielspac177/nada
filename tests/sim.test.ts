@@ -9,7 +9,7 @@ import { cleanName } from '../src/book';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -220,7 +220,7 @@ describe('the night', () => {
   it('ends when the friar goes back and sits with his brother', () => {
     const g = inNight();
     g.enemies = [];
-    g.night.t = WATCH_SECONDS; g.night.waveT = 1e9;
+    g.night.t = WATCH_SECONDS; g.night.waveT = 1e9; // the watch is over and no flame is out: the way is open
     const back = g.dwelling.spots.wayBack;
     g.player.x = back.x; g.player.z = back.z;
     tap(g, { interact: true });
@@ -427,6 +427,7 @@ describe('the fourth and fifth dwellings', () => {
   it('shows two unasked lights in the sixth dwelling, never more, and they change nothing', () => {
     const g = inDwelling(7, 5);
     const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works]);
+    g.dark.nextT = 1e9; // the returning dark has its own test
     run(g, 320);
     expect(g.events.filter((e) => e.type === 'light')).toHaveLength(2);
     expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works])).toBe(before);
@@ -470,7 +471,9 @@ describe('the fourth and fifth dwellings', () => {
     g.brother.needs = true; g.brother.waitT = 140;
     atNarrowGate(g);
     tap(g, { interact: true });
-    run(g, NIGHT2_FIGHT + NIGHT2_SECONDS + 1);
+    // Even falling three times, it ends.
+    for (let i = 0; i < 60 * (4 * NIGHT2_FIGHT + NIGHT2_SECONDS + 1) && g.night2.active; i++) tap(g);
+    expect(g.night2.active).toBe(false);
     expect(g.brother.neglected).toBe(0);
     expect(g.brother.waitT).toBeLessThan(5);
   });
@@ -1035,19 +1038,87 @@ describe('dusk and the two nights', () => {
     expect(g.enemies.length).toBeLessThanOrEqual(count);
   });
 
-  it('keeps the doorway home dark through the first watch', () => {
+  it('opens the way home only to one who follows the small flame', () => {
     const g = nightGame();
     g.enemies = []; g.night.waveT = 1e9;
     const back = g.dwelling.spots.wayBack;
+    const start = { x: g.player.x, z: g.player.z };
     g.player.x = back.x; g.player.z = back.z;
     tap(g, { interact: true });
     expect(g.zone).toBe('dwelling');
     expect(g.prompt).toMatch(/dark/);
+
+    g.player.x = start.x; g.player.z = start.z;
     g.night.t = WATCH_SECONDS - 0.01; g.events = [];
     tap(g);
     expect(types(g)).toContain('watch');
+    const f = g.flame!;
+    expect(f.path.length).toBeGreaterThan(5);
+
+    // It waits for him when he does not come.
+    run(g, 3);
+    const waited = { x: f.x, z: f.z };
+    run(g, 3);
+    expect(Math.hypot(f.x - start.x, f.z - start.z)).toBeLessThan(8.5);
+    expect([f.x, f.z]).toEqual([waited.x, waited.z]);
+
+    // Going straight to the door without it does nothing.
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('dwelling');
+
+    // It hides when he strikes a thought.
+    g.player.x = f.x; g.player.z = f.z;
+    const shade = spawnEnemy(g, 'shade', f.x + 1, f.z);
+    strike(g, shade, 10, 'staff');
+    expect(f.hideT).toBeGreaterThan(0);
+    g.enemies = []; f.hideT = 0;
+
+    // Followed, it comes to the doorway, and then the doorway opens.
+    for (let i = 0; i < 60 * 120 && !f.arrived; i++) { g.player.x = f.x; g.player.z = f.z; g.player.hp = 100; g.enemies = []; tap(g); }
+    expect(f.arrived).toBe(true);
+    g.player.x = back.x; g.player.z = back.z;
     tap(g, { interact: true });
     expect(g.zone).toBe('carmel');
+  });
+
+  it('gives no way out by falling: he comes to where the night began', () => {
+    const g = nightGame();
+    g.night.t = 30;
+    const start = g.dwelling.spots.narrowGate;
+    g.player.x = start.x + 6; g.player.hp = 1;
+    const v = spawnEnemy(g, 'shade', g.player.x + 0.5, g.player.z);
+    v.cd = 0; g.events = [];
+    run(g, 0.3);
+    expect(types(g)).toContain('fall');
+    expect(g.zone).toBe('dwelling');
+    expect(g.night.active).toBe(true);
+    expect(g.night.t).toBeLessThan(WATCH_SECONDS - 20); // the watch is still ahead of him
+    expect(g.flame).toBeNull();
+    expect(g.player.hp).toBeGreaterThan(30);
+  });
+
+  it('lets the thoughts follow him home, but not to his brother\'s side', () => {
+    const g = nightGame();
+    g.night.t = WATCH_SECONDS; g.night.waveT = 1e9; g.enemies = [];
+    const back = g.dwelling.spots.wayBack;
+    g.player.x = back.x; g.player.z = back.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('carmel');
+    g.night.waveT = 0;
+    run(g, 9);
+    expect(g.enemies.length).toBeGreaterThan(0);
+    expect(g.enemies.every((e) => e.kind === 'shade')).toBe(true);
+    expect(objective(g)).toMatch(/followed you home/);
+
+    const b = g.carmel.spots.brother;
+    g.player.x = b.x + 1; g.player.z = b.z + 1; g.player.spirit = 40;
+    for (const e of g.enemies) { e.x = g.player.x + 1; e.z = g.player.z; e.cd = 0; }
+    run(g, 2);
+    expect(g.player.spirit).toBe(40);
+    run(g, TEND_SECONDS + 0.2, { interactHeld: true });
+    expect(g.night.active).toBe(false);
+    expect(g.enemies).toHaveLength(0);
   });
 
   it('lets a thought take the taste for prayer, but not beside a candle lit by day', () => {
@@ -1059,6 +1130,7 @@ describe('dusk and the two nights', () => {
     g.player.spirit = 50; g.events = [];
     run(g, 0.5);
     expect(g.player.spirit).toBeLessThan(50);
+    expect(g.player.doubtT).toBeGreaterThan(0); // and it stays with him a while
     const said = g.events.find((e) => e.type === 'thought') as { text: string };
     expect(THOUGHTS_DRY).toContain(said.text);
 
@@ -1068,7 +1140,7 @@ describe('dusk and the two nights', () => {
     expect(g.player.spirit).toBe(50);
   });
 
-  it('takes his powers one at a time in the second night, and does not let him fall', () => {
+  it('takes his powers one at a time in the second night, and lets him fall until his feet are gone', () => {
     const g = inDwelling(7, 5);
     atNarrowGate(g);
     tap(g, { interact: true });
@@ -1079,28 +1151,85 @@ describe('dusk and the two nights', () => {
     run(g, 0.5, { moveX: 1 });
     expect(g.player.x).not.toBe(x0); // he can still move, at first
 
-    g.player.hp = 3;
+    // Falling early only starts the struggle again.
+    g.player.hp = 1; g.events = [];
     for (const e of g.enemies) { e.x = g.player.x + 0.5; e.z = g.player.z; e.cd = 0; }
-    run(g, 4);
-    expect(g.player.hp).toBeGreaterThanOrEqual(1);
-    expect(g.zone).toBe('dwelling');
+    run(g, 2);
+    expect(types(g)).toContain('fall');
+    expect(g.night2.active).toBe(true);
+    expect(g.night2.falls).toBe(1);
 
-    g.night2.fightT = 27; // the staff is gone
+    g.night2.fightT = TAKEN.staff - 1; // the staff is gone
     const v = spawnEnemy(g, 'viper', g.player.x + 1, g.player.z);
     const hp = v.hp;
     strike(g, v, 999, 'staff');
     expect(v.hp).toBe(hp);
 
-    g.night2.fightT = 5; // and now his feet
+    g.night2.fightT = TAKEN.feet - 1; // and now his feet
     const { x, z } = g.player;
-    g.events = [];
+    g.player.hp = 2; g.events = [];
+    for (const e of g.enemies) { e.x = g.player.x + 0.5; e.z = g.player.z; e.cd = 0; }
     run(g, 1, { moveX: 1, dodge: true });
     expect([g.player.x, g.player.z]).toEqual([x, z]);
+    expect(types(g)).not.toContain('fall');
+    expect(g.player.hp).toBeGreaterThanOrEqual(1);
 
-    run(g, 5);
+    run(g, TAKEN.feet);
     expect(types(g)).toContain('held');
     expect(g.night2.active).toBe(true);
     expect(g.enemies).toHaveLength(0);
+  });
+});
+
+describe('trust, and the dark that comes back', () => {
+  it('ends the second night\'s struggle for one who stops fighting and stays still', () => {
+    const g = inDwelling(7, 5);
+    atNarrowGate(g);
+    tap(g, { interact: true });
+    run(g, 50);
+    expect(objective(g)).toMatch(/trust/);
+    run(g, TRUST_SECONDS - 1, { recollect: true, attack: true }); // still fighting: that is not it
+    expect(g.night2.fightT).toBeGreaterThan(0);
+    run(g, TRUST_SECONDS - 1, { recollect: true });
+    tap(g, { recollect: true, moveX: 1 }); // he flinches, and has to begin again
+    run(g, TRUST_SECONDS - 1, { recollect: true });
+    expect(g.night2.fightT).toBeGreaterThan(0);
+    g.events = [];
+    run(g, 1.2, { recollect: true });
+    expect(types(g)).toEqual(expect.arrayContaining(['trust', 'held']));
+    expect(g.night2.fightT).toBe(0);
+    expect(NIGHT2_FIGHT).toBe(300);
+    expect(WATCH_SECONDS).toBe(180);
+  });
+
+  it('brings the dark back for a while after the first night, at home too, and lifts it', () => {
+    const before = newGame(7);
+    before.dark.nextT = 0.01;
+    run(before, 1);
+    expect(before.dark.t).toBe(0); // not before the first night
+
+    const g = newGame(7);
+    g.cleared = 3; g.dark.nextT = 0.01;
+    tap(g);
+    expect(types(g)).toContain('darkFalls');
+    expect(g.dark.t).toBeCloseTo(DARK_SECONDS, 0);
+    g.player.hp = 1e6;
+    run(g, 10);
+    expect(g.enemies.length).toBeGreaterThan(0);
+    expect(g.zone).toBe('carmel');
+    for (let i = 0; i < 40; i++) { g.player.x = 6 + i; g.player.z = 12 + (i % 9) * 3; tap(g); } // wherever he walks at home
+    expect(g.enemies.every((e) => e.kind === 'shade')).toBe(true); // nothing with teeth gets in
+    expect(objective(g)).toMatch(/It will pass/);
+
+    const left = g.dark.t;
+    strike(g, g.enemies[0], 10, 'staff');
+    expect(g.dark.t).toBeGreaterThan(left); // arguing with it makes it stay
+
+    g.dark.t = 0.01; g.events = [];
+    tap(g);
+    expect(types(g)).toContain('darkLifts');
+    expect(g.enemies).toHaveLength(0);
+    expect(g.dark.nextT).toBeGreaterThan(100);
   });
 });
 
