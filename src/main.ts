@@ -85,8 +85,9 @@ async function main() {
   const SAVE_KEY = 'nada-save-v1';
   // Written whenever what is kept has changed, and again when the page is hidden or left.
   let lastSaved = '';
+  let leaving = false;
   const save = () => {
-    if (g.night2.active) return; // the second night is not a place to come back to
+    if (leaving || g.night2.active) return; // the second night is not a place to come back to
     const now = JSON.stringify(snapshot(g));
     if (now === lastSaved) return;
     try { localStorage.setItem(SAVE_KEY, now); lastSaved = now; } catch { /* private mode: play without saving */ }
@@ -99,7 +100,10 @@ async function main() {
   setInterval(() => { if (started) save(); }, 3000);
   document.addEventListener('visibilitychange', () => { if (document.hidden && started) save(); });
   window.addEventListener('pagehide', () => { if (started) save(); });
-  hud.setResume(g.cleared, () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); });
+  // Starting again forgets the saved game. Nothing may write it back while the page reloads.
+  const startAgain = () => { leaving = true; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ } location.reload(); };
+  hud.setResume(g.cleared, startAgain);
+  document.getElementById('end-again')?.addEventListener('click', startAgain);
   wireTitle(g, SAVE_KEY);
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
   let world: World = buildWorld(g.level, 1);
