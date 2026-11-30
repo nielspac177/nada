@@ -7,6 +7,7 @@ import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeo
 import { makeRng } from '../sim/rng';
 import { crystalMaterial, farCrystalMaterial, type CrystalOptions } from './crystal';
 import type { Look } from './looks';
+import { buildMirrors, type Mirrors } from './mirror';
 import { HOME_SKY, SKY_SPAN, paintSky } from './sky';
 
 export interface World {
@@ -33,6 +34,7 @@ export interface World {
   setLog(stage: number | null, t: number): void;
   /** Moves the smoke of the unseen brazier. `quiet` runs from 0 to 1. */
   drift(t: number, quiet: number, x: number, z: number): void;
+  mirrors: Mirrors | null;
   dispose(): void;
 }
 
@@ -720,8 +722,11 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   group.add(wax, flames);
   void WALL;
 
+  const mirrors = level.mirrors.length ? buildMirrors(level.mirrors, look, crystalLevel, glimpsed) : null;
+  if (mirrors) group.add(mirrors.group);
+
   return {
-    group, candles, crucifix, sky, gateLight, noisy,
+    group, candles, crucifix, sky, gateLight, noisy, mirrors,
     palaceAt: palace ? palace.position.clone() : null,
     setSky(morning, lvl, tint) {
       ruinSky.value = Math.max(0, lvl - 0.045); // in the nights (0.05) it all but goes out
@@ -789,6 +794,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
         if (m.geometry) m.geometry.dispose();
         if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
       });
+      mirrors?.dispose();
       group.removeFromParent();
     },
   };

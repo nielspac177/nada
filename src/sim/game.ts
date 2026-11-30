@@ -47,7 +47,7 @@ export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
-      | 'seventh' | 'glimpse' | 'glimpseEnd'
+      | 'seventh' | 'glimpse' | 'glimpseEnd' | 'mirror'
       | 'rapture' | 'raptureEnd'
       | 'light' | 'night2' | 'morning' | 'read'
       | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name'
@@ -755,6 +755,13 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (stand) {
       g.prompt = dark ? 'The wick will not take.' : 'Press E to light the candle';
       if (inp.interact && !dark) { stand.lit = true; g.events.push({ type: 'candle' }); }
+    } else if (g.dwelling.mirrors.some((m) => dist(m.x + m.dx, m.z + m.dz, p.x, p.z) < 1.7)) {
+      // "un espejo claro" (Vida 40.5). It shows what it shows, and nothing comes of looking.
+      if (dark || g.dark.t > 0 || g.dusk.t > 0) g.prompt = 'It is too dark to see into the mirror.';
+      else {
+        g.prompt = g.depth <= 2 ? 'A mirror. A mist lies over it. Press E to look' : 'A clear mirror, and you are not in it. Press E to look';
+        if (inp.interact) g.events.push({ type: 'mirror' });
+      }
     } else if (near(g, s.narrowGate, 3.2) && !g.night.active && g.returning) {
       g.prompt = 'You have already been through this gate. The lit doorway leads home.';
     } else if (!g.returning && g.dwelling.sealed && near(g, g.dwelling.sealed.door, 2.4) && !dark) {
@@ -887,8 +894,10 @@ export function step(g: Game, inp: Input, dt: number): void {
       dodge: inp.dodge && left > TAKEN.step,
       moveX: left > TAKEN.feet ? inp.moveX : 0, moveZ: left > TAKEN.feet ? inp.moveZ : 0 };
   } else if (g.night2.active) {
-    // Nothing the player presses does anything. It ends when it ends.
+    // Nothing the player presses does anything. It ends when it ends. Only the film of
+    // the fire, which is the last of it, can be left like any other film.
     g.night2.t += dt;
+    if (inp.interact && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS + FILM_LEAST) g.night2.t = NIGHT2_SECONDS;
     g.player.moving = false; g.player.recollecting = false;
     if (g.night2.t >= NIGHT2_SECONDS) {
       g.night2.active = false;
@@ -1303,6 +1312,7 @@ export interface Save {
   places?: number[];
   fates?: number[];
   worked?: boolean; prayed?: boolean;
+  nightT?: number; nightFalls?: number;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -1317,6 +1327,7 @@ export const snapshot = (g: Game): Save => ({
   rapture: g.rapture.done,
   places: [...g.places], fates: [...g.glimpse.fates],
   worked: g.seventh.worked, prayed: g.seventh.prayed,
+  nightT: Math.min(g.night.t, WATCH_SECONDS), nightFalls: g.night.falls,
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -1352,6 +1363,8 @@ export function restore(g: Game, data: unknown): boolean {
   if (!Array.isArray(found) || found.length > FINDS.length || !found.every((id) => typeof id === 'string' && FIND_BY_ID.has(id) && id !== 'niche')) return false;
   const each = (a: unknown, max: number) => a === undefined || (Array.isArray(a) && a.length === LAST_DWELLING + 1 && a.every((n) => whole(n, max)));
   if (!each(s.places, 1e9) || !each(s.fates, 2)) return false;
+  if (s.nightT !== undefined && !(typeof s.nightT === 'number' && s.nightT >= 0 && s.nightT <= WATCH_SECONDS)) return false;
+  if (!whole(s.nightFalls ?? 0, 9999)) return false;
   const relics = s.relics ?? [];
   if (!Array.isArray(relics) || relics.length > MAX_RELICS || !relics.every(validRelic)) return false;
 
@@ -1386,13 +1399,24 @@ export function restore(g: Game, data: unknown): boolean {
   g.rapture.done = s.rapture === true;
   if (s.places) g.places = [...(s.places as number[])];
   if (s.fates) g.glimpse.fates = [...(s.fates as number[])];
-  // A night in progress is still night on return: he wakes at home, and his brother is awake too.
-  if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true;
+  // A night in progress is still night on return. While the watch goes on he is where it began, with
+  // as much of it left as before. After it he wakes at home, and his brother is awake too.
+  // A save from before the watch was kept counts as after it.
+  if (s.night === true && g.cleared === 2) {
+    const t = (s.nightT ?? WATCH_SECONDS) as number;
+    g.night = { ...NO_NIGHT, active: true, t, falls: (s.nightFalls ?? 0) as number };
+    g.brother.needs = true;
     // Going back out in the night does not make a new dwelling, so the third has to be here already.
     g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
     g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
     g.built = g.depth;
     furnish(g);
+    if (t < WATCH_SECONDS) {
+      travel(g, 'dwelling', g.dwelling.spots.narrowGate);
+      g.night.waveT = 4;
+      for (let i = 0; i < 6; i++) { const at = ringSpot(g, 7, 10); spawnEnemy(g, 'shade', at.x, at.z); }
+      g.events = []; // nothing has happened yet that the page should tell
+    }
   }
   if (g.cleared === 6) {
     // On the last morning, whichever of the two he has done stays done.

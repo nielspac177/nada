@@ -282,6 +282,9 @@ Not built from the brainstorm: sealed doors, a room that exists only at night, a
 
 - **Lengths.** The first night's watch is 3 minutes before the flame shows. The second night's struggle is 5 minutes, with the powers taken at 1, 2 minutes 10, 3 minutes 20 and 4 minutes 30. A fall in the second night no longer restarts it; after three he cannot fall.
 - **The only way out is trust.** At any moment of the second night's struggle he may hold R, stand still and not fight for five seconds. The struggle ends and he is carried. Fighting on to the end loses everything piece by piece and arrives at the same place. Nothing is promised for trusting except that the fighting stops; the night that follows is the same.
+- **Reloading (2026-11-30, the owner's decision).** Reloading during the first night does not skip the watch. He is back where the night began, with the same time left. The second night is still not saved.
+- **The fire film (2026-11-30, the owner's decision).** After its first second it can be left like any other film. Nothing else the player presses in that part of the second night does anything.
+- **The last morning (2026-11-30, the owner's decision).** The dark may still return then.
 - **The dark returns.** From the end of the first night until the end of the game, every three to four minutes the dark falls for 60 seconds, at home or in the ruins, with the thoughts in it (the harsher ones from the sixth dwelling on). Nothing with teeth comes with it. Striking a thought adds 8 seconds. It is not saved: a reload starts the wait again.
 - **Sunrise.** Each night ends with the sky going from dawn to morning over 40 seconds, the light swelling and settling, and warm light rising over the screen.
 
@@ -438,6 +441,28 @@ Checked by Claude against the 1910 Spanish scan, except where it says otherwise.
 
 **For a Carmelite:** whether the spiritual marriage may be shown at all, even as an empty room and light.
 
+### The mirrors (built 2026-11-30)
+
+Catherine's idea: "maybe make the castle out of mist and fog and mirrors", "I think the mirrors are important". Both are in Teresa, in one passage. *Vida* 40.5 was read in two Spanish web texts (clerus.org, santaclaradeestella.es) that agree on the words used here, and in David Lewis's English (ccel.org; his 40.8-9). Neither Spanish page is a critical edition, and the two may share a source.
+
+| What the player sees | Where it comes from |
+|---|---|
+| A clear mirror in the wall | the soul "como un espejo claro toda" (Vida 40.5) |
+| A light at its centre, with no figure in it | "en el centro de ella se me representó Cristo nuestro Señor" (Vida 40.5). That it is only a light is the game's, as in the seventh dwelling. |
+| In I and II a black mist covers it and the light cannot be seen | mortal sin is "cubrirse este espejo de gran niebla y quedar muy negro, y así no se puede representar ni ver este Señor" (Vida 40.5). Where the mist is, and how thick, follow the pitch and are the game's. |
+| In a glimpse the mist clears and the light is there | "aunque esté siempre presente dándonos el ser" (Vida 40.5). Seeing it in a glimpse is the game's. |
+| The friar is not in the mirrors of I-VI | "no nos vemos en este espejo que contemplamos, adonde nuestra imagen está esculpida" (Moradas VII.2, checked in Spanish and English). There the mirror is Christ, and we do not see ourselves in it through our own fault. Showing this as a missing reflection is the game's. |
+| He is in the mirror of VII | the game's |
+| Where the mirrors are, their rims, the pair in III | the game's own |
+
+The mist depends on the dwelling and never on what the player does, or it would be a bar. Looking gives nothing, is saved nowhere and is counted nowhere.
+
+**Left out on purpose.** Teresa's broken mirror, which is said of heretics. John's "cristalina fuente": in his commentary it is faith (*Canticle* XII, Lewis's English), so it is not one of these mirrors. The Godhead as "un muy claro diamante ... o espejo", in which all we do is seen (Vida 40.10), is a different mirror and is not used.
+
+### How the creatures are drawn (2026-11-30)
+
+A manner of drawing, with no meaning (rule 4). Those that can be fought are in ink, after Martin Schongauer's engravings, and the pale ones in ash, after Goya's Black Paintings. Nothing is copied. Only the glutton and pride have spines. The vipers have none: the demons make use of "estas culebras de las cosas del mundo" (Moradas II.1, checked in Spanish), and the snakes are not demons themselves. "Muchas legiones de demonios" is I.2 (checked in Spanish). The spines, wings and horns are the game's. The pale ones must stay pale, because the game tells the player not to strike "the pale ones". Every creature must turn pale before a blow.
+
 ### Going back, and the glimpses (built 2026-11-30)
 
 | What the player meets | Where it comes from |
@@ -493,7 +518,7 @@ These came from Claude or from the owner's requests, not from a checked passage.
 - The cords tied by relics (the bird on a thread is John's; the cords as a count are the game's).
 - The narrow gate as a tall slit of light.
 - The candle stands, the doorway home, the sunrise after each night.
-- Fog that thins from dwelling to dwelling. **Checked 2026-11-29: not Teresa's.** The Spanish *Moradas* has no "niebla", "neblina" or "bruma". What darkens the crystal in her text is a very black cloth, pitch («pez»), very black water, and earth in the eyes of one who enters a sunlit room (I.2). Fog stays in the game as weather only and must not be made to mean anything.
+- Fog that thins from dwelling to dwelling. **Checked 2026-11-29: not Teresa's.** The Spanish *Moradas* has no "niebla", "neblina" or "bruma". What darkens the crystal in her text is a very black cloth, pitch («pez»), very black water, and earth in the eyes of one who enters a sunlit room (I.2). Fog stays in the game as weather only and must not be made to mean anything. **Corrected 2026-11-30:** that holds for the *Moradas*, not for all she wrote. In *Vida* 40.5 mortal sin covers the mirror of the soul with "gran niebla" and leaves it "muy negro". So mist has her meaning on the mirrors, and only there. Fog in the air is still only weather.
 - Light from the centre of the castle, and walls that let it through. **Checked: this is hers.** The sun at the centre "no pierde su resplandor"; in the first dwellings "no llega casi nada la luz que sale del palacio donde está el Rey" (I.2). Note that the Stanbrook English says the sun is "totally eclipsed"; the Spanish says it never loses its brightness. Never show the sun going out.
 - Toads in the dwellings. They are in Teresa's *Life* (XIII, XXII per the ledger), not in the *Interior Castle*.
 - A colour for each dwelling. Teresa names black, white and gold, and grades the light only for the first dwelling and the seventh. The dwellings differ by their images, not by a palette.

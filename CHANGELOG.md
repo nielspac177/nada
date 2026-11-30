@@ -6,6 +6,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ## Unreleased
 
 ### Fixed
+- Creatures turn pale before a blow, as the first screen says. They swelled, reared back and made a sound, but the change of colour was never drawn.
+- Reloading during the first night no longer skips the rest of the watch. The friar is at the narrow gate, where the night began, with as much of the watch left as before. After the watch he still wakes at home.
 - On the last morning, reloading no longer forgets whether the friar has already worked or prayed.
 - If the page is reloaded during the first night, the third dwelling keeps its side-room finds and its candle stands. Candles already lit come back unlit.
 - In a glimpse, the crystal that was under the pitch shows its cut faces. Before, it showed its light but stayed flat.
@@ -22,6 +24,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - At home, the objective now says which dwelling is behind you and which one the gate opens on.
 
 ### Changed
+- The creatures that can be fought are drawn in ink lines, after Schongauer's engravings, and two of them have spines. The pale ones are painted in ash that comes apart into black, after Goya. Nothing about how they fight has changed.
+- The fire film at the end of the second night can be skipped, like the others, after its first second.
 - The fifth dwelling is no longer a white haze. Its sky has gold, rose and blue in it, the air is warmer and the light softer, so the crystal, the palace and the silk can be told apart.
 - The game opens with a sharp picture, so that the paint and the cut of the crystal can be seen. Before, it opened in retro mode: a small picture, 420 points on its shorter side, with large hard pixels. `P` still turns that on. There is a limit to how fine the picture is, lower on phones. If the game runs slowly it draws a smaller picture by itself, and goes back if that does not help.
 - The moon is a crescent and no longer an egg, and stars, eddies and brush strokes keep their shape all over the sky: they are now measured on the dome and not on the flat canvas.
@@ -58,6 +62,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The ruins are properly lit. They were shown darker than their own nights. Now the shadows keep their detail, the fog is thinner so the next room can be seen, and a soft light goes with the friar so he and the creatures round him can always be made out.
 
 ### Added
+- A mirror in a wall of each dwelling, and two in the third (*Life* 40.5). It reflects the room. In the first two dwellings a black mist lies over it. After that it is clear, with a light at its centre, and the friar is not in it until the seventh (*Moradas* VII.2). E shows the passage. Nothing is gained by looking.
 - `?webgl=1` in the address draws with WebGL2, for testing.
 - `?mute=1` in the address opens the game with no sound.
 - A licence: MIT for the code, CC BY 4.0 for the game's own writing and art.

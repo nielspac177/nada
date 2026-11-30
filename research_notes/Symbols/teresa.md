@@ -313,7 +313,7 @@ All locations refer to rows above.
 
 ## Things commonly attributed to Teresa that I did not find in the text
 
-- **Fog or mist filling the outer rooms.** Not hers. Her dimness is dust/earth in the eyes, creatures crowding the view, a black cloth, pitch.
+- **Fog or mist filling the outer rooms.** Not in the *Interior Castle* (but mist over the mirror of the soul is hers: *Vida* 40.5, below). Her dimness is dust/earth in the eyes, creatures crowding the view, a black cloth, pitch.
 - **"Walking through a mist" (III).** Translator's wording for «camino brumador».
 - **Toads in the castle.** None in the *Interior Castle*. Toads are in the *Life*.
 - **A moat.** The Stanbrook "moat" (VII.4.1) is «arrabal» (outskirts). She speaks of the «ronda», «cerco», «cerca» and «arrabal» of the castle, never of a ditch or water around it in the passages read.
@@ -326,3 +326,16 @@ All locations refer to rows above.
 - **A staircase, a bridge, keys held by the player, a drawbridge, colours assigned to each dwelling.** None found in the passages read. (Keys appear only as the owner's key to the jewel case, VI.9.1, and the keys of the will handed to God, L XX.30.)
 - **The transverberation inside the Interior Castle.** The angel with the golden dart is in the *Life* (XXIX.16–17). The *Castle* has the arrow/dart without the angel (VI.2.5, VI.11.2).
 - **"Let nothing disturb thee" (Nada te turbe)** and other poems: not part of either work examined here; not checked.
+
+## The mirror of the soul (*Vida* 40, read 2026-11-30)
+
+The Spanish is from https://www.clerus.org/bibliaclerusonline/es/jvw.htm and https://www.santaclaradeestella.es/BIBLIOTECA/MISTICOS/Libro_de_la_vida.htm. Only small points of spelling and punctuation differ ("dánonos" / "dándonos"). They may share a source, and neither is a critical edition. The English is David Lewis's, https://ccel.org/ccel/t/teresa/life/cache/life.txt, where the paragraphs are numbered differently.
+
+| Symbol | Verbatim English | Spanish | Location | What she says it means |
+|---|---|---|---|---|
+| The soul as a clear mirror, Christ at its centre | "seemed to me all bright as a mirror, clear behind, sideways, upwards, and downwards; and in the centre of it I saw Christ our Lord" | «parecióme ser como un espejo claro toda, sin haber espaldas ni lados ni alto ni bajo que no estuviese toda clara, y en el centro de ella se me representó Cristo nuestro Señor» | Vida 40.5 (Lewis 40.8) | *(paraphrase)* The soul, and where to look for Him: within. |
+| Mist over the mirror | "this mirror becomes clouded with a thick vapour, and utterly obscured, so that our Lord is neither visible nor present, though He is always present in the conservation of its being" | «es cubrirse este espejo de gran niebla y quedar muy negro, y así no se puede representar ni ver este Señor, aunque esté siempre presente dándonos el ser» | Vida 40.5 (Lewis 40.9) | *(paraphrase)* A soul in mortal sin. He is there and cannot be seen. |
+| Broken mirror | (not used in the game) | «los herejes es como si el espejo fuese quebrado» | Vida 40.5 | Not used. |
+| The Godhead as a diamond or mirror | "a most brilliant diamond, much larger than the whole world, or a mirror" | «un muy claro diamante, muy mayor que todo el mundo, o espejo» | Vida 40.10 (Lewis 40.14); Spanish read on clerus.org only | *(paraphrase)* All we do is seen in Him. Not used in the game. |
+
+In the 1910 scan of the *Moradas*, a text search for "espejo" found only the passage of VII.2 (the other match was part of "despejo"). The scan may have reading errors.

@@ -114,6 +114,9 @@ async function main() {
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling', ''];
   let world: World = buildWorld(g.level, 1, lookFor(g.level.kind, g.depth), g.cleared);
   stage.scene.add(world.group);
+  // He is not in the mirrors until the seventh dwelling (see render/mirror.ts).
+  const setMirrors = () => world.mirrors?.leaveOut(g.depth < 7 ? actors.friar.group : null, stage.light);
+  setMirrors();
   stage.setMood('carmel', 0, true);
 
   // At home it is always a clear night, early, deep or late. Sunrise belongs to the end of the dark nights.
@@ -131,7 +134,7 @@ async function main() {
     if (g.ended) { hud.ending(g); return; }
     controls.lock();
     if (g.night.active) { hud.setNight(true); sound.setNight(true); }
-    hud.toast('The Carmel, at dusk. The gate is under the bell, to the north.', 7);
+    hud.toast(g.zone === 'carmel' ? 'The Carmel, at dusk. The gate is under the bell, to the north.' : `${DWELLING[g.depth]}, in the night.`, 7);
   });
   let retro = false;
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyP') { retro = !retro; stage.setRetro(retro); } });
@@ -140,6 +143,7 @@ async function main() {
     world.dispose();
     world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z), lookFor(g.level.kind, g.depth), g.cleared);
     stage.scene.add(world.group);
+    setMirrors();
     firstFrame = true;
   };
 
@@ -256,6 +260,7 @@ async function main() {
         hud.toast('Morning in the Carmel. The bell is ringing, and your brother is awake.', 10);
         save();
         break;
+      case 'mirror': hud.say(g.depth <= 2 ? QUOTES.mirrorMist : g.depth < 6 ? QUOTES.mirrorClear : QUOTES.mirrorImage, 14); break;
       case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
@@ -439,7 +444,7 @@ async function main() {
       : g.vision.active > 0 ? 'john'
       : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
       : g.night2.active && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS ? 'fire' : null;
-    if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active, g.reading.active > 0 && openReadings(g).length > 1); sound.duck(film !== null); }
+    if (film !== filmNow) { filmNow = film; hud.film(film, true, g.reading.active > 0 && openReadings(g).length > 1); sound.duck(film !== null); }
     // The picture, not the game clock, decides when a film is over: slow loading must not cut it short.
     if (filmNow && !g.night2.active) {
       const state = hud.filmState();

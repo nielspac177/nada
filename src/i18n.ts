@@ -189,6 +189,9 @@ const ES: Record<string, string> = {
   'Follow the small flame. It hides if you strike a thought.': 'Sigue la llama pequeña. Se esconde si golpeas un pensamiento.',
   'The thoughts have followed you home. Your brother is awake in his cell, to the north-west.': 'Los pensamientos te han seguido hasta casa. Tu hermano está despierto en su celda, al noroeste.',
   'On the sill of his cell lay a notebook with five leaves torn out.': 'En el alféizar de su celda había un cuaderno con cinco hojas arrancadas.',
+  'It is too dark to see into the mirror.': 'Está demasiado oscuro para ver algo en el espejo.',
+  'A mirror. A mist lies over it. Press E to look': 'Un espejo cubierto de niebla. Pulsa E para mirar',
+  'A clear mirror, and you are not in it. Press E to look': 'Un espejo claro, y tú no estás en él. Pulsa E para mirar',
   // Map labels
   'gate': 'puerta', 'brother': 'hermano', 'store': 'despensa', 'oratory': 'oratorio', 'lectern': 'atril', 'bench': 'banco', 'well': 'pozo', 'cell': 'celda', 'garden': 'huerto', 'home': 'casa',
   // Readings. The same titles as in the Spanish films.

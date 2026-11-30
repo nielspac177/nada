@@ -22,6 +22,8 @@ export interface Look {
   wallRoughness: number;
   /** How much of the crystal is covered with pitch, 0 to 1. */
   pitch: number;
+  /** How thick the mist is over the mirror, 0 to 1. */
+  mist: number;
   /** How clear the crystal is: 0 cannot be seen through, 1 is like still water. */
   clear: number;
   /** The light inside the bare crystal, and how strong it is. */
@@ -49,7 +51,7 @@ export interface Look {
   air: number;
 }
 
-const PLAIN = { wallRoughness: 0.92, pitch: 0, clear: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false, silk: false, courses: [3, 3] as const, breaches: false, palace: 0, air: 0 };
+const PLAIN = { wallRoughness: 0.92, mist: 0, pitch: 0, clear: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false, silk: false, courses: [3, 3] as const, breaches: false, palace: 0, air: 0 };
 const CARMEL: Look = { floor: [1.0, 0.84, 0.68], wall: [1.0, 0.9, 0.78], wallSurface: 'white_rough_plaster', trim: 0xd8c4a8, niche: 0x4a3d33, ...PLAIN };
 const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurface: 'medieval_blocks_05', trim: 0x55586a, niche: 0x0c0d11, ...PLAIN };
 
@@ -64,7 +66,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 // The floor is dark earth. That much is the game's, not a quotation.
 const FIRST: Look = {
   floor: [0.46, 0.38, 0.3], wall: [0.17, 0.15, 0.14], wallSurface: 'medieval_blocks_05',
-  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.16, pitch: 0.72, clear: 0, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false, silk: false,
+  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.16, pitch: 0.72, mist: 0.95, clear: 0, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false, silk: false,
   courses: [3, 1], breaches: false, palace: 245, air: 0x3a2718, // "las primeras piezas de las bajas"
 };
 
@@ -75,7 +77,7 @@ const FIRST: Look = {
 // What marks this dwelling in the text is hearing, not sight, and that is
 // done in sound (main.ts). How much more crystal shows is the game's guess.
 // The breaches in its walls, for the sound to come in by, are the game's.
-const SECOND: Look = { ...FIRST, pitch: 0.45, clear: 0.15, sky: 2, courses: [4, 2], breaches: true, palace: 215, air: 0x2c4a68 };
+const SECOND: Look = { ...FIRST, pitch: 0.45, mist: 0.6, clear: 0.15, sky: 2, courses: [4, 2], breaches: true, palace: 215, air: 0x2c4a68 };
 
 // The third dwelling, from Moradas III.1 (checked the same way, except that
 // "muy concertadas" could not be found in the Spanish scan; the English is there):
@@ -86,7 +88,7 @@ const SECOND: Look = { ...FIRST, pitch: 0.45, clear: 0.15, sky: 2, courses: [4, 
 // The crystal is bare of pitch here, and dull: dry, like dust on glass. That is the game's.
 const THIRD: Look = {
   floor: [0.8, 0.72, 0.58], wall: [0.9, 0.83, 0.7], wallSurface: 'medieval_blocks_05',
-  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.8, pitch: 0, clear: 0.3, crystal: 0xffc070, glow: 0.4, ordered: true, sky: 3, fountains: false, silk: false,
+  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.8, pitch: 0, mist: 0, clear: 0.3, crystal: 0xffc070, glow: 0.4, ordered: true, sky: 3, fountains: false, silk: false,
   courses: [4, 1], breaches: false, palace: 185, air: 0x8f7850,
 };
 
@@ -102,7 +104,7 @@ const THIRD: Look = {
 // Pale stone, and how much crystal shows, are the game's.
 const FOURTH: Look = {
   floor: [0.66, 0.68, 0.66], wall: [0.74, 0.76, 0.74], wallSurface: 'medieval_blocks_05',
-  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.14, pitch: 0, clear: 0.52, crystal: 0xffd9a8, glow: 0.5, ordered: false, sky: 4, fountains: true, silk: false,
+  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.14, pitch: 0, mist: 0, clear: 0.52, crystal: 0xffd9a8, glow: 0.5, ordered: false, sky: 4, fountains: true, silk: false,
   courses: [5, 1], breaches: false, palace: 155, air: 0x6c7a80,
 };
 
@@ -116,7 +118,7 @@ const FOURTH: Look = {
 // is seen in the Carmel. Pale stone, and how much crystal shows, are the game's.
 const FIFTH: Look = {
   floor: [0.78, 0.75, 0.7], wall: [0.86, 0.84, 0.8], wallSurface: 'medieval_blocks_05',
-  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.12, pitch: 0, clear: 0.72, crystal: 0xffdcae, glow: 0.4, ordered: false, sky: 5, fountains: false, silk: true,
+  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.12, pitch: 0, mist: 0, clear: 0.72, crystal: 0xffdcae, glow: 0.4, ordered: false, sky: 5, fountains: false, silk: true,
   courses: [5, 1], breaches: false, palace: 135, air: 0x7c6c68,
 };
 
@@ -128,7 +130,7 @@ const FIFTH: Look = {
 // High walls, the wide rooms and the cold cast are the game's.
 const SIXTH: Look = {
   floor: [1, 1, 1], wall: [1, 1, 1], wallSurface: 'medieval_blocks_05', trim: 0xffffff, niche: 0x000000,
-  wallRoughness: 0.08, pitch: 0, clear: 0.9, crystal: 0xffd2a0, glow: 0.5, ordered: false, sky: 6, fountains: false, silk: false, sparks: true,
+  wallRoughness: 0.08, pitch: 0, mist: 0, clear: 0.9, crystal: 0xffd2a0, glow: 0.5, ordered: false, sky: 6, fountains: false, silk: false, sparks: true,
   courses: [6, 1], breaches: false, palace: 118, air: 0x344450,
 };
 
@@ -140,7 +142,7 @@ const SIXTH: Look = {
 // the light. The shape of the room and the colour of the light are the game's.
 const SEVENTH: Look = {
   floor: [1, 1, 1], wall: [1, 1, 1], wallSurface: 'medieval_blocks_05', trim: 0xffffff, niche: 0x000000,
-  wallRoughness: 0.06, pitch: 0, clear: 0.96, crystal: 0xffe2a8, glow: 0.3, ordered: true, sky: 7, fountains: false, silk: false, innermost: true,
+  wallRoughness: 0.06, pitch: 0, mist: 0, clear: 0.96, crystal: 0xffe2a8, glow: 0.3, ordered: true, sky: 7, fountains: false, silk: false, innermost: true,
   courses: [5, 1], breaches: false, palace: 0, air: 0xa08a64,
 };
 

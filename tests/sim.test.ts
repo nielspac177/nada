@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/sim/rng';
-import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, openSealed, pathBetween, roomCentre } from '../src/sim/dungeon';
+import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, innermostRoom, openSealed, pathBetween, roomCentre } from '../src/sim/dungeon';
 import { FINDS, FIND_BY_ID, HIS_LEAVES, THOUGHTS_DRY } from '../src/sim/finds';
 import findsEs from '../src/sim/finds.es.ts?raw';
+import { QUOTES } from '../src/sim/quotes';
+import { QUOTES_ES } from '../src/sim/quotes.es';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
@@ -14,7 +16,7 @@ import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
 import hudSource from '../src/hud.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, READINGS, TAKEN, TRUST_SECONDS, DARK_SECONDS, GLIMPSE_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, FILM_SECONDS, READINGS, TAKEN, TRUST_SECONDS, DARK_SECONDS, GLIMPSE_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -889,6 +891,24 @@ describe('the films', () => {
     }
   });
 
+  it('lets E leave the fire film at the end of the second night, and nothing before it', () => {
+    const g = inDwelling(7, 5);
+    g.dark.nextT = 1e9;
+    g.night2 = { active: true, t: 0, fightT: 0, falls: 0, trustT: 0 };
+    // Before the film, no key does anything.
+    run(g, NIGHT2_SECONDS - FILM_SECONDS - 1, { interact: true });
+    expect([g.night2.active, g.depth]).toEqual([true, 6]);
+    expect(g.night2.t).toBeLessThan(NIGHT2_SECONDS - FILM_SECONDS);
+    // Nor in its first second; a key held down from before does not skip it by accident.
+    run(g, 1.5, { interact: true });
+    expect(g.night2.active).toBe(true);
+    run(g, 1.2);
+    for (const inp of [{ layDown: true }, { attack: true }, { recollect: true }]) { tap(g, inp); expect(g.night2.active).toBe(true); }
+    tap(g, { interact: true });
+    expect([g.night2.active, g.depth, g.cleared]).toEqual([false, 7, 6]);
+    expect(g.seventh.t).toBeGreaterThan(0);
+  });
+
   it('goes on to the next reading at the lectern with X, round and round, and nowhere else', () => {
     const g = newGame(2);
     const l = g.carmel.spots.lectern;
@@ -1644,6 +1664,40 @@ describe('going back', () => {
     onward(h, d.rooms);
   });
 
+  it('goes on with the watch of the first night after a reload, in the ruins, and does not skip it', () => {
+    const load = (g: Game) => { const h = newGame(12); expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true); return h; };
+    const g = nightGame();
+    g.night.t = 70; g.night.falls = 1;
+    const h = load(g);
+    expect([h.night.active, h.night.t, h.night.falls, h.zone, h.depth]).toEqual([true, 70, 1, 'dwelling', 3]);
+    expect(h.level).toBe(h.dwelling);
+    const n = h.dwelling.spots.narrowGate, b = h.dwelling.spots.wayBack;
+    expect([h.player.x, h.player.z]).toEqual([n.x, n.z]); // where the night began
+    expect(h.enemies.some((e) => e.kind === 'shade')).toBe(true);
+    // The way home is still dark, and reloading again and again gains nothing.
+    h.enemies = []; h.player.x = b.x; h.player.z = b.z; h.player.guardT = 99;
+    tap(h, { interact: true });
+    expect([h.zone, h.prompt]).toEqual(['dwelling', 'The doorway home is dark.']);
+    expect(load(load(h)).night.t).toBeCloseTo(h.night.t, 5);
+    // The watch ends, and the flame comes, as if there had been no reload.
+    h.night.t = WATCH_SECONDS - 0.05; h.events = [];
+    run(h, 0.2);
+    expect(types(h)).toContain('watch');
+    expect(h.flame).not.toBeNull();
+    // Once the watch is over he wakes at home, and so does one whose save is older than this.
+    const over = nightGame(); over.night.t = WATCH_SECONDS + 5;
+    expect([load(over).zone, load(over).brother.needs]).toEqual(['carmel', true]);
+    const old = JSON.parse(JSON.stringify(snapshot(g))); delete old.nightT; delete old.nightFalls;
+    const o = newGame(3);
+    expect(restore(o, old)).toBe(true);
+    expect([o.zone, o.night.active]).toEqual(['carmel', true]);
+    for (const bad of [{ nightT: -1 }, { nightT: 'x' }, { nightT: null }, { nightFalls: 1.5 }, { nightFalls: -2 }]) {
+      const keep = newGame(1), before = JSON.stringify(snapshot(keep));
+      expect(restore(keep, { ...old, ...bad }), JSON.stringify(bad)).toBe(false);
+      expect(JSON.stringify(snapshot(keep))).toBe(before);
+    }
+  });
+
   it('furnishes the third dwelling again when its night goes on after a reload', () => {
     const h = newGame(12);
     expect(restore(h, JSON.parse(JSON.stringify(snapshot(nightGame()))))).toBe(true);
@@ -1834,6 +1888,65 @@ describe('the volume', () => {
     for (const bad of [null, '', ' ', 'loud', 'NaN', '-1', '7', 'Infinity', '{}']) expect(readVolume(bad), String(bad)).toBe(USUAL_VOLUME);
     expect(USUAL_VOLUME).toBeGreaterThan(0);
     expect(USUAL_VOLUME).toBeLessThan(1);
+  });
+});
+
+describe('the mirrors', () => {
+  const faces = (lv: ReturnType<typeof generateDwelling>) => lv.mirrors;
+
+  it('stand in a wall of every dwelling, facing a room on the road, and block nothing', () => {
+    for (let depth = 1; depth <= 7; depth++) for (let seed = 1; seed <= (depth === 7 ? 1 : 60); seed++) {
+      const lv = depth === 7 ? innermostRoom() : generateDwelling(makeRng(seed), depth), where = `${depth}/${seed}`;
+      expect(faces(lv).length, where).toBe(depth === 3 ? 2 : 1);
+      for (const m of faces(lv)) {
+        expect(Math.abs(m.dx) + Math.abs(m.dz), where).toBe(1);
+        const inX = Math.floor((m.x + m.dx * 0.5) / CELL), inY = Math.floor((m.z + m.dz * 0.5) / CELL);
+        const wallX = Math.floor((m.x - m.dx * 0.5) / CELL), wallY = Math.floor((m.z - m.dz * 0.5) / CELL);
+        expect(cellAt(lv, inX, inY), where).toBe(FLOOR);
+        expect(cellAt(lv, wallX, wallY), where).not.toBe(FLOOR);
+        expect(lv.rooms.some((q) => inX >= q.x && inX < q.x + q.w && inY >= q.y && inY < q.y + q.h), where).toBe(true);
+        if (lv.sealed) {
+          expect(lv.sealed.cells, where).not.toContain(wallY * lv.w + wallX);
+          expect(Math.hypot(m.x - lv.sealed.arch.x, m.z - lv.sealed.arch.z), where).toBeGreaterThan(CELL * 1.5);
+        }
+        for (const spot of Object.values(lv.spots)) expect(Math.hypot(m.x - spot.x, m.z - spot.z), where).toBeGreaterThan(2.6);
+      }
+    }
+  });
+
+  it('are in the same place when he comes back, and match on the left and right in the third', () => {
+    const a = generateDwelling(makeRng(9), 2), b = generateDwelling(makeRng(9), 2);
+    openSealed(b);
+    expect(b.mirrors).toEqual(a.mirrors);
+    const three = generateDwelling(makeRng(1), 3), middle = (three.w * CELL) / 2 + (three.spots.narrowGate.x - (three.w * CELL) / 2);
+    const [l, r] = three.mirrors;
+    expect(l.z).toBe(r.z);
+    expect(l.x + r.x).toBeCloseTo(middle * 2, 5);
+  });
+
+  it('show what the text says of them, and give nothing', () => {
+    for (let depth = 1; depth <= 6; depth++) {
+      const g = inDwelling(5, depth - 1);
+      g.dark.nextT = 1e9; g.glimpse.nextT = 1e9; g.quiet.nextT = 1e9; g.sixth.nextT = 1e9; g.rapture.done = true; g.dusk.done = true;
+      g.seenRooms = new Set(g.dwelling.rooms.map((_, i) => i)); g.enemies = []; g.finds = []; g.stands = [];
+      const m = g.dwelling.mirrors[0];
+      g.player.x = m.x + m.dx * 1.2; g.player.z = m.z + m.dz * 1.2;
+      g.events = []; tap(g);
+      expect(g.prompt, `${depth}`).toMatch(depth <= 2 ? /mist lies over it/ : /you are not in it/);
+      // Everything that is kept, but for the clocks that always run.
+      const kept = () => JSON.stringify([{ ...snapshot(g), needT: 0, waitT: 0, openT: 0 }, g.player.hp, stats(g), g.glimpse.fates]);
+      const before = kept();
+      tap(g, { interact: true });
+      expect(types(g), `${depth}`).toEqual(['mirror']);
+      expect(kept()).toBe(before);
+      g.dark.t = 20; g.events = []; tap(g, { interact: true });
+      expect(g.prompt).toBe('It is too dark to see into the mirror.');
+      expect(types(g)).not.toContain('mirror');
+    }
+    for (const key of ['mirrorMist', 'mirrorClear', 'mirrorImage'] as const) {
+      expect(QUOTES[key].source).toMatch(/Life|Interior Castle/);
+      expect(QUOTES_ES[key].source).toMatch(/Vida|Moradas/);
+    }
   });
 });
 

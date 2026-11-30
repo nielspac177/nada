@@ -143,7 +143,7 @@ La tabla de arriba la escribí antes de leer el texto y queda **sustituida** por
 
 **Tres hallazgos que cambian el diseño:**
 
-1. **Teresa no habla de niebla.** En las *Moradas* en español no aparecen "niebla", "neblina" ni "bruma" (solo "tinieblas"). Lo que oscurece el cristal es: un **paño muy negro** puesto sobre un cristal que está al sol ✔, **pez** (brea) sobre el cristal ✔, **agua negrísima** y de mal olor, y **tierra en los ojos** de quien entra en una pieza llena de sol ✔. La niebla que adelgaza de morada en morada no es suya; la niebla del juego queda como atmósfera, sin significado.
+1. **Teresa no habla de niebla.** En las *Moradas* en español no aparecen "niebla", "neblina" ni "bruma" (solo "tinieblas"). Lo que oscurece el cristal es: un **paño muy negro** puesto sobre un cristal que está al sol ✔, **pez** (brea) sobre el cristal ✔, **agua negrísima** y de mal olor, y **tierra en los ojos** de quien entra en una pieza llena de sol ✔. La niebla que adelgaza de morada en morada no es suya; la niebla del juego queda como atmósfera, sin significado. **Corregido el 2026-11-30:** eso vale para las *Moradas*. En la *Vida* 40.5 sí aparece: el pecado mortal cubre de «gran niebla» el espejo del alma.
 2. **El sol no se apaga nunca.** "Aquel sol resplandeciente que está en el centro del alma, no pierde su resplandor y hermosura, que siempre está dentro de ella" ✔. La traducción inglesa dice "totally eclipsed" ✔, y ahí se aparta del original. La pieza está clara; lo tapado es el alma, o los ojos.
 3. **Teresa casi no nombra colores, ni gradúa la luz morada por morada.** Nombra negro, blanco y oro. De la luz habla solo en la I ("no llega casi nada la luz que sale del palacio donde está el Rey" ✔), la da a entender en la IV, y en la VII el Sol alumbra desde el centro hacia fuera. No hay base en el texto para dar un color a cada morada. Lo que distingue a cada una son sus **imágenes**.
 
@@ -174,13 +174,17 @@ Cómo queda frente a los textos:
 - **Los espejos:** tienen base en Juan. El *Cántico*, canción 12, habla de la "cristalina fuente" y de sus "semblantes plateados" donde se quieren ver reflejados los ojos deseados (ya citado en `research_notes/Carmelite readings and Rumi/notes.md`, trad. Lewis). Falta buscar si Teresa usa el espejo; creo recordar que sí en la *Vida*, pero **no lo he comprobado** y no se usa hasta comprobarlo.
 - **Niebla y bruma:** no son de Teresa (ver arriba). Pueden servir de atmósfera, sin darles sentido.
 
-Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario de Juan a la canción 12, antes de construir nada con espejos.
+**Hecho el 2026-11-30.** Se buscó y se leyó, y Catherine tenía razón: el espejo y la niebla están juntos en *Vida* 40.5. La fuente de Juan es la fe, así que no es uno de estos espejos. Pasajes y decisiones: «The mirrors» en `docs/design.md`.
+- `findMirrors` (`dungeon.ts`) elige el lugar sin usar el azar, así que los mapas no cambian; las pruebas miran 60 semillas de cada morada de la I a la VI, y la VII. `src/render/mirror.ts` dibuja un reflejo real (`reflector` de three.js): no se dibuja al fraile hasta la VII y las sombras no se vuelven a calcular en ese momento. Su sombra sí puede verse en el espejo.
+- Coste en este Mac (WebGPU, 2,79 millones de píxeles, mediana de 14): III, 4,7 ms con los dos espejos y 3,2 sin ellos; VII, 5,3 y 4,4. En pantallas táctiles el reflejo es más pequeño. **No se ha medido en un teléfono.**
+- Visto en el navegador: I (con niebla y con iluminación), II, III, VI y VII con WebGPU; III también con WebGL2 y en español. **Sin ver:** los de la IV y la V, los espejos de noche y la pantalla de un teléfono.
 
 ### 3. La pincelada, los cielos, el posproceso y los demonios
 - Nuevo `src/render/paint.ts` (TSL): pincelada en espacio de mundo que modula color y relieve de muros, suelo y zócalo. Flujo por morada (remolino en VI, horizontal en IV, vertical en II). Fuerza 0 en el Carmelo.
 - Cielo pintado por morada, reutilizando la cúpula y `setSky()` de `world.ts`.
 - En `stage.ts`, junto al resplandor que ya existe: saturación, contraste, viñeta y grano de lienzo.
-- `src/render/demons.ts`: siluetas y paleta según Schongauer y Goya.
+- Demonios según Schongauer y Goya: **hecho el 2026-11-30** en `src/render/etch.ts`. `demons.ts` solo tiene las figuras que se ven mientras cargan los modelos, así que el cambio está en los modelos que ve el jugador. Las líneas de tinta van fijas al cuerpo y, si son demasiado finas, pasan a ser un tono uniforme. Las púas de la gula y la soberbia se colocan según la forma del modelo.
+- **Error que ya estaba publicado:** ninguna criatura palidecía antes de golpear. Las mallas se dibujaban antes de tener colores propios, y el material se creaba sin ellos. Se comprobó en el sitio publicado y en la versión corregida con la misma escena. Ahora se llama a `setColorAt` al crear cada malla, y el tono es más claro. **No hay prueba automática**, porque es dibujo. Nadie ha jugado un combate completo con este cambio: ahora puede ser más fácil.
 - Si no se llega a 60 fps, un ajuste de calidad baja el detalle.
 
 ### 4. Volver a las moradas e iluminaciones por morada

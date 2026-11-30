@@ -23,7 +23,12 @@ export interface Level {
   spots: Record<string, Spot>;
   /** A room behind a walled-up arch. It is wall until `openSealed` is called. */
   sealed?: Sealed | null;
+  /** Arches of the wall that are mirrors. There is one, or a matching pair. */
+  mirrors: Mirror[];
 }
+
+/** A mirror in the face of a wall: the middle of that face, and which way it looks. */
+export interface Mirror { x: number; z: number; dx: number; dz: number }
 
 export interface Sealed {
   room: Room;
@@ -112,7 +117,7 @@ export function carmelLevel(): Level {
       if (SPOT_NAMES[ch]) spots[SPOT_NAMES[ch]] = cellCentre(x, y);
     }
   }
-  return { kind: 'carmel', w, h, cells, rooms: [], sides: [], sideFrom: [], spots };
+  return { kind: 'carmel', w, h, cells, rooms: [], sides: [], sideFrom: [], spots, mirrors: [] };
 }
 
 /** How a dwelling is laid out. Sizes are in cells: a least size, and how much may be added. */
@@ -134,7 +139,43 @@ const W = 40, H = 40;
 export function generateDwelling(rng: Rng, depth = 1): Level {
   const lv = layOut(rng, depth);
   lv.sealed = depth <= 5 ? findSealed(lv) : null;
+  lv.mirrors = findMirrors(lv, depth === 3);
   return lv;
+}
+
+/**
+ * Finds a whole stretch of wall in a room on the road for the mirror, as near its
+ * middle as can be: the rooms between the first and the last come first. Where the
+ * house is the same on both sides (`pair`) there are two, as far from the middle
+ * as each other. It uses no dice, so the place is the same with it or without.
+ */
+function findMirrors(lv: Level, pair = false): Mirror[] {
+  const last = lv.rooms.length - 1;
+  const order = [...lv.rooms.slice(1, last), lv.rooms[0], lv.rooms[last]];
+  if (pair) order.unshift(lv.rooms[2]); // the room in the middle of the house
+  const shut = new Set(lv.sealed?.cells ?? []);
+  for (const room of order) for (const [dx, dz] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) {
+    if (pair && dx) continue;
+    const length = dx ? room.h : room.w;
+    const face = (n: number): Mirror | null => {
+      const x = dx > 0 ? room.x - 1 : dx < 0 ? room.x + room.w : room.x + n;
+      const y = dz > 0 ? room.y - 1 : dz < 0 ? room.y + room.h : room.y + n;
+      for (const k of [-1, 0, 1]) {
+        const wx = x + (dz ? k : 0), wy = y + (dx ? k : 0);
+        if (cellAt(lv, wx, wy) === FLOOR || shut.has(wy * lv.w + wx)) return null;
+      }
+      if (cellAt(lv, x + dx, y + dz) !== FLOOR) return null;
+      const m = { x: (x + 0.5 + dx * 0.5) * CELL, z: (y + 0.5 + dz * 0.5) * CELL, dx, dz };
+      const far = (s: Spot, d: number) => Math.hypot(m.x - s.x, m.z - s.z) > d;
+      return Object.values(lv.spots).every((s) => far(s, 3)) && (!lv.sealed || far(lv.sealed.arch, CELL * 1.7)) ? m : null;
+    };
+    const near = Array.from({ length }, (_, n) => n).sort((a, b) => Math.abs(a - (length - 1) / 2) - Math.abs(b - (length - 1) / 2));
+    for (const n of near) {
+      const one = face(n), other = pair ? face(length - 1 - n) : null;
+      if (pair ? one && other && one.x < other.x : one) return pair ? [one!, other!] : [one!];
+    }
+  }
+  return [];
 }
 
 /**
@@ -221,7 +262,7 @@ function open(cells: Uint8Array, r: Room) {
 
 function finish(cells: Uint8Array, rooms: Room[], sides: Room[], sideFrom: number[]): Level {
   const spots = { wayBack: roomCentre(rooms[0]), narrowGate: roomCentre(rooms[rooms.length - 1]) };
-  return { kind: 'dwelling', w: W, h: H, cells, rooms, sides, sideFrom, spots };
+  return { kind: 'dwelling', w: W, h: H, cells, rooms, sides, sideFrom, spots, mirrors: [] };
 }
 
 function scatter(rng: Rng, plan: Plan): Level {
@@ -299,7 +340,9 @@ export function innermostRoom(): Level {
   const cells = new Uint8Array(W * H);
   const room = { x: 15, y: 15, w: 9, h: 9 };
   open(cells, room);
-  return finish(cells, [room], [], []);
+  const lv = finish(cells, [room], [], []);
+  lv.mirrors = findMirrors(lv); // across from the two windows
+  return lv;
 }
 
 /**

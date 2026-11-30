@@ -25,4 +25,7 @@ export const QUOTES_ES: Record<string, Quote> = {
   gate: { who: "San Juan de la Cruz", text: "Para venir a poseerlo todo, no quieras poseer algo en nada.", source: "Subida del Monte Carmelo, I.13.11" },
   dawn: { who: "Santa Teresa de Jesús", text: "…estad ciertas que mientras más en éste os viereis aprovechadas, más lo estáis en el amor de Dios…", source: "Moradas del castillo interior, V.3.8" },
   word: { who: "Regla de san Alberto", text: "La espada del Espíritu, que es la palabra de Dios, habite también abundantemente en vuestra boca…", source: "Regla del Carmelo, 19 (trad. propia)" },
+  mirrorMist: { who: "Santa Teresa de Jesús", text: "…estar un alma en pecado mortal es cubrirse este espejo de gran niebla y quedar muy negro, y así no se puede representar ni ver este Señor, aunque esté siempre presente dándonos el ser…", source: "Vida, 40.5" },
+  mirrorClear: { who: "Santa Teresa de Jesús", text: "…de presto se recogió mi alma, y parecióme ser como un espejo claro toda, sin haber espaldas ni lados ni alto ni bajo que no estuviese toda clara, y en el centro de ella se me representó Cristo nuestro Señor…", source: "Vida, 40.5" },
+  mirrorImage: { who: "Santa Teresa de Jesús", text: "…como faltamos en no disponernos y desviarnos de todo lo que puede embarazar esta luz, no nos vemos en este espejo que contemplamos, adonde nuestra imagen está esculpida.", source: "Moradas del castillo interior, VII.2" },
 };

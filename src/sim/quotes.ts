@@ -101,6 +101,23 @@ export const QUOTES = {
     text: 'The sword of the Spirit, too, which is the word of God, is to dwell abundantly in your mouth…',
     source: 'Carmelite Rule, 19',
   },
+  // The mirrors. The Life is in David Lewis's English, read at ccel.org. He numbers
+  // the paragraphs of chapter 40 differently: 8-9 in his are 5 in the Spanish.
+  mirrorMist: {
+    who: TERESA,
+    text: '…when a soul is in mortal sin, this mirror becomes clouded with a thick vapour, and utterly obscured, so that our Lord is neither visible nor present, though He is always present in the conservation of its being.',
+    source: 'Life, 40.9 (Lewis)',
+  },
+  mirrorClear: {
+    who: TERESA,
+    text: '…my soul became suddenly recollected, and seemed to me all bright as a mirror, clear behind, sideways, upwards, and downwards; and in the centre of it I saw Christ our Lord…',
+    source: 'Life, 40.8 (Lewis)',
+  },
+  mirrorImage: {
+    who: TERESA,
+    text: 'It is we who fail by not disposing ourselves fitly, nor removing all that can obstruct this light, so that we do not behold ourselves in this mirror wherein our image is engraved.',
+    source: 'Interior Castle, VII.2.11',
+  },
 } satisfies Record<string, Quote>;
 
 export type QuoteKey = keyof typeof QUOTES;
