@@ -8,6 +8,7 @@ import { MAX_DROPS, type EnemyKind, type Game } from '../sim/game';
 import { countCords } from '../sim/loot';
 import { QUOTES } from '../sim/quotes';
 import { buildCreatures } from './demons';
+import { creatureMaterial, standing } from './etch';
 import { buildFriar, poseFriar, setOpacity, type Friar } from './friar';
 
 const MAX_PER_KIND = 128; // more than any dwelling can hold alive at once
@@ -20,7 +21,7 @@ export interface Actors {
 }
 
 // Instance tints for the creatures: pale before a blow, dull while dazed.
-const TINT_NONE = new THREE.Color(1, 1, 1), TINT_TELL = new THREE.Color(3.2, 2.6, 2.2), TINT_STUN = new THREE.Color(0.45, 0.45, 0.6);
+const TINT_NONE = new THREE.Color(1, 1, 1), TINT_TELL = new THREE.Color(6, 5.4, 4.8), TINT_STUN = new THREE.Color(0.45, 0.45, 0.6);
 
 export function createActors(scene: THREE.Scene): Actors {
   const friar = buildFriar();
@@ -97,6 +98,7 @@ export function createActors(scene: THREE.Scene): Actors {
   for (const kind of kinds) {
     const mesh = new THREE.InstancedMesh(models[kind].geometry, hideMat, MAX_PER_KIND);
     mesh.frustumCulled = false; mesh.castShadow = true; mesh.count = 0;
+    mesh.setColorAt(0, TINT_NONE); // see below
     bodies[kind] = mesh;
     scene.add(mesh);
   }
@@ -107,6 +109,8 @@ export function createActors(scene: THREE.Scene): Actors {
     viper: { span: 2.2, turn: 0 }, toad: { span: 1.5, turn: 0 }, glutton: { span: 1.9, turn: 0 },
     shade: { span: 2.1, turn: 0 }, pride: { span: 1.9, turn: 0 },
   };
+  /** The two that stand like men bristle, as Schongauer's demons do. Lengths are in metres. */
+  const SPINES: Partial<Record<EnemyKind, { count: number; length: number }>> = { glutton: { count: 34, length: 0.3 }, pride: { count: 26, length: 0.26 } };
   const fit: Partial<Record<EnemyKind, THREE.Matrix4>> = {};
   const placed = new THREE.Matrix4();
   for (const kind of kinds) {
@@ -118,12 +122,19 @@ export function createActors(scene: THREE.Scene): Actors {
       const found = source as THREE.Mesh;
       const box = new THREE.Box3().setFromObject(file.scene), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
       const scale = SIZE[kind].span / Math.max(size.x, size.y, size.z, 0.01);
-      fit[kind] = new THREE.Matrix4().makeRotationY(SIZE[kind].turn)
+      const place = new THREE.Matrix4().makeRotationY(SIZE[kind].turn)
         .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
         .multiply(new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z))
         .multiply(found.matrixWorld);
-      const mesh = new THREE.InstancedMesh(found.geometry, found.material, MAX_PER_KIND);
+      fit[kind] = new THREE.Matrix4(); // `standing` has already put it in its place
+      // Drawn in ink or ash, and no longer in the model's own shiny paint (etch.ts).
+      const geometry = standing(found.geometry, place, SPINES[kind]);
+      const paint = creatureMaterial(kind, (found.material as THREE.MeshStandardMaterial).map ?? null, SIZE[kind].span, !!SPINES[kind]);
+      const mesh = new THREE.InstancedMesh(geometry, paint, MAX_PER_KIND);
       mesh.frustumCulled = false; mesh.castShadow = true; mesh.count = 0;
+      // The colours must be there before it is first drawn. Otherwise the material is made
+      // without them, and no creature ever turns pale before a blow.
+      mesh.setColorAt(0, TINT_NONE);
       scene.remove(bodies[kind]);
       bodies[kind] = mesh;
       scene.add(mesh);
