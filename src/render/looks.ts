@@ -18,13 +18,9 @@ export interface Look {
   trim: number;
   /** The shadowed niche inside each arch. */
   niche: number;
-  /** How rough the wall is: 1 is dull stone, low is wet or tarred. */
+  /** How rough the stone or crystal is: near 1 is dull and dry, near 0 is polished. */
   wallRoughness: number;
-  /**
-   * Pitch over crystal. 0 means the wall is plain. Otherwise a wall block is
-   * left bare, as crystal, only where the patchy noise rises above this
-   * (so 0.7 leaves roughly one block in seven uncovered).
-   */
+  /** How much of the crystal is covered with pitch, 0 to 1. */
   pitch: number;
   /** The light inside the bare crystal, and how strong it is. */
   crystal: number;
@@ -37,6 +33,8 @@ export interface Look {
   fountains: boolean;
   /** The silk of the fifth dwelling, and the cocoon round its last room. */
   silk: boolean;
+  /** The sparks and the soundless flashes of the sixth dwelling, and the log of its night. */
+  sparks?: boolean;
   /** Courses of stone in the walls: the least, and how many more there may be. */
   courses: readonly [number, number];
   /** Blocks missing high in the walls, where sound comes in. */
@@ -62,7 +60,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 // The floor is dark earth. That much is the game's, not a quotation.
 const FIRST: Look = {
   floor: [0.46, 0.38, 0.3], wall: [0.17, 0.15, 0.14], wallSurface: 'medieval_blocks_05',
-  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false, silk: false,
+  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.16, pitch: 0.72, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false, silk: false,
   courses: [3, 1], breaches: false, palace: 245, air: 0x3a2718, // "las primeras piezas de las bajas"
 };
 
@@ -73,7 +71,7 @@ const FIRST: Look = {
 // What marks this dwelling in the text is hearing, not sight, and that is
 // done in sound (main.ts). How much more crystal shows is the game's guess.
 // The breaches in its walls, for the sound to come in by, are the game's.
-const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2, courses: [4, 2], breaches: true, palace: 215, air: 0x2c4a68 };
+const SECOND: Look = { ...FIRST, pitch: 0.45, sky: 2, courses: [4, 2], breaches: true, palace: 215, air: 0x2c4a68 };
 
 // The third dwelling, from Moradas III.1 (checked the same way, except that
 // "muy concertadas" could not be found in the Spanish scan; the English is there):
@@ -81,11 +79,10 @@ const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2, courses: [4, 2], breaches:
 //   who own a household govern it well": so nothing here is broken or out of place;
 // - "las grandes sequedades en la oración": dry, pale, dusty stone, no tar, no damp;
 // - the vermin are "de las primeras piezas": the pitch of the first rooms is gone.
-// What covers the crystal now is clean masonry: a well-kept wall is still a wall.
-// That reading, and how much crystal shows, are the game's.
+// The crystal is bare of pitch here, and dull: dry, like dust on glass. That is the game's.
 const THIRD: Look = {
   floor: [0.8, 0.72, 0.58], wall: [0.9, 0.83, 0.7], wallSurface: 'medieval_blocks_05',
-  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.98, pitch: 0.56, crystal: 0xffc070, glow: 0.7, ordered: true, sky: 3, fountains: false, silk: false,
+  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.8, pitch: 0, crystal: 0xffc070, glow: 0.4, ordered: true, sky: 3, fountains: false, silk: false,
   courses: [4, 1], breaches: false, palace: 185, air: 0x8f7850,
 };
 
@@ -101,7 +98,7 @@ const THIRD: Look = {
 // Pale stone, and how much crystal shows, are the game's.
 const FOURTH: Look = {
   floor: [0.66, 0.68, 0.66], wall: [0.74, 0.76, 0.74], wallSurface: 'medieval_blocks_05',
-  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.8, pitch: 0.48, crystal: 0xffd9a8, glow: 0.6, ordered: false, sky: 4, fountains: true, silk: false,
+  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.14, pitch: 0, crystal: 0xffd9a8, glow: 0.5, ordered: false, sky: 4, fountains: true, silk: false,
   courses: [3, 2], breaches: false, palace: 155, air: 0x6c7a80,
 };
 
@@ -115,12 +112,24 @@ const FOURTH: Look = {
 // is seen in the Carmel. Pale stone, and how much crystal shows, are the game's.
 const FIFTH: Look = {
   floor: [0.78, 0.75, 0.7], wall: [0.86, 0.84, 0.8], wallSurface: 'medieval_blocks_05',
-  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.85, pitch: 0.44, crystal: 0xffe6c2, glow: 0.45, ordered: false, sky: 5, fountains: false, silk: true,
+  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.22, pitch: 0, crystal: 0xffe6c2, glow: 0.45, ordered: false, sky: 5, fountains: false, silk: true,
   courses: [3, 2], breaches: false, palace: 135, air: 0x8c8c92,
 };
 
-/** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
-const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, FIFTH, { ...RUIN, sky: 6, palace: 118, air: 0x344450 }];
+// The sixth dwelling, from Moradas VI (checked the same way):
+// - God wakes the soul "á manera de una cometa que pasa de presto, ó un trueno,
+//   anque no se oye ruido" (VI.2): now and then the crystal brightens, with no sound;
+// - "en este fuego del brasero encendido, que es mi Dios, saltaba alguna
+//   centella" (VI.2): a spark comes, and goes out.
+// High walls, the wide rooms and the cold cast are the game's.
+const SIXTH: Look = {
+  floor: [1, 1, 1], wall: [1, 1, 1], wallSurface: 'medieval_blocks_05', trim: 0xffffff, niche: 0x000000,
+  wallRoughness: 0.12, pitch: 0, crystal: 0xffd2a0, glow: 0.5, ordered: false, sky: 6, fountains: false, silk: false, sparks: true,
+  courses: [4, 3], breaches: false, palace: 118, air: 0x344450,
+};
+
+/** Index 0 is unused, for a dwelling that does not exist. */
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;

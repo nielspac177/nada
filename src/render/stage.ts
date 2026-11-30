@@ -30,7 +30,7 @@ const MOODS: Record<MoodName, Mood> = {
   ruin3: { bg: 0x4a3c24, fog: 0x8f7850, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0.36, skyTint: 0xffffff, morn: 0 },
   ruin4: { bg: 0x22303a, fog: 0x6c7a80, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0.4, skyTint: 0xffffff, morn: 0 },
   ruin5: { bg: 0x4a4c54, fog: 0x8c8c92, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0.36, skyTint: 0xffffff, morn: 0 },
-  ruin6: { bg: 0x10161e, fog: 0x344450, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xff9ad8, sky: 0.8, skyTint: 0xffffff, morn: 0 },
+  ruin6: { bg: 0x10161e, fog: 0x344450, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xdfe6ff, sky: 0.8, skyTint: 0xffffff, morn: 0 },
 };
 
 export interface Stage {

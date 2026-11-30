@@ -110,13 +110,12 @@ interface Plan { rooms: number; size: [number, number]; side: [number, number]; 
 
 // The castle's rooms lie "unas en lo alto, otras en bajo, otras a los lados" (Moradas I.1).
 // Which plan goes with which dwelling is the game's; the image each one follows is Teresa's
-// (docs/design.md). The third and fifth have functions of their own below. The sixth
-// keeps the old plan until it is built.
-const OLD_PLAN: Plan = { rooms: 7, size: [5, 4], side: [4, 2], crooked: false };
+// (docs/design.md). The third and fifth have functions of their own below.
 const PLANS: Record<number, Plan> = {
   1: { rooms: 7, size: [5, 2], side: [4, 1], crooked: true }, // "las primeras piezas de las bajas": small rooms, crooked ways
   2: { rooms: 7, size: [5, 3], side: [4, 2], crooked: true },
   4: { rooms: 4, size: [8, 3], side: [4, 2], crooked: false }, // few and wide
+  6: { rooms: 5, size: [7, 3], side: [4, 2], crooked: false }, // wide and open to the sky, under high walls
 };
 
 const W = 40, H = 40;
@@ -125,7 +124,7 @@ const W = 40, H = 40;
 export function generateDwelling(rng: Rng, depth = 1): Level {
   if (depth === 3) return orderedDwelling();
   if (depth === 5) return woundDwelling(rng.int(2) === 1);
-  const plan = PLANS[depth] ?? OLD_PLAN;
+  const plan = PLANS[depth] ?? PLANS[6];
   // Some throws of the dice leave too few rooms, or nowhere off the road. Throw again.
   let best = scatter(rng, plan);
   for (let tries = 0; tries < 60 && (best.rooms.length < Math.min(plan.rooms, 5) || best.sides.length < 3); tries++) {

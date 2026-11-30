@@ -47,6 +47,7 @@ export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
+      | 'rapture' | 'raptureEnd'
       | 'light' | 'night2' | 'morning' | 'read'
       | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name'
       | 'dusk' | 'duskEnd' | 'candle' | 'elder' | 'watch' | 'held' | 'fall' | 'flameHid' | 'flameHome' | 'trust' | 'darkFalls' | 'darkLifts' }
@@ -106,6 +107,8 @@ export interface Game {
   /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
   fifth: { served: number };
   /** Dwelling VI: lights that come unasked and advance nothing. */
+  /** Dwelling VI: he is caught up, once in the whole game. No key brings it and it gives nothing. */
+  rapture: { done: boolean; nextT: number; t: number };
   sixth: { seen: number; nextT: number; activeT: number; spot: Spot | null; seekT: number };
   /** The second night: the player's hands are taken off the game. */
   /** `fightT` is what is left of the struggle before his hands are taken off altogether. */
@@ -207,6 +210,8 @@ export const TAKEN = { word: 240, staff: 170, step: 100, feet: 30 };
 export const TRUST_SECONDS = 5;
 /** How long the dark stays each time it comes back. */
 export const DARK_SECONDS = 60;
+/** How long he is caught up for. */
+export const RAPTURE_SECONDS = 18;
 
 export function newGame(seed: number): Game {
   const rng = makeRng(seed);
@@ -235,6 +240,7 @@ export function newGame(seed: number): Game {
     works: 0, countGiven: false, servedUnseen: false, openT: 0,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
+    rapture: { done: false, nextT: 45, t: 0 },
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
     night2: { active: false, t: 0, fightT: 0, falls: 0, trustT: 0 },
     dark: { nextT: 200, t: 0 },
@@ -267,6 +273,7 @@ function newDwelling(g: Game) {
   g.quiet = { nextT: g.rng.range(30, 60), activeT: 0, came: false, strainT: 0 };
   // What has already been shown stays shown: coming back does not bring the lights again.
   g.sixth = { seen: g.sixth.seen, nextT: g.rng.range(20, 50), activeT: 0, spot: null, seekT: 0 };
+  g.rapture = { done: g.rapture.done, nextT: g.rng.range(30, 75), t: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
   if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)), g.depth);
@@ -738,6 +745,14 @@ export function step(g: Game, inp: Input, dt: number): void {
     if (film.active !== undefined) film.active = next; else film.activeT = next;
     return;
   }
+  // While he is caught up the world stands still and nothing he presses is heard:
+  // "manda el Esposo cerrar las puertas de las Moradas" (Moradas VI.4).
+  if (g.rapture.t > 0) {
+    g.rapture.t = Math.max(0, g.rapture.t - dt);
+    g.player.moving = false; g.player.recollecting = false;
+    if (g.rapture.t === 0) g.events.push({ type: 'raptureEnd' });
+    return;
+  }
   stepBrother(g, dt);
   if (g.night2.active && g.night2.fightT > 0) {
     // The struggle. One thing after another stops answering him.
@@ -999,6 +1014,12 @@ export function step(g: Game, inp: Input, dt: number): void {
         // Going back to the place and trying to have it again is the fault.
         const back = six.spot && six.activeT <= 0 && p.recollecting && dist(p.x, p.z, six.spot.x, six.spot.z) < 6;
         six.seekT = back ? six.seekT + dt : Math.max(0, six.seekT - dt);
+        // It waits while he is looking for lights, while the dark is down, and while anything is upon him.
+        const r = g.rapture;
+        if (!r.done && six.activeT <= 0 && six.seekT <= 0 && g.dark.t <= 0 && !g.enemies.some((e) => dist(e.x, e.z, p.x, p.z) < 7) && (r.nextT -= dt) <= 0) {
+          r.done = true; r.t = RAPTURE_SECONDS;
+          g.events.push({ type: 'rapture' });
+        }
       }
       // In the fourth dwelling a quiet comes on its own time. Trying to bring it does nothing.
       if (g.depth === 4) {
@@ -1151,6 +1172,7 @@ export interface Save {
   guideSilent: boolean; guideIgnored: number; visionSeen: boolean; visionHunting: boolean;
   read: number;
   found?: string[];
+  rapture?: boolean;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -1162,6 +1184,7 @@ export const snapshot = (g: Game): Save => ({
   guideSilent: g.guide.silent, guideIgnored: g.guide.ignored, visionSeen: g.vision.seen, visionHunting: g.vision.hunting,
   read: g.reading.read,
   found: [...g.found],
+  rapture: g.rapture.done,
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -1186,7 +1209,7 @@ export function restore(g: Game, data: unknown): boolean {
     || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
     || !whole(s.lights ?? 0, 2) || !whole(s.read ?? 0, READINGS.length)) return false;
   if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter,
-    s.needs, s.guideSilent, s.visionSeen, s.visionHunting].every(flag)) return false;
+    s.needs, s.guideSilent, s.visionSeen, s.visionHunting, s.rapture].every(flag)) return false;
   const seconds = (n: unknown) => n === undefined || (typeof n === 'number' && n >= 0 && n <= 600);
   if (!seconds(s.needT) || !seconds(s.waitT) || !whole(s.guideIgnored ?? 0, 3)) return false;
   // Older saves could hold a timer a hair below zero; that only means it has run out.
@@ -1225,6 +1248,7 @@ export function restore(g: Game, data: unknown): boolean {
   g.reading.next = g.reading.read % Math.max(1, openReadings(g).length);
   g.vision.seen = s.visionSeen === true;
   g.vision.hunting = s.visionHunting === true;
+  g.rapture.done = s.rapture === true;
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
   if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true;
     // Going back out in the night does not make a new dwelling, so the third has to be here already.

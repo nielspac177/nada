@@ -124,6 +124,7 @@ const ES: Record<string, string> = {
   'You may leave what you carry at the common store, in the north-east. The gate out is under the bell.': 'Puedes dejar lo que llevas en la despensa común, al noreste. La puerta de salida está bajo la campana.',
   'There is something new to read at the lectern, in front of the oratory. The gate out is under the bell.': 'Hay algo nuevo que leer en el atril, delante del oratorio. La puerta de salida está bajo la campana.',
   'Go out by the gate under the bell, in the north wall.': 'Sal por la puerta que hay bajo la campana, en el muro norte.',
+  'You are standing where you were. Your hands are cold.': 'Estás donde estabas. Se te han enfriado las manos.',
   'The first dwelling is behind you. The gate under the bell now opens on the second.': 'La primera morada queda atrás. La puerta bajo la campana se abre ahora a la segunda.',
   'The second dwelling is behind you. The gate under the bell now opens on the third.': 'La segunda morada queda atrás. La puerta bajo la campana se abre ahora a la tercera.',
   'The third dwelling and its night are behind you. The gate under the bell now opens on the fourth.': 'La tercera morada y su noche quedan atrás. La puerta bajo la campana se abre ahora a la cuarta.',

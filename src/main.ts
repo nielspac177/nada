@@ -6,7 +6,7 @@ import { createFinds } from './render/finds';
 import * as THREE from 'three/webgpu';
 import './style.css';
 import { startLanguage, tr } from './i18n';
-import { ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { RAPTURE_SECONDS, NIGHT2_FIGHT, ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
@@ -143,7 +143,8 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0;
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
   let sunriseT = 0, passedGate = false;
@@ -256,6 +257,8 @@ async function main() {
       case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
+      case 'rapture': hud.say(null); hud.setRapture(true); save(); break;
+      case 'raptureEnd': hud.setRapture(false); hud.toast('You are standing where you were. Your hands are cold.', 8); break;
       case 'light': hud.say(null); break;
       case 'read': hud.say(null); save(); break;
       case 'guide':
@@ -309,7 +312,13 @@ async function main() {
     world.setGarden(g.home.garden);
     // In the nights the light is still there and is not seen: "oscuréceles Dios toda esta luz" (Dark Night I.8.3).
     crystalSeen += ((g.night2.active || g.dark.t > 0 ? 0.03 : g.night.active || g.dusk.t > 0 ? 0.12 : 1) - crystalSeen) * (1 - Math.exp(-0.6 * dt));
-    world.setCrystal(crystalSeen);
+    // In the sixth dwelling the crystal brightens now and then, slowly, like thunder that makes no noise.
+    const flash = g.depth === 6 && g.zone === 'dwelling' && crystalSeen > 0.9 ? Math.exp(-(((t % 23) - 2) ** 2) * 2.5) : 0;
+    world.setCrystal(crystalSeen * (1 + flash * 1.3));
+    // The log does not answer to anything he does. It only goes on.
+    const logGoal = g.night2.fightT > 0 ? 0.6 * (1 - g.night2.fightT / NIGHT2_FIGHT) : 0.6 + 0.4 * Math.min(1, g.night2.t / (NIGHT2_SECONDS - FILM_SECONDS));
+    logSeen = g.night2.active ? logSeen + (logGoal - logSeen) * (1 - Math.exp(-0.8 * dt)) : 0;
+    world.setLog(g.night2.active ? logSeen : null, t);
     quietSeen += ((g.quiet.activeT > 0 && g.zone === 'dwelling' ? 1 : 0) - quietSeen) * (1 - Math.exp(-0.7 * dt));
     world.drift(t, quietSeen, g.player.x, g.player.z);
     const heard = world.noisy ? Math.max(0, 1 - Math.hypot(world.noisy.x - g.player.x, world.noisy.z - g.player.z) / 26) : 0;
@@ -322,7 +331,7 @@ async function main() {
       : (`ruin${g.depth}` as MoodName);
     stage.setMood(hour, dt);
     world.setSky(stage.morn, stage.skyLevel, stage.skyTint);
-    if (world.gateLight) world.gateLight.visible = !g.night.active && g.dusk.t <= 0;
+    if (world.gateLight) world.gateLight.visible = !g.night.active && !g.night2.active && g.dusk.t <= 0;
     finds.update(g, t);
     // When the quiet comes, the same light is simply seen more clearly.
     // In the second night it is dark, and then the dark itself turns to fire.
@@ -331,7 +340,7 @@ async function main() {
     // Dusk and the nights are dark, but there is fighting in them, so the eye is given a little more.
     // By day the ruins are given more than the Carmel too: they were darker than their own nights, and the friar was lost among the creatures.
     const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : g.dark.t > 0 ? 2.0
-      : (g.zone === 'dwelling' ? 1.7 : 1.1) + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
+      : g.rapture.t > 0 ? 2.1 : (g.zone === 'dwelling' ? 1.7 : 1.1) + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).
@@ -345,7 +354,8 @@ async function main() {
     stage.light.target.position.set(p.x, 0, p.z);
 
     stage.fill.position.set(p.x, 3.4, p.z);
-    const fillGoal = g.zone !== 'dwelling' ? 0 : g.night2.active ? 0 : g.night.active || g.dusk.t > 0 ? 9 : 16;
+    const fillGoal = g.zone !== 'dwelling' ? 0 : g.night2.active ? (g.night2.fightT > 0 ? 7 : 0) : // enough to see the friar and the log, no more
+      g.night.active || g.dusk.t > 0 ? 9 : 16;
     stage.fill.intensity += (fillGoal - stage.fill.intensity) * (1 - Math.exp(-1.5 * dt));
 
     // Lend the four real lights to the candles nearest the friar.
@@ -358,8 +368,19 @@ async function main() {
       if (n) lightSrc.position.copy(n.c);
     });
 
+    // While he is caught up only the sight goes up; his body stays where it is. It
+    // rises toward the palace and comes back. Where less motion is asked for, it hardly moves.
+    const ease = (v: number) => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
+    const aloft = g.rapture.t > 0 ? ease((RAPTURE_SECONDS - g.rapture.t) / 7) * ease(g.rapture.t / 5) : 0;
     // Camera: behind and above the friar, pulled in if a wall is in the way.
-    if (g.vision.active > 0 && world.crucifix) {
+    if (g.rapture.t > 0) {
+      const far = world.palaceAt, high = aloft * (lessMotion.matches ? 1.5 : 44);
+      want.set(p.x, 3.2 + high, p.z + 0.01);
+      camPos.lerp(want, 1 - Math.exp(-1.6 * dt));
+      const gaze = new THREE.Vector3(p.x, 1.5, p.z);
+      if (far) gaze.lerp(new THREE.Vector3(far.x, 62, far.z), aloft);
+      look.lerp(gaze, 1 - Math.exp(-1.4 * dt));
+    } else if (g.vision.active > 0 && world.crucifix) {
       want.copy(world.crucifix).add(new THREE.Vector3(1.1, 2.6, 1.7));
       camPos.lerp(want, 1 - Math.exp(-1.5 * dt));
       look.lerp(world.crucifix, 1 - Math.exp(-2 * dt));
@@ -389,7 +410,7 @@ async function main() {
     // Music follows the scene. Battle music lingers a few seconds after the last creature falls.
     calmFor = g.enemies.some((e) => e.kind !== 'shade') ? 0 : calmFor + dt;
     if (started) {
-      sound.setScene(g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
+      sound.setScene(g.rapture.t > 0 || g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
       // Moradas I.2 and II.1: in the first dwelling they "son como mudos, que no oyen"; in the second
       // "andan los golpes y la artillería de manera, que no lo puede el alma dejar de oir".
       const day = g.zone === 'dwelling' && !g.night.active && !g.night2.active;

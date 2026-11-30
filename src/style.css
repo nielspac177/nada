@@ -94,6 +94,7 @@ body { font-family: var(--serif); color: var(--bone); }
 #objective:empty { background: none; }
 #map { position: absolute; right: 22px; top: 22px; width: 176px; height: 176px; background: rgba(4, 4, 6, 0.55); border: 1px solid rgba(217, 178, 106, 0.35); transition: opacity 3s; }
 #hud.night #map { opacity: 0.35; }
+#hud.rapture > * { opacity: 0 !important; transition: opacity 1.5s; }
 #hud.held #map, #hud.held #objective, #hud.vision #map, #hud.vision #objective { opacity: 0 !important; }
 #map.off { display: none; }
 

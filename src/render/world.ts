@@ -2,9 +2,10 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
-import { color, mx_noise_float, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
+import { color, float, mx_noise_float, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
+import { crystalMaterial, type CrystalOptions } from './crystal';
 import type { Look } from './looks';
 import { SKY_SPAN, paintSky } from './sky';
 
@@ -22,6 +23,10 @@ export interface World {
   setCrystal(level: number): void;
   /** The fountain that can be heard, if there is one here. */
   noisy: THREE.Vector3 | null;
+  /** Where the King's palace stands, if it is in sight from here. */
+  palaceAt: THREE.Vector3 | null;
+  /** The log of the second night: 0 is green wood, 1 is fire. Null when there is none to see. */
+  setLog(stage: number | null, t: number): void;
   /** Moves the smoke of the unseen brazier. `quiet` runs from 0 to 1. */
   drift(t: number, quiet: number, x: number, z: number): void;
   dispose(): void;
@@ -79,6 +84,13 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     return m;
   };
 
+  // The ruins are crystal throughout. In the first two dwellings the floor is earth,
+  // brought in with everything else; after that it is crystal too, and quieter than
+  // the walls, so that the creatures on it can be told apart.
+  const crystalLevel = uniform(1), ruinSky = uniform(0);
+  const crystal = (options: Partial<CrystalOptions> = {}) => crystalMaterial(look, { light: crystalLevel, sky: ruinSky, ...options });
+  const glassy = look.sky > 0, earthen = look.pitch > 0;
+
   // Floor and walls
   const floors: [number, number][] = [], walls: [number, number][] = [];
   for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
@@ -87,13 +99,14 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (cellAt(level, x + dx, y + dy) === FLOOR) touches = true;
     if (touches) walls.push([x, y]);
   }
-  const floorMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL, 0.3, CELL), surface('monastery_stone_floor'), floors.length);
+  const floorMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL, 0.3, CELL), glassy && !earthen ? crystal({ tone: 0.5, cut: 0.4 }) : surface('monastery_stone_floor'), floors.length);
   floors.forEach(([x, y], i) => {
     dummy.position.set((x + 0.5) * CELL, -0.15, (y + 0.5) * CELL);
     dummy.rotation.set(0, (rng.int(4) * Math.PI) / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
     floorMesh.setMatrixAt(i, dummy.matrix);
     const shade = rng.range(0.75, 1.1);
-    floorMesh.setColorAt(i, colour.setRGB(look.floor[0] * shade, look.floor[1] * shade, look.floor[2] * shade));
+    if (glassy && !earthen) floorMesh.setColorAt(i, colour.setScalar(shade));
+    else floorMesh.setColorAt(i, colour.setRGB(look.floor[0] * shade, look.floor[1] * shade, look.floor[2] * shade));
   });
   floorMesh.receiveShadow = true;
   group.add(floorMesh);
@@ -110,54 +123,25 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     heights.push(n * COURSE);
     return n;
   });
-  // Where a look has pitch, most blocks are covered and a few are left bare:
-  // those are crystal, with their own light. Smooth noise makes patches of it
-  // instead of a chequer.
-  const grain = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed * 0.013) * 43758.5453; return s - Math.floor(s); };
-  const patch = (x: number, y: number, k: number) => {
-    const fx = x / 1.7, fy = y / 1.7 + k * 0.55, ix = Math.floor(fx), iy = Math.floor(fy);
-    const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    const top = grain(ix, iy) + (grain(ix + 1, iy) - grain(ix, iy)) * sx;
-    const bottom = grain(ix, iy + 1) + (grain(ix + 1, iy + 1) - grain(ix, iy + 1)) * sx;
-    return top + (bottom - top) * sy;
-  };
   // A breach is one block gone, above the arches and under the top course.
+  const grain = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + seed * 0.013) * 43758.5453; return v - Math.floor(v); };
   const gone = (x: number, y: number, k: number, n: number) => look.breaches && n >= 5 && k === n - 2 && grain(x + 31, y + 17) > 0.45;
-  const bare: boolean[] = [];
-  walls.forEach(([x, y], i) => { for (let k = 0; k < courses[i]; k++) if (!gone(x, y, k, courses[i])) bare.push(look.pitch > 0 && patch(x, y, k) > look.pitch); });
-  const bareCount = bare.filter(Boolean).length;
-  const wallMesh = new THREE.InstancedMesh(blockGeo, surface(look.wallSurface, { roughness: look.wallRoughness }), bare.length - bareCount);
-  // The crystal's light is inside it: strongest where you look straight in,
-  // fading toward the edges, with slow veins through it. So it changes as the
-  // friar walks past, which a flat glowing slab does not.
-  const crystalLevel = uniform(1);
-  let crystalMesh: THREE.InstancedMesh | null = null;
-  if (bareCount > 0) {
-    const mat = new THREE.MeshStandardNodeMaterial({ color: 0x2c2822, roughness: 0.06 });
-    const straightIn = normalView.dot(positionViewDirection).clamp(0, 1).pow(1.6).mul(0.8).add(0.2);
-    const veins = mx_noise_float(positionWorld.mul(1.4)).mul(0.5).add(0.5).mul(0.85).add(0.3);
-    mat.emissiveNode = color(look.crystal).mul(look.glow).mul(crystalLevel).mul(straightIn).mul(veins);
-    crystalMesh = new THREE.InstancedMesh(blockGeo, mat, bareCount);
-  }
-  let block = 0, covered = 0, clear = 0;
+  const wallMesh = new THREE.InstancedMesh(blockGeo, glassy ? crystal() : surface(look.wallSurface, { roughness: look.wallRoughness }), courses.reduce((a, n) => a + n, 0));
+  let block = 0;
   walls.forEach(([x, y], i) => {
     for (let k = 0; k < courses[i]; k++) {
       if (gone(x, y, k, courses[i])) continue;
       dummy.position.set((x + 0.5) * CELL, -0.2 + (k + 0.5) * COURSE, (y + 0.5) * CELL);
       dummy.rotation.set(0, ((k + x + y) % 2) * Math.PI, 0);
       dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      wallMesh.setMatrixAt(block, dummy.matrix);
       const shade = rng.range(0.85, 1.05);
-      if (bare[block] && crystalMesh) crystalMesh.setMatrixAt(clear++, dummy.matrix);
-      else {
-        wallMesh.setMatrixAt(covered, dummy.matrix);
-        wallMesh.setColorAt(covered++, colour.setRGB(look.wall[0] * shade, look.wall[1] * shade, look.wall[2] * shade));
-      }
-      block++;
+      wallMesh.setColorAt(block++, glassy ? colour.setScalar(shade) : colour.setRGB(look.wall[0] * shade, look.wall[1] * shade, look.wall[2] * shade));
     }
   });
+  wallMesh.count = block;
   wallMesh.castShadow = true; wallMesh.receiveShadow = true;
   group.add(wallMesh);
-  if (crystalMesh) { crystalMesh.receiveShadow = true; group.add(crystalMesh); }
 
   // Blind arcade: every wall face that looks onto floor gets two pilasters,
   // a round arch and a shadowed niche. This is what makes it read as a cloister.
@@ -166,8 +150,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     if (cellAt(level, x + dx, y + dy) !== FLOOR) continue;
     faces.push({ x: (x + 0.5 + dx * 0.5) * CELL, z: (y + 0.5 + dy * 0.5) * CELL, rot: dx ? Math.PI / 2 : 0, nx: dx, nz: dy });
   }
-  const trimMat = surface('white_rough_plaster', { color: look.trim });
-  const nicheMat = std(look.niche, { side: THREE.DoubleSide });
+  const trimMat = glassy ? crystal({ cut: 2.4 }) : surface('white_rough_plaster', { color: look.trim });
+  const nicheMat = glassy ? crystal({ tone: 0.3, cut: 0.6, side: THREE.DoubleSide }) : std(look.niche, { side: THREE.DoubleSide });
   const pilasters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 2.7, 0.22), trimMat, faces.length * 2);
   const arches = new THREE.InstancedMesh(new THREE.TorusGeometry(1.2, 0.15, 5, 10, Math.PI), trimMat, faces.length);
   const niches = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 2.7, 0.05), nicheMat, faces.length);
@@ -206,9 +190,10 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   let crucifix: THREE.Vector3 | null = null;
   let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
   let gateLight: THREE.Mesh | null = null, noisy: THREE.Vector3 | null = null;
-  let palace: THREE.Group | null = null;
+  let palace: THREE.Group | null = null, log: THREE.Group | null = null, spark: THREE.Mesh | null = null;
+  const logStage = uniform(0), drops: THREE.Mesh[] = [];
   const butterflies: THREE.Group[] = [];
-  const ruinSky = uniform(0), smoke: THREE.Sprite[] = [];
+  const smoke: THREE.Sprite[] = [];
   const recordFlames: THREE.Mesh[] = [];
   const leaves: THREE.Mesh[] = [];
   const wood = std(0x5a3d24), darkWood = std(0x2e1f14), stone = std(0x57504a), cream = std(0xd9cfb8);
@@ -389,7 +374,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       dummy.position.set(c.x, 0.575, c.z); dummy.updateMatrix();
       stands.setMatrixAt(i, dummy.matrix);
     });
-    const colMat = std(look.ordered ? look.trim : 0x34363f);
+    const colMat = glassy ? crystal({ cut: 1.8 }) : std(0x34363f);
     const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.34, 1, 9), colMat, columns.length);
     const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), colMat, columns.length * 2);
     columns.forEach(([cx, cz, h], i) => {
@@ -591,6 +576,38 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
     }
 
+    if (look.sparks) {
+      spark = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), glow(new THREE.Color(5, 3, 1.2)));
+      spark.visible = false;
+      group.add(spark);
+
+      // The log in the fire (Dark Night II.10.1), seen only in the second night. The
+      // fire "begins to dry it", and it sheds its water; makes it "black, dark and
+      // unsightly"; "begins to kindle it externally"; and "at last transforms it
+      // into itself". There is no smoke in that passage, so there is none here.
+      const at = level.spots.narrowGate, mat = new THREE.MeshStandardNodeMaterial();
+      const grainy = mx_noise_float(positionWorld.mul(vec3(1.2, 9, 9))).mul(0.5).add(0.5);
+      const licking = mx_noise_float(positionWorld.mul(5).sub(vec3(0, time.mul(1.6), 0))).mul(0.5).add(0.5);
+      const black = smoothstep(0.28, 0.58, logStage), kindled = smoothstep(0.6, 0.78, logStage), fire = smoothstep(0.78, 1, logStage);
+      mat.colorNode = mix(mix(color(0x4a3524), color(0x7a5a3a), grainy), color(0x060505), black);
+      mat.roughnessNode = mix(float(0.25), float(0.95), smoothstep(0, 0.3, logStage)); // wet, then dry
+      const embers = smoothstep(mix(float(1), float(0.45), kindled), 1, licking).mul(kindled);
+      mat.emissiveNode = mix(color(0xff4a10).mul(embers.mul(5)), mix(color(0xff6a1a), color(0xffe2a0), licking).mul(7), fire);
+      log = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 14), mat);
+      trunk.rotation.z = Math.PI / 2; trunk.position.y = 0.34; trunk.castShadow = true;
+      log.add(trunk);
+      for (let i = 0; i < 5; i++) {
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), std(0xa8c8d8, { roughness: 0.1 }));
+        drop.position.set(-0.8 + i * 0.4, 0, 0.3);
+        drops.push(drop); log.add(drop);
+      }
+      log.position.set(at.x + 1.9, 0, at.z + 0.6);
+      log.rotation.y = 0.35;
+      log.visible = false;
+      group.add(log);
+    }
+
     // The way back: a plain doorway with the Carmel's warm light in it.
     const w = level.spots.wayBack;
     put(new THREE.BoxGeometry(0.35, 3, 0.35), stone, w.x - 1, 1.5, w.z - 1.6);
@@ -623,6 +640,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
 
   return {
     group, candles, crucifix, sky, gateLight, noisy,
+    palaceAt: palace ? palace.position.clone() : null,
     setSky(morning, lvl, tint) {
       ruinSky.value = Math.max(0, lvl - 0.045); // in the nights (0.05) it all but goes out
       if (palace) palace.visible = lvl > 0.2;
@@ -634,7 +652,27 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
     setCrystal(level) { crystalLevel.value = level; },
+    setLog(stage, t) {
+      if (!log) return;
+      log.visible = stage !== null;
+      if (stage === null) return;
+      logStage.value = stage;
+      const wet = Math.max(0, 1 - stage / 0.3);
+      drops.forEach((d, i) => {
+        const fall = (t * 0.45 + i * 0.37) % 1;
+        d.visible = wet > 0 && fall < 0.6;
+        d.position.y = 0.3 - 0.8 * fall * fall;
+        d.scale.setScalar(0.4 + 0.6 * wet);
+      });
+    },
     drift(t, quiet, x, z) {
+      if (spark) {
+        // One spark every eleven seconds or so. It rises a little and goes out.
+        const n = Math.floor(t / 11), life = (t - n * 11) / 2.2, a = n * 2.4;
+        spark.visible = life < 1;
+        spark.position.set(x + Math.cos(a) * 2.6, 0.6 + life * 1.6, z + Math.sin(a) * 2.6);
+        spark.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * Math.min(1, life))));
+      }
       butterflies.forEach((b, i) => {
         const a = t * (0.35 + i * 0.07) + i * 2.1, r = 1.1 + i * 0.35;
         b.position.set(level.spots.tree.x + Math.cos(a) * r, 1.5 + Math.sin(t * 1.3 + i) * 0.35 + i * 0.2, level.spots.tree.z + Math.sin(a) * r);

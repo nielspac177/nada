@@ -21,6 +21,8 @@ export interface Hud {
   sunrise(): void;
   setNight(on: boolean): void;
   setHeld(on: boolean): void;
+  /** Nothing is on the screen while he is caught up. */
+  setRapture(on: boolean): void;
   setVision(on: boolean): void;
   /** Show one of the drawn films by name, or null to fade it out. */
   film(name: string | null, skippable?: boolean): void;
@@ -194,6 +196,7 @@ export function createHud(): Hud {
     },
     setNight(on) { root.classList.toggle('night', on); },
     setHeld(on) { root.classList.toggle('held', on); },
+    setRapture(on) { root.classList.toggle('rapture', on); },
     setVision(on) { root.classList.toggle('vision', on); },
     filmState() {
       const film = el<HTMLVideoElement>('film');

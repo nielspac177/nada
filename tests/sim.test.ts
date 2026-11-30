@@ -9,7 +9,7 @@ import { cleanName } from '../src/book';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -511,6 +511,55 @@ describe('the fourth and fifth dwellings', () => {
     g.events.length = 0;
     run(g, 200);
     expect(types(g)).not.toContain('light');
+  });
+
+  it('is caught up once in the sixth dwelling, unasked: nothing answers him, and it leaves nothing behind', () => {
+    const g = inDwelling(7, 5);
+    g.dark.nextT = 1e9; g.sixth.seen = 2; g.enemies = [];
+    g.rapture.nextT = 0.5;
+    run(g, 1);
+    expect(types(g)).toContain('rapture');
+    expect(g.rapture.t).toBeGreaterThan(RAPTURE_SECONDS - 2);
+    spawnEnemy(g, 'viper', g.player.x + 1, g.player.z);
+    const kept = JSON.stringify([g.player.x, g.player.z, g.player.hp, g.player.spirit, g.relics, g.works, g.brother, [...g.found], stats(g), g.enemies[0].x]);
+    // Every key at once, for nearly the whole of it.
+    run(g, RAPTURE_SECONDS - 3, { moveX: 1, moveZ: 1, attack: true, word: true, recollect: true, interact: true, interactHeld: true, dodge: true, sweep: true, name: true, layDown: true });
+    expect(g.rapture.t).toBeGreaterThan(0);
+    expect(JSON.stringify([g.player.x, g.player.z, g.player.hp, g.player.spirit, g.relics, g.works, g.brother, [...g.found], stats(g), g.enemies[0].x])).toBe(kept);
+    g.enemies = [];
+    run(g, 3);
+    expect(types(g)).toContain('raptureEnd');
+    // It does not come again: not by waiting, not in another visit, not after a reload.
+    g.events = []; g.rapture.nextT = 0;
+    run(g, 30);
+    expect(types(g)).not.toContain('rapture');
+    const h = newGame(3);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+    expect(h.rapture.done).toBe(true);
+  });
+
+  it('does not come to one who is looking for it, or in the dark, or in any other dwelling', () => {
+    const seeking = inDwelling(7, 5);
+    seeking.dark.nextT = 1e9; seeking.sixth = { seen: 2, nextT: 1e9, activeT: 0, spot: { x: seeking.player.x, z: seeking.player.z }, seekT: 4 };
+    seeking.rapture.nextT = 0.1;
+    run(seeking, 5, { recollect: true });
+    expect(types(seeking)).not.toContain('rapture');
+    const dark = inDwelling(7, 5);
+    dark.sixth.seen = 2; dark.dark = { nextT: 1e9, t: 20 }; dark.rapture.nextT = 0.1;
+    run(dark, 2);
+    expect(types(dark)).not.toContain('rapture');
+    for (let cleared = 0; cleared < 5; cleared++) {
+      const g = inDwelling(7, cleared);
+      g.dark.nextT = 1e9; g.rapture.nextT = 0.1;
+      run(g, 2);
+      expect(types(g)).not.toContain('rapture');
+    }
+    // A save from before this was written still loads.
+    const old = JSON.parse(JSON.stringify(snapshot(newGame(1)))); delete old.rapture;
+    const h = newGame(2);
+    expect(restore(h, old)).toBe(true);
+    expect(h.rapture.done).toBe(false);
+    expect(restore(newGame(2), { ...old, rapture: 'yes' })).toBe(false);
   });
 
   it('opens the fifth and sixth gates on a time the player cannot see or force', () => {
