@@ -37,6 +37,8 @@ export interface Look {
   silk: boolean;
   /** The sparks and the soundless flashes of the sixth dwelling, and the log of its night. */
   sparks?: boolean;
+  /** The seventh dwelling: no way in or out, and two windows. */
+  innermost?: boolean;
   /** Courses of stone in the walls: the least, and how many more there may be. */
   courses: readonly [number, number];
   /** Blocks missing high in the walls, where sound comes in. */
@@ -130,8 +132,20 @@ const SIXTH: Look = {
   courses: [6, 1], breaches: false, palace: 118, air: 0x344450,
 };
 
+// The seventh dwelling, from Moradas VII (checked the same way):
+// - "como si en una pieza estuviesen dos ventanas por donde entrase gran luz;
+//   anque entra dividida, se hace todo una luz" (VII.2);
+// - "con grandísimo silencio" (VII.3): there is no music.
+// The palace is not on the skyline: this is inside it. There is no figure in
+// the light. The shape of the room and the colour of the light are the game's.
+const SEVENTH: Look = {
+  floor: [1, 1, 1], wall: [1, 1, 1], wallSurface: 'medieval_blocks_05', trim: 0xffffff, niche: 0x000000,
+  wallRoughness: 0.06, pitch: 0, clear: 0.96, crystal: 0xffe2a8, glow: 0.3, ordered: true, sky: 7, fountains: false, silk: false, innermost: true,
+  courses: [5, 1], breaches: false, palace: 0, air: 0xa08a64,
+};
+
 /** Index 0 is unused, for a dwelling that does not exist. */
-const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH];
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;

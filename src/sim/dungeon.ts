@@ -226,6 +226,18 @@ function woundDwelling(mirrored: boolean): Level {
 }
 
 /**
+ * The seventh dwelling: one room, with no door and nothing off it. "De la una a la
+ * otra no hay puerta cerrada" is said of the sixth and this one (Moradas VI.4), but
+ * nobody walks in. He is set here, so there is no way in to draw.
+ */
+export function innermostRoom(): Level {
+  const cells = new Uint8Array(W * H);
+  const room = { x: 15, y: 15, w: 9, h: 9 };
+  open(cells, room);
+  return finish(cells, [room], [], []);
+}
+
+/**
  * The third dwelling: the well-ordered house. Always the same, and the same on
  * its left as on its right. The road parts in two, meets in the middle, and
  * goes straight on to the gate.

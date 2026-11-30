@@ -22,13 +22,13 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 | IV | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) las dos fuentes y el humo, con la quietud puesta a mano desde el depurador. El sonido del agua **no lo ha oído nadie**. Se puede caminar a través de las pilas (no tienen choque). |
 | V | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) la entrada, dos salas, el pasillo y el capullo por dentro y por fuera. Nadie la ha jugado. Son unos 35 segundos a pie desde la entrada hasta la puerta, casi sin nada que pase en el camino; puede hacerse largo. |
 | VI y la segunda noche | **Cerradas el 2026-11-30**, con límites: vistas en el navegador (semilla 7) la entrada, una sala, el éxtasis completo y cuatro momentos del madero, con los tiempos puestos a mano desde el depurador. Nadie las ha jugado, y la lucha de cinco minutos sigue sin jugarse. Nadie ha oído el canto del éxtasis. |
-| VII (el final) | Pendiente |
+| VII (el final) | **Cerrada el 2026-11-30**, con límites: vista en el navegador de principio a fin (de la segunda noche a la pieza, al Carmelo, a rezar, a atender al hermano y a la pantalla final), con los tiempos adelantados desde el depurador. Nadie la ha jugado ni ha oído las fieras lejanas. |
 
 Lo que es de todo el juego y no de una morada (volver a las moradas, iluminaciones, éxtasis entre las noches, música y volumen, pincelada, espejos) se hace después de recorrer las siete, salvo que una morada lo necesite antes.
 
 Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
 
-**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. El plano de la V se hizo después, el mismo día. El plano de la VI se hizo después, el mismo día. FALTA: el final (VII). Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
+**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. El plano de la V se hizo después, el mismo día. El plano de la VI se hizo después, el mismo día. El final (VII) se hizo después, el mismo día. Con eso todas las moradas tienen su plano. Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
 
 Antes de este cambio, el plano no cambiaba: `generateDwelling()` no sabía en qué morada está, así que las seis salen con las mismas reglas (hasta siete salas unidas en fila, hasta cuatro laterales, las mismas arcadas). Solo cambian piedra, cristal, luz, cielo, sonido y objetos.
 

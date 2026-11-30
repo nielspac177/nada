@@ -6,7 +6,7 @@ import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 export type MoodName = 'carmel' | 'blue' | 'dawn' | 'day' | 'morning' | 'night' | 'nightfall'
-  | 'ruin1' | 'ruin2' | 'ruin3' | 'ruin4' | 'ruin5' | 'ruin6';
+  | 'ruin1' | 'ruin2' | 'ruin3' | 'ruin4' | 'ruin5' | 'ruin6' | 'ruin7';
 interface Mood {
   bg: number; fog: number; density: number; hemi: number; light: number; lightColor: number;
   sky: number; skyTint: number; morn: number; // morn: how much of the morning sky shows, 0 to 1
@@ -31,6 +31,7 @@ const MOODS: Record<MoodName, Mood> = {
   ruin4: { bg: 0x22303a, fog: 0x6c7a80, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0.4, skyTint: 0xffffff, morn: 0 },
   ruin5: { bg: 0x4a4c54, fog: 0x8c8c92, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0.36, skyTint: 0xffffff, morn: 0 },
   ruin6: { bg: 0x10161e, fog: 0x344450, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xdfe6ff, sky: 0.8, skyTint: 0xffffff, morn: 0 },
+  ruin7: { bg: 0x8a7858, fog: 0xa08a64, density: 0.008, hemi: 1.0, light: 0.9, lightColor: 0xffe6b8, sky: 0.34, skyTint: 0xffffff, morn: 0 },
 };
 
 export interface Stage {

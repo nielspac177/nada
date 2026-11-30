@@ -9,7 +9,7 @@ import { cleanName } from '../src/book';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -41,6 +41,14 @@ function nightGame(): Game {
   tap(g, { interact: true });
   expect(g.night.active).toBe(true);
   return g;
+}
+function pray(g: Game) {
+  const o = g.carmel.spots.oratory;
+  g.player.x = o.x; g.player.z = o.z;
+  tap(g);
+  tap(g, { interact: true });
+  expect(g.player.praying).toBe(true);
+  run(g, 1);
 }
 function atNarrowGate(g: Game) {
   const s = g.dwelling.spots.narrowGate;
@@ -475,7 +483,7 @@ describe('the fourth and fifth dwellings', () => {
     run(g, 10, { moveX: 1, attack: true, interact: true, recollect: true });
     expect([g.player.x, g.player.z]).toEqual([x, z]);
     expect(g.night2.active).toBe(true);
-    run(g, NIGHT2_SECONDS);
+    run(g, NIGHT2_SECONDS + SEVENTH_SECONDS);
     expect(g.night2.active).toBe(false);
     expect(g.zone).toBe('carmel');
     expect(g.cleared).toBe(6);
@@ -487,9 +495,64 @@ describe('the fourth and fifth dwellings', () => {
     const b = g.carmel.spots.brother;
     g.player.x = b.x + 1; g.player.z = b.z + 1;
     run(g, TEND_SECONDS + 0.2, { interactHeld: true });
+    expect(g.ended).toBe(false); // Martha has done her part; Mary has not
+    expect(objective(g)).toMatch(/Kneel/);
+    pray(g);
+    expect(g.ended).toBe(false); // not while he is still on his knees
+    run(g, 0.5, { moveX: 1 });
     expect(g.ended).toBe(true);
     expect(g.cleared).toBe(7);
     expect(types(g)).toContain('finished');
+  });
+
+  it('ends with prayer first and work second just as well, and with neither alone', () => {
+    const g = newGame(4);
+    g.cleared = 6; g.dark.nextT = 1e9;
+    pray(g);
+    run(g, 0.5, { moveX: 1 });
+    expect(g.ended).toBe(false);
+    expect(objective(g)).toMatch(/work of the day/);
+    expect(objective(g)).not.toMatch(/kneel/i);
+    g.brother.needs = true;
+    const b = g.carmel.spots.brother;
+    g.player.x = b.x + 1; g.player.z = b.z + 1;
+    run(g, TEND_SECONDS + 0.2, { interactHeld: true });
+    expect(g.ended).toBe(true);
+  });
+
+  it('sets him in the seventh dwelling, which has no door, and the bell takes him out of it to work', () => {
+    const g = inDwelling(7, 5);
+    g.dark.nextT = 1; g.brother.needT = 1; g.relics = [];
+    g.night2 = { active: true, t: NIGHT2_SECONDS - 0.05, fightT: 0, falls: 0, trustT: 0 };
+    run(g, 0.2);
+    expect(types(g)).toContain('seventh');
+    expect([g.zone, g.depth, g.cleared]).toEqual(['dwelling', 7, 6]);
+    expect(g.level.rooms.length).toBe(1);
+    expect(g.level.sides.length).toBe(0);
+    expect(objective(g)).toBe('');
+    const kept = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.works, g.brother.tended, [...g.found]]);
+    g.events = [];
+    // Nothing he presses does anything but walk, he cannot get out, and nothing gets in.
+    const start = { x: g.player.x, z: g.player.z };
+    for (const way of [{ moveX: 1 }, { moveZ: 1 }, { moveX: -1 }, { moveZ: -1 }]) {
+      run(g, 9, { ...way, attack: true, word: true, interact: true, interactHeld: true, dodge: true, sweep: true, name: true, layDown: true });
+      expect(g.level.cells[Math.floor(g.player.z / CELL) * g.level.w + Math.floor(g.player.x / CELL)]).toBe(FLOOR);
+      expect([g.zone, g.enemies.length, g.prompt]).toEqual(['dwelling', 0, '']);
+    }
+    expect([g.player.x, g.player.z]).not.toEqual([start.x, start.z]);
+    expect(types(g).filter((t) => t !== 'morning' && t !== 'zone')).toEqual([]);
+    expect(JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.works, g.brother.tended, [...g.found]])).toBe(kept);
+    run(g, SEVENTH_SECONDS);
+    expect(g.zone).toBe('carmel');
+    expect(g.brother.needs).toBe(true);
+    expect(types(g).filter((t) => t === 'morning').length).toBe(1);
+    // Closing the game inside that room opens it again at home, in the morning.
+    const inside = inDwelling(7, 5);
+    inside.night2 = { active: true, t: NIGHT2_SECONDS - 0.05, fightT: 0, falls: 0, trustT: 0 };
+    run(inside, 0.2);
+    const h = newGame(1);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(inside))))).toBe(true);
+    expect([h.zone, h.cleared, h.ended, h.brother.needs]).toEqual(['carmel', 6, false, true]);
   });
 
   it('shows two unasked lights in the sixth dwelling, never more, and they change nothing', () => {

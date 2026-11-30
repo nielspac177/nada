@@ -25,6 +25,8 @@ export interface Sound {
   setDeaf(on: boolean): void;
   /** Fighting and artillery heard round about, from the second dwelling. */
   cannon(): void;
+  /** Beasts a long way off, heard from the seventh dwelling. */
+  beasts(): void;
   /** Falling water, from 0 (out of hearing) to 1. */
   setWater(level: number): void;
 }
@@ -105,7 +107,7 @@ export function createSound(): Sound {
     // Slow fades: chant has no beat to cut on.
     update(dt) {
       for (const [s, a] of players) {
-        const unheard = deaf && (s === 'ruins' || s === 'combat');
+        const unheard = deaf && (s === 'ruins' || s === 'combat' || s === 'dawn');
         const goal = s === scene && !ducked && !MUTED && !unheard ? TRACKS[s].volume : 0;
         const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
         a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
@@ -129,6 +131,7 @@ export function createSound(): Sound {
       tone(660, 2.4, g); tone(1320, 1.6, g * 0.4); tone(1985, 1.0, g * 0.2);
     },
     setDeaf(on) { deaf = on; },
+    beasts: () => { tone(74, 2.2, 0.07, 'sawtooth', 48); tone(111, 1.6, 0.03, 'sawtooth', 70); hiss(1.8, 0.03, 160); },
     setWater(level) { if (ctx) water.gain.setTargetAtTime(level * 0.16, ctx.currentTime, 0.3); },
     cannon: () => { tone(52, 1.6, 0.34, 'sine', 26); hiss(1.1, 0.1, 130); },
     setNight(on) {

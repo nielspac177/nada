@@ -231,6 +231,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
   let gateLight: THREE.Mesh | null = null, noisy: THREE.Vector3 | null = null;
   let palace: THREE.Group | null = null, log: THREE.Group | null = null, spark: THREE.Mesh | null = null;
+  let rain: THREE.InstancedMesh | null = null;
   const logStage = uniform(0), drops: THREE.Mesh[] = [];
   const butterflies: THREE.Group[] = [];
   const smoke: THREE.Sprite[] = [];
@@ -301,6 +302,12 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
         }
         butterflies.push(b); group.add(b);
       }
+    }
+    if (trace >= 6) { // "como si cayendo agua del cielo en un río ú fuente, adonde queda hecho todo agua" (Moradas VII.2)
+      rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.26, 0.012), new THREE.MeshBasicMaterial({ color: 0xdfeaf0, transparent: true, opacity: 0.55, depthWrite: false }), 90);
+      rain.frustumCulled = false;
+      group.add(rain);
+      put(new THREE.CircleGeometry(0.76, 18), std(0x8fb4bc, { roughness: 0.2 }), s.well.x, 0.68, s.well.z, false).rotation.x = -Math.PI / 2;
     }
     // The lectern: a stand, an open book, a candle to read by.
     put(new THREE.BoxGeometry(0.16, 1.1, 0.16), darkWood, s.lectern.x, 0.55, s.lectern.z);
@@ -403,8 +410,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     for (const room of level.rooms) {
       const x0 = room.x * CELL + 0.7, x1 = (room.x + room.w) * CELL - 0.7;
       const z0 = room.y * CELL + 0.7, z1 = (room.y + room.h) * CELL - 0.7;
-      candleAt(x0 + 0.9, 1.15, z0 + 0.9); candleAt(x1 - 0.9, 1.15, z1 - 0.9);
-      if (rng.chance(0.5)) candleAt(x1 - 0.9, 1.15, z0 + 0.9);
+      if (!look.innermost) { candleAt(x0 + 0.9, 1.15, z0 + 0.9); candleAt(x1 - 0.9, 1.15, z1 - 0.9); }
+      if (!look.innermost && rng.chance(0.5)) candleAt(x1 - 0.9, 1.15, z0 + 0.9);
       for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) columns.push([cx, cz, !look.ordered && rng.chance(0.45) ? rng.range(1, 3.4) : 5.2]);
     }
     // Iron stands under the candles, and columns in the corners, many broken.
@@ -648,6 +655,32 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       group.add(log);
     }
 
+    if (look.innermost) {
+      // Two windows, and one light on the floor: "anque entra dividida, se hace todo una luz" (Moradas VII.2).
+      const room = level.rooms[0], c = roomCentre(room), wall = room.y * CELL;
+      const down = new THREE.Vector3(0, -1, 0), run = new THREE.Vector3();
+      const beam = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      beam.fog = false;
+      // Brightest along its middle, and one with the pool at its foot.
+      const through = normalView.dot(positionViewDirection).abs().clamp(0, 1).pow(1.5);
+      beam.colorNode = color(0xffe9b8).mul(through).mul(mx_noise_float(positionWorld.mul(0.7).add(vec3(0, time.mul(0.1), 0))).mul(0.25).add(0.85)).mul(1.0);
+      for (const side of [-1, 1]) {
+        const x = c.x + side * 6, sill = wall + 0.6; // high in the wall, clear of the diamond points
+        put(new THREE.PlaneGeometry(2.05, 2.7), glow(new THREE.Color(2.6, 2.3, 1.7)), x, 5.2, sill, false);
+        put(new THREE.CircleGeometry(1.03, 20, 0, Math.PI), glow(new THREE.Color(2.6, 2.3, 1.7)), x, 6.54, sill, false);
+        const from = new THREE.Vector3(x, 5.8, sill), to = new THREE.Vector3(c.x, 0.02, c.z);
+        run.subVectors(to, from);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 2.1, run.length(), 28, 1, true), beam);
+        shaft.position.addVectors(from, to).multiplyScalar(0.5);
+        shaft.quaternion.setFromUnitVectors(down, run.normalize());
+        group.add(shaft);
+      }
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9),
+        new THREE.MeshBasicMaterial({ map: puffTexture(), color: new THREE.Color(1.9, 1.6, 1.05), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(c.x, 0.06, c.z);
+      group.add(pool);
+    } else {
     // The way back: a plain doorway with the Carmel's warm light in it.
     const w = level.spots.wayBack, frame = glassy ? crystal({ cut: 1.6 }) : stone;
     put(new THREE.BoxGeometry(0.35, 3, 0.35), frame, w.x - 1, 1.5, w.z - 1.6);
@@ -662,6 +695,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     put(new THREE.BoxGeometry(1.6, 9, 1.2), pier, last.x - 1.15, 4.5, n.z - 2.2);
     put(new THREE.BoxGeometry(1.6, 9, 1.2), pier, last.x + 1.15, 4.5, n.z - 2.2);
     gateLight = put(new THREE.PlaneGeometry(0.7, 8.6), glow(new THREE.Color(4, 3.3, 2.2)), n.x, 4.3, n.z - 2.2, false);
+    }
   }
 
   // Candles: wax and flame, all in two draw calls.
@@ -707,6 +741,17 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       });
     },
     drift(t, quiet, x, z) {
+      if (rain) {
+        const w = level.spots.well;
+        for (let i = 0; i < rain.count; i++) {
+          // Only over the well, and it ends where the water begins.
+          const a = i * 2.39996, r = 0.7 * Math.sqrt((i + 0.5) / rain.count), when = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, fall = (t * (0.65 + when * 0.2) + when * 7) % 1;
+          dummy.position.set(w.x + Math.cos(a) * r, 0.8 + (1 - fall) * 5, w.z + Math.sin(a) * r);
+          dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+          rain.setMatrixAt(i, dummy.matrix);
+        }
+        rain.instanceMatrix.needsUpdate = true;
+      }
       if (spark) {
         // One spark every eleven seconds or so. It rises a little and goes out.
         const n = Math.floor(t / 11), life = (t - n * 11) / 2.2, a = n * 2.4;

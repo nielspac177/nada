@@ -34,6 +34,9 @@ export const SKY_SPAN = Math.PI * 0.62;
 const HORIZON = 0.73;
 
 const STYLES: Record<number, SkyStyle> = {
+  // VII. Nothing but brightness, after Turner's last skies.
+  7: { bands: [[246, 214, 158], [240, 218, 176], [222, 212, 190], [190, 198, 204]], clouds: [[255, 236, 190], [244, 206, 150], [212, 214, 214]], cover: 0.5,
+    long: 90, wide: 26, lean: 0.1, wander: 0.8, eddies: [], broken: 8 },
   // I. Smoke and umber, laid on thick, after Goya's late walls.
   1: { bands: [[122, 78, 42], [84, 56, 36], [50, 38, 30], [28, 23, 21]], clouds: [[150, 104, 60], [64, 48, 38], [36, 29, 26]], cover: 0.8,
     long: 62, wide: 24, lean: -0.5, wander: 2.2, eddies: [], broken: 7 },

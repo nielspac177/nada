@@ -3,7 +3,7 @@
 // result.
 
 import { makeRng, type Rng } from './rng';
-import { canStand, carmelLevel, generateDwelling, isFloor, pathBetween, roomCentre, roomIndexAt, sideIndexAt, CELL, type Level, type Spot } from './dungeon';
+import { canStand, carmelLevel, generateDwelling, isFloor, pathBetween, roomCentre, roomIndexAt, sideIndexAt, CELL, type Level, type Spot, innermostRoom } from './dungeon';
 import { FINDS, FIND_BY_ID, THOUGHTS_ABANDONED, THOUGHTS_DRY } from './finds';
 import { countCords, relicBonus, rollDrop, MAX_RELICS, type Affix, type Relic } from './loot';
 import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
@@ -47,6 +47,7 @@ export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
+      | 'seventh'
       | 'rapture' | 'raptureEnd'
       | 'light' | 'night2' | 'morning' | 'read'
       | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name'
@@ -107,6 +108,8 @@ export interface Game {
   /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
   fifth: { served: number };
   /** Dwelling VI: lights that come unasked and advance nothing. */
+  /** Dwelling VII: the seconds left in it; then, at home, whether Martha and Mary have each done their part. */
+  seventh: { t: number; worked: boolean; prayed: boolean };
   /** Dwelling VI: he is caught up, once in the whole game. No key brings it and it gives nothing. */
   rapture: { done: boolean; nextT: number; t: number };
   sixth: { seen: number; nextT: number; activeT: number; spot: Spot | null; seekT: number };
@@ -210,6 +213,8 @@ export const TAKEN = { word: 240, staff: 170, step: 100, feet: 30 };
 export const TRUST_SECONDS = 5;
 /** How long the dark stays each time it comes back. */
 export const DARK_SECONDS = 60;
+/** How long he is in the seventh dwelling before the bell rings. */
+export const SEVENTH_SECONDS = 45;
 /** How long he is caught up for. */
 export const RAPTURE_SECONDS = 18;
 
@@ -240,6 +245,7 @@ export function newGame(seed: number): Game {
     works: 0, countGiven: false, servedUnseen: false, openT: 0,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
+    seventh: { t: 0, worked: false, prayed: false },
     rapture: { done: false, nextT: 45, t: 0 },
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
     night2: { active: false, t: 0, fightT: 0, falls: 0, trustT: 0 },
@@ -420,6 +426,13 @@ function countWork(g: Game, service = false) {
 /** The seventh dwelling is the same house. The game ends at the first ordinary act of service. */
 function ordinaryWork(g: Game) {
   if (g.cleared !== 6 || g.ended) return;
+  g.seventh.worked = true;
+  together(g);
+}
+
+/** "Marta y María han de andar juntas" (Moradas VII.4): one piece of work and one time of prayer, in either order. */
+function together(g: Game) {
+  if (g.cleared !== 6 || g.ended || !g.seventh.worked || !g.seventh.prayed || g.player.praying) return;
   g.cleared = 7; g.ended = true;
   g.events.push({ type: 'finished' });
 }
@@ -497,6 +510,7 @@ function beginNight(g: Game) {
 }
 
 function beginPrayer(g: Game) {
+  if (g.cleared === 6) g.seventh.prayed = true;
   const v = g.vision;
   g.player.praying = true;
   // Praying after the gate refused him is doing what he was told.
@@ -753,6 +767,27 @@ export function step(g: Game, inp: Input, dt: number): void {
     if (g.rapture.t === 0) g.events.push({ type: 'raptureEnd' });
     return;
   }
+  // In the seventh dwelling he can only walk, and not fast. Nothing comes in and
+  // nothing is asked. Then the bell rings, and he is at home with work to do:
+  // "de esto sirve este matrimonio espiritual: de que nazcan siempre obras" (VII.4).
+  if (g.seventh.t > 0) {
+    const p = g.player, len = Math.hypot(inp.moveX, inp.moveZ);
+    p.recollecting = false;
+    p.moving = len > 0.1;
+    if (p.moving) {
+      const k = (3 * dt) / Math.max(1, len);
+      moveBody(g.level, p, inp.moveX * k, inp.moveZ * k, 0.45);
+      p.face = Math.atan2(inp.moveX, inp.moveZ);
+    }
+    g.seventh.t = Math.max(0, g.seventh.t - dt);
+    if (g.seventh.t === 0) {
+      const o = g.carmel.spots.oratory;
+      travel(g, 'carmel', { x: o.x, z: o.z + 2 * CELL });
+      g.events.push({ type: 'morning' });
+    }
+    return;
+  }
+  together(g);
   stepBrother(g, dt);
   if (g.night2.active && g.night2.fightT > 0) {
     // The struggle. One thing after another stops answering him.
@@ -783,10 +818,14 @@ export function step(g: Game, inp: Input, dt: number): void {
       g.night2.active = false;
       g.cleared = 6;
       g.brother.needs = true; g.brother.waitT = 0;
-      const o = g.carmel.spots.oratory;
-      travel(g, 'carmel', { x: o.x, z: o.z + 2 * CELL });
       g.player.hp = stats(g).maxHp;
-      g.events.push({ type: 'morning' });
+      // He finds himself inside. He did not walk here and could not have.
+      g.depth = 7;
+      g.dwelling = innermostRoom();
+      g.finds = []; g.stands = []; g.seenRooms = new Set([0]);
+      g.seventh = { t: SEVENTH_SECONDS, worked: false, prayed: false };
+      travel(g, 'dwelling', g.dwelling.spots.wayBack);
+      g.events.push({ type: 'seventh' });
     }
     return;
   }
@@ -1261,6 +1300,7 @@ export function restore(g: Game, data: unknown): boolean {
 
 /** One plain sentence saying what to do next. Empty when the game means to give no direction. */
 export function objective(g: Game): string {
+  if (g.seventh.t > 0) return '';
   if (g.ended) return '';
   if (g.night2.active) return g.night2.fightT > 0 && g.night2.fightT < NIGHT2_FIGHT - 40 ? 'This cannot be won. Hold R, be still, and trust.' : '';
   if (g.dark.t > 0) return 'The dark has come back. It will pass. Do not strike the pale ones.';
@@ -1273,7 +1313,10 @@ export function objective(g: Game): string {
       : 'Follow the small flame. It hides if you strike a thought.';
   }
   if (g.zone === 'carmel') {
-    if (g.cleared >= 6) return 'Do the work of the day: sit with your brother, or water the garden.';
+    if (g.cleared >= 6) {
+      if (g.seventh.worked) return 'Kneel a while in the oratory, in the middle of the court.';
+      return g.seventh.prayed ? 'Do the work of the day: sit with your brother, or water the garden.' : 'Do the work of the day, and kneel a while in the oratory. Either may come first.';
+    }
     if (g.brother.needs) return 'Your brother is calling from his cell, in the north-west corner.';
     if (g.cleared === 4 && g.fifth.served < ASKS.length) {
       return g.home.carryingWater || ASKS[g.fifth.served].need !== 'water'

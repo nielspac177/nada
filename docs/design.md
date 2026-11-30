@@ -404,9 +404,33 @@ This replaces what the tables above say about bare blocks, masonry and how much 
 
 **For a Carmelite:** whether the rapture may be shown this way, and whether the log and the friar may stand side by side, since in John the log is the soul.
 
+### The seventh dwelling and the ending (built 2026-11-30)
+
+Checked by Claude against the 1910 Spanish scan, except where it says otherwise.
+
+| What the player sees or hears | Where it comes from |
+|---|---|
+| He finds himself inside. There is no door, in or out | nobody enters by effort: "no door is required to enter it" (Moradas VII.2.2, from the ledger, English only, not re-checked) |
+| Two windows, two beams, one light on the floor | "como si en una pieza estuviesen dos ventanas por donde entrase gran luz; anque entra dividida, se hace todo una luz" (VII.2) |
+| No music | "solo El y el alma se gozan con grandísimo silencio" (VII.3) |
+| Beasts heard a long way off; nothing comes in | "fieras ponzoñosas, y se oye el ruido, naide entra" (VII.2, from the ledger, not re-checked) |
+| The palace is no longer on the skyline | the game's own: this is inside it |
+| After 45 seconds the bell rings and he is at home with work to do | "de esto sirve este matrimonio espiritual: de que nazcan siempre obras, obras" (VII.4). The bell and the time are the game's. |
+| The game ends after one piece of work and one time of prayer, in either order | "Marta y María han de andar juntas" (VII.4) |
+| Light rain on the well on the last morning | "como si cayendo agua del cielo en un río ú fuente, adonde queda hecho todo agua" (VII.2). The well stands in for the "fuente". |
+| The size of the room, the gold of the light, walls almost like water, the sky after Turner | the game's own |
+
+**There is no figure in the light,** of God or of the King. Nothing is said, given or counted in the room. He can only walk, slowly; no key does anything else. If the game is closed there, it opens again at home in the morning. The part of the ending already done that morning (work or prayer) is not saved, so closing the game then means doing it again.
+
+**Prayer is not a technique here either.** Kneeling once is enough. How long he kneels makes no difference, and the order does not matter.
+
+**Two things still at odds with the texts, for the owner.** The dark still returns in the Carmel on the last morning ("until the end of the game", the owner's earlier request), while John has peace after the second night. Teresa does say that the creatures gather again for a short while in those who have reached this dwelling (VII.4.1, from the ledger, not re-checked), so it may stand.
+
+**For a Carmelite:** whether the spiritual marriage may be shown at all, even as an empty room and light.
+
 ### The painted skies (2026-11-30, owner's request)
 
-The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V) and El Greco (VI). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.
+The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V), El Greco (VI) and Turner (VII). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.
 
 ### The shape of the castle (built 2026-11-30, owner's decision)
 

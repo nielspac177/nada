@@ -114,6 +114,8 @@ const ES: Record<string, string> = {
   // What to do next
   'Your brother is awake in his cell, to the north-west.': 'Tu hermano está despierto en su celda, al noroeste.',
   'Nothing here answers. A bell is ringing at home.': 'Aquí nada responde. En casa suena una campana.',
+  'Do the work of the day, and kneel a while in the oratory. Either may come first.': 'Haz el trabajo del día y arrodíllate un rato en el oratorio. Puedes empezar por cualquiera de los dos.',
+  'Kneel a while in the oratory, in the middle of the court.': 'Arrodíllate un rato en el oratorio, en medio del patio.',
   'Do the work of the day: sit with your brother, or water the garden.': 'Haz el trabajo del día: siéntate con tu hermano o riega el huerto.',
   'Your brother is calling from his cell, in the north-west corner.': 'Tu hermano llama desde su celda, en la esquina noroeste.',
   'A brother is waiting on the bench by the garden.': 'Un hermano espera en el banco junto al huerto.',

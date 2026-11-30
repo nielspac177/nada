@@ -15,6 +15,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- The seventh dwelling. After the second night the friar finds himself in one clear room with no door, where light from two windows becomes one (*Moradas* VII.2). He can only walk. Then the bell rings and he is at home. Light rain falls on the well that morning.
+- The game now ends with one piece of work and one time of prayer, in either order: "Marta y María han de andar juntas" (VII.4). Before, one piece of work was enough.
 - The ruins are crystal throughout, cut like a stone, with the painted sky in its facets. In the first two dwellings pitch lies over it in ragged black coats. The crystal is clearer in each dwelling, until one sees through the walls almost as through water.
 - The sixth dwelling has a plan of its own, wide under high walls, with sparks that go out and flashes that make no sound (*Moradas* VI.2).
 - Once in the game, in the sixth dwelling, the friar may be caught up for a short time. It cannot be brought on, nothing answers the player while it lasts, and it gives nothing. Where the system asks for less motion, the view hardly moves.

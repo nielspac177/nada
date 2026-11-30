@@ -111,7 +111,7 @@ async function main() {
   hud.setResume(g.cleared, startAgain);
   document.getElementById('end-again')?.addEventListener('click', startAgain);
   wireTitle(g, SAVE_KEY);
-  const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
+  const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling', ''];
   let world: World = buildWorld(g.level, 1, lookFor(g.level.kind, g.depth), g.cleared);
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
@@ -143,7 +143,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0, beastT = 5;
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
@@ -155,7 +155,7 @@ async function main() {
         rebuildWorld();
         // Coming home through the narrow gate: the line about the gate stays up, the place name would wipe it.
         if (passedGate) passedGate = false;
-        else hud.toast(g.zone === 'carmel' ? 'The Carmel.' : `${DWELLING[g.depth]}${g.night.active ? ', in the night.' : '.'}`);
+        else if (g.seventh.t <= 0) hud.toast(g.zone === 'carmel' ? 'The Carmel.' : `${DWELLING[g.depth]}${g.night.active ? ', in the night.' : '.'}`);
         if (g.zone === 'carmel') save();
         break;
       case 'swing': sound.swing(); break;
@@ -248,7 +248,7 @@ async function main() {
       case 'darkLifts': sound.bell(true); hud.toast('It has passed.', 5); break;
       case 'fall': hud.flash(); hud.toast('You fall. You come to where the night began.', 7); break;
       case 'morning':
-        hud.setNight(false); hud.setHeld(false); sound.setNight(false); sound.bell();
+        hud.setRapture(false); hud.setNight(false); hud.setHeld(false); sound.setNight(false); sound.bell();
         sunriseT = SUNRISE; hud.sunrise();
         hud.say(null);
         hud.toast('Morning in the Carmel. The bell is ringing, and your brother is awake.', 10);
@@ -257,6 +257,10 @@ async function main() {
       case 'quiet': sound.bell(true); hud.say(QUOTES.quiet, 12); break;
       case 'served': hud.toast(ASKS[(g.fifth.served - 1) % ASKS.length].after, 6); save(); break;
       case 'vision': hud.setVision(true); hud.say(null); break;
+      case 'seventh':
+        hud.setNight(false); hud.setHeld(false); sound.setNight(true); hud.say(null); hud.setRapture(true);
+        save();
+        break;
       case 'rapture': hud.say(null); hud.setRapture(true); save(); break;
       case 'raptureEnd': hud.setRapture(false); hud.toast('You are standing where you were. Your hands are cold.', 8); break;
       case 'light': hud.say(null); break;
@@ -340,7 +344,7 @@ async function main() {
     // Dusk and the nights are dark, but there is fighting in them, so the eye is given a little more.
     // By day the ruins are given more than the Carmel too: they were darker than their own nights, and the friar was lost among the creatures.
     const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : g.dark.t > 0 ? 2.0
-      : g.rapture.t > 0 ? 2.1 : (g.zone === 'dwelling' ? 1.7 : 1.1) + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
+      : g.seventh.t > 0 ? 1.0 : g.rapture.t > 0 ? 2.1 : (g.zone === 'dwelling' ? 1.7 : 1.1) + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).
@@ -354,7 +358,7 @@ async function main() {
     stage.light.target.position.set(p.x, 0, p.z);
 
     stage.fill.position.set(p.x, 3.4, p.z);
-    const fillGoal = g.zone !== 'dwelling' ? 0 : g.night2.active ? (g.night2.fightT > 0 ? 7 : 0) : // enough to see the friar and the log, no more
+    const fillGoal = g.zone !== 'dwelling' || g.seventh.t > 0 ? 0 : g.night2.active ? (g.night2.fightT > 0 ? 7 : 0) : // enough to see the friar and the log, no more
       g.night.active || g.dusk.t > 0 ? 9 : 16;
     stage.fill.intensity += (fillGoal - stage.fill.intensity) * (1 - Math.exp(-1.5 * dt));
 
@@ -414,7 +418,9 @@ async function main() {
       // Moradas I.2 and II.1: in the first dwelling they "son como mudos, que no oyen"; in the second
       // "andan los golpes y la artillería de manera, que no lo puede el alma dejar de oir".
       const day = g.zone === 'dwelling' && !g.night.active && !g.night2.active;
-      sound.setDeaf(day && g.depth === 1);
+      // "con grandísimo silencio" (VII.3); and outside, "fieras ponzoñosas, y se oye el ruido, naide entra" (VII.2).
+      sound.setDeaf(g.seventh.t > 0 || (day && g.depth === 1));
+      if (g.seventh.t > 0 && (beastT -= dt) <= 0) { beastT = 8 + Math.random() * 5; sound.beasts(); }
       if (day && g.depth === 2 && (cannonT -= dt) <= 0) {
         cannonT = 5 + Math.random() * 11;
         sound.cannon(); shake = Math.max(shake, 0.05);
