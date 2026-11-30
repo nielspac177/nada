@@ -18,8 +18,7 @@ credit, link to the licence and say what you changed.
   Spanish (`src/sim/finds.ts`, `src/sim/finds.es.ts`, `src/i18n.ts` and the
   like). These are invented for the game. They are not the words of any saint.
 - The design notes in `docs/`.
-- The drawings, films and painted skies made for this game
-  (`public/vision/`, `public/sky/`), together with the narration written for
+- The drawings and films made for this game (`public/vision/`), together with the narration written for
   the films. They were made with generative tools, as [CREDITS.md](CREDITS.md)
   records. In some countries such images may not be protected by copyright at
   all; where they are, this licence applies.

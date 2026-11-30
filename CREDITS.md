@@ -27,9 +27,9 @@ Files are in `public/audio/`. The first five were retrieved on 2026-11-28 and re
 | `priamell.mp3` | *Das erst Priamell*, lute (Jud_1523-2, no. 19), Leon Jänicke, E-LAUTE project | https://doi.org/10.48436/q84xc-z1g93 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); this MP3 is shared under the same licence |
 | `sarabande.mp3` | J. S. Bach, Cello Suite no. 1 (BWV 1007), *Sarabande*, John Michel | https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Sarabande.ogg | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); this MP3 is shared under the same licence |
 
-## Drawings, films and skies
+## Drawings and films
 
-The four ink drawings and their short films in `public/vision/`, and the two painted skies in `public/sky/`, were generated on 2026-11-28 with Higgsfield (Nano Banana for the stills, Seedance 2.0 for the motion) from prompts written for this game. They are not historical works. The view of the crucifix follows a sketch St John of the Cross is said to have made; the drawing here is new.
+The four ink drawings and their short films in `public/vision/` were generated on 2026-11-28 with Higgsfield (Nano Banana for the stills, Seedance 2.0 for the motion) from prompts written for this game. They are not historical works. The view of the crucifix follows a sketch St John of the Cross is said to have made; the drawing here is new.
 
 The films also carry:
 
