@@ -68,8 +68,8 @@ const STYLES: Record<number, SkyStyle> = {
     long: 150, wide: 24, lean: 0.75, wander: 0.9, broken: 9, size: 3072,
     eddies: [{ x: 0.1, y: 0.42, r: 0.09, turn: 1 }, { x: 0.36, y: 0.5, r: 0.08, turn: 1 }, { x: 0.61, y: 0.4, r: 0.1, turn: 1 }, { x: 0.86, y: 0.5, r: 0.08, turn: 1 }] },
   // VII. Nothing but brightness, after Turner's last skies.
-  7: { bands: [[246, 214, 158], [240, 218, 176], [222, 212, 190], [190, 198, 204]], clouds: [[255, 236, 190], [244, 206, 150], [212, 214, 214]], cover: 0.5,
-    long: 90, wide: 26, lean: 0.1, wander: 0.8, eddies: [], broken: 8 },
+  7: { bands: [[255, 190, 78], [250, 196, 112], [226, 178, 168], [120, 158, 206]], clouds: [[255, 224, 130], [246, 160, 78], [226, 168, 170], [142, 178, 214]], cover: 0.55,
+    long: 110, wide: 18, lean: 0.12, wander: 1.1, eddies: [], broken: 16 },
   // I. Smoke and umber, laid on thick, after Goya's late walls.
   1: { bands: [[122, 78, 42], [84, 56, 36], [50, 38, 30], [28, 23, 21]], clouds: [[150, 104, 60], [64, 48, 38], [36, 29, 26]], cover: 0.8,
     long: 62, wide: 24, lean: -0.5, wander: 2.2, eddies: [], broken: 7 },
@@ -130,16 +130,40 @@ export function paintSky(depth: number): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   const rng = makeRng(key * 7919), noise = makeNoise(key);
 
-  /** The canvas is gathered in toward the top of the dome. This is how much, at a given height. */
-  const gathered = (y: number) => Math.max(0.25, Math.sin(Math.max(0.01, y) * SKY_SPAN));
-  /** How far a point is from a light, where 1 is the edge of its glow, and which way. */
-  const fromLight = (l: Light, x: number, y: number) => {
-    let dx = x - l.x;
-    if (dx > 0.5) dx -= 1; else if (dx < -0.5) dx += 1;
-    dx *= (W / H) * gathered(l.y); // so that it is round when seen from below
-    const dy = y - l.y, d = Math.hypot(dx, dy) || 1e-6;
-    return { d: d / (l.r * (W / H)), dx: dx / d, dy: dy / d };
+  // The canvas is laid over a dome, which narrows toward its top, as the land does on a
+  // map of the world. So round things are measured on the dome and not on the canvas:
+  // otherwise the moon is an egg.
+  type V3 = readonly [number, number, number];
+  const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  /** A point of the canvas on the dome, with the ways that are right and down on the canvas there. */
+  const onDome = (x: number, y: number) => {
+    const th = Math.max(1e-4, y * SKY_SPAN), ph = x * Math.PI * 2;
+    const st = Math.sin(th), ct = Math.cos(th), sp = Math.sin(ph), cp = Math.cos(ph);
+    return { at: [st * cp, ct, st * sp] as V3, right: [-sp, 0, cp] as V3, down: [ct * cp, -st, ct * sp] as V3 };
   };
+  type Place = ReturnType<typeof onDome>;
+  /** Pixels of the canvas for one radian of the dome, going down it. */
+  const perRadian = H / SKY_SPAN;
+  /** How many pixels across the canvas are as long, on the dome, as one pixel down it. */
+  const across = (y: number) => W / (Math.PI * 2 * perRadian) / Math.max(0.08, Math.sin(Math.max(0.01, y) * SKY_SPAN));
+  /** How far `p` is from `from`, in radians, and which way that leads: dx is right, dy is down. */
+  const away = (p: Place, from: V3) => {
+    const c = Math.min(1, Math.max(-1, dot(p.at, from))), d = Math.acos(c), s = Math.sin(d) || 1e-6;
+    // The way from `from` to the point, carried on past it.
+    return { d, dx: -dot(p.right, from) / s, dy: -dot(p.down, from) / s };
+  };
+  /** The point of the canvas, in pixels, at `r` radians from a light, in direction `a`. Near the light's own x, not wrapped. */
+  const round = (l: Light, a: number, r: number): [number, number] => {
+    const c = onDome(l.x, l.y), ca = Math.cos(a) * Math.sin(r), sa = Math.sin(a) * Math.sin(r), cr = Math.cos(r);
+    const v = [0, 1, 2].map((i) => c.at[i] * cr + c.right[i] * ca + c.down[i] * sa);
+    let x = Math.atan2(v[2], v[0]) / (Math.PI * 2) - l.x;
+    x -= Math.round(x);
+    return [(l.x + x) * W, (Math.acos(Math.min(1, Math.max(-1, v[1]))) / SKY_SPAN) * H];
+  };
+  /** The radius of a light's glow, in radians. */
+  const glowOf = (l: Light) => (l.r * W) / perRadian;
+  const lights = (style.lights ?? []).map((l) => ({ l, at: onDome(l.x, l.y).at, glow: glowOf(l) }));
+  const eddies = style.eddies.map((e) => ({ e, at: onDome(e.x, e.y).at, r: (e.r * W) / perRadian }));
 
   const colourAt = (x: number, y: number): RGB => {
     const up = Math.min(1, Math.max(0, (HORIZON - y) / HORIZON)) * (style.bands.length - 1);
@@ -150,40 +174,40 @@ export function paintSky(depth: number): THREE.CanvasTexture {
       const which = Math.min(style.clouds.length - 1, Math.floor(noise(x, y + 3, 9) * 1.3 * style.clouds.length));
       c = mix(c, style.clouds[which], Math.min(0.9, (cloud - edge) * 4));
     }
-    for (const l of style.lights ?? []) {
-      const at = fromLight(l, x, y);
-      if (at.d >= 1) continue;
-      if (!l.crescent && at.d < 0.26) c = l.core; // the moon's shape is painted last
-      else c = mix(c, l.halo, Math.min(0.92, (1 - at.d) * 1.25) * (0.78 + 0.22 * Math.sin(at.d * 22))); // rings of paint
+    const here = onDome(x, y);
+    for (const { l, at, glow } of lights) {
+      const d = away(here, at).d / glow;
+      if (d >= 1) continue;
+      if (!l.crescent && d < 0.26) c = l.core; // the moon's shape is painted last
+      else c = mix(c, l.halo, Math.min(0.92, (1 - d) * 1.25) * (0.78 + 0.22 * Math.sin(d * 22))); // rings of paint
     }
     // Below the horizon it dims, but not to black: it can be seen through the clearer walls.
     return y > HORIZON ? mix(c, mix([0, 0, 0], style.bands[0], 0.45), Math.min(1, (y - HORIZON) * 6)) : c;
   };
 
+  /** Which way the paint runs, as it looks on the dome. */
   const angleAt = (x: number, y: number): number => {
+    const here = onDome(x, y);
     const a = style.lean + (noise(x, y + 11, 4) - 0.5) * 2 * style.wander;
     let vx = Math.cos(a), vy = Math.sin(a);
-    for (const e of style.eddies) {
-      let dx = x - e.x;
-      if (dx > 0.5) dx -= 1; else if (dx < -0.5) dx += 1;
-      dx *= W / H; // measure both ways in canvas heights, so the eddy is round
-      const dy = y - e.y, r = e.r * (W / H), d = Math.hypot(dx, dy) || 1e-6;
-      const pull = 3.2 * Math.exp(-((d / r) ** 2));
-      vx += (-dy / d) * e.turn * pull; vy += (dx / d) * e.turn * pull;
+    for (const { e, at, r } of eddies) {
+      const to = away(here, at), pull = 3.2 * Math.exp(-((to.d / r) ** 2));
+      vx += -to.dy * e.turn * pull; vy += to.dx * e.turn * pull;
     }
-    for (const l of style.lights ?? []) {
-      const at = fromLight(l, x, y);
-      if (at.d > 1.5) continue;
-      const pull = 6 * Math.min(1, (1.5 - at.d) * 2); // round it, and nothing else, inside its glow
-      vx += -at.dy * pull; vy += at.dx * pull;
+    for (const { at, glow } of lights) {
+      const to = away(here, at), d = to.d / glow;
+      if (d > 1.5) continue;
+      const pull = 6 * Math.min(1, (1.5 - d) * 2); // round it, and nothing else, inside its glow
+      vx += -to.dy * pull; vy += to.dx * pull;
     }
     return Math.atan2(vy, vx);
   };
 
   const stroke = (px: number, py: number, length: number, width: number, alpha: number) => {
     // A stroke that begins in a light's glow stays in it, or the light would trail off across the sky.
-    for (const l of style.lights ?? []) {
-      if (fromLight(l, px / W, py / H).d < 1.1) { length = Math.min(length, l.r * W * 0.55); width = Math.min(width, l.r * W * 0.16); }
+    const start = onDome(px / W, py / H);
+    for (const { l, at, glow } of lights) {
+      if (away(start, at).d / glow < 1.1) { length = Math.min(length, l.r * W * 0.55); width = Math.min(width, l.r * W * 0.16); }
     }
     const base = colourAt(px / W, py / H);
     const shift = rng.range(-style.broken, style.broken);
@@ -194,7 +218,7 @@ export function paintSky(depth: number): THREE.CanvasTexture {
     for (let s = 0; s < 5; s++) {
       pts.push([x, y]);
       const a = angleAt((((x / W) % 1) + 1) % 1, y / H);
-      x += Math.cos(a) * length / 4; y += Math.sin(a) * length / 4;
+      x += (Math.cos(a) * length / 4) * across(y / H); y += Math.sin(a) * length / 4;
     }
     const draw = (dx: number, dy: number, w: number, colour: string) => {
       ctx.strokeStyle = colour; ctx.lineWidth = w;
@@ -202,7 +226,7 @@ export function paintSky(depth: number): THREE.CanvasTexture {
       pts.forEach(([ax, ay], i) => (i ? ctx.lineTo(ax + dx, ay + dy) : ctx.moveTo(ax + dx, ay + dy)));
       ctx.stroke();
     };
-    const reach = length + width;
+    const reach = length * across(Math.max(0, py - length) / H) + width;
     for (const wrap of px < reach ? [0, W] : px > W - reach ? [0, -W] : [0]) {
       draw(wrap, 0, width, css(c, 0, alpha));
       // The ridge of paint: lit on its upper edge, shadowed on its lower.
@@ -223,42 +247,50 @@ export function paintSky(depth: number): THREE.CanvasTexture {
 
   // Last, short strokes round each light, so that its rings read.
   for (const l of style.lights ?? []) {
-    const reach = l.r * W, n = Math.round(90 + l.r * 5200), wider = 1 / gathered(l.y);
+    const reach = l.r * W, n = Math.round(90 + l.r * 5200);
     // Every stroke turns away from the middle, so the middle itself is laid in first, as one dab.
-    if (!l.crescent) {
-      ctx.fillStyle = css(l.core, 0, 1);
-      for (const wrap of [-W, 0, W]) { ctx.beginPath(); ctx.ellipse(l.x * W + wrap, l.y * H, reach * 0.24 * wider, reach * 0.24, 0, 0, Math.PI * 2); ctx.fill(); }
+    // For the moon it is the colour of its glow: its own shape comes after.
+    ctx.fillStyle = css(l.crescent ? mix(l.halo, colourAt(l.x, l.y), 0.5) : l.core, 0, 1);
+    for (const wrap of [-W, 0, W]) {
+      ctx.beginPath();
+      for (let k = 0; k < 40; k++) { const [x, y] = round(l, (k / 40) * Math.PI * 2, glowOf(l) * 0.24); ctx.lineTo(x + wrap, y); }
+      ctx.fill();
     }
     for (let i = 0; i < n; i++) {
-      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.range(l.crescent ? 0 : 0.03, 1)) * reach;
-      stroke((((l.x * W + Math.cos(a) * r * wider) % W) + W) % W, l.y * H + Math.sin(a) * r, Math.min(reach * 0.5, style.long * 0.5 * scale), style.wide * 0.6 * scale, 0.95);
+      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.range(l.crescent ? 0 : 0.03, 1)) * glowOf(l);
+      const [x, y] = round(l, a, r);
+      stroke(((x % W) + W) % W, y, Math.min(reach * 0.5, style.long * 0.5 * scale), style.wide * 0.6 * scale, 0.95);
     }
   }
 
-  // The moon's own shape goes on over everything: a disc, then the bite, in the colour of its glow.
+  // The moon's own shape goes on over everything. Only the crescent is painted: what
+  // is inside its curve is the same glow as outside it.
   for (const l of style.lights ?? []) {
     if (!l.crescent) continue;
-    const r = l.r * W * 0.46, wider = 1 / gathered(l.y), cx = l.x * W, cy = l.y * H;
-    const disc = (x: number, y: number, size: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, size * wider, size, 0, 0, Math.PI * 2); ctx.fill(); };
-    disc(cx, cy, r, css(l.core, 0, 1));
-    // A few curved touches along the lit edge, so that it is painted and not cut out.
-    ctx.lineWidth = r * 0.07;
+    const size = glowOf(l) * 0.46;
+    /** Part of a circle, measured in moons from the moon's middle. */
+    const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+      const path = new Path2D();
+      for (let k = 0; k <= 72; k++) {
+        const a = a0 + ((a1 - a0) * k) / 72, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        path.lineTo(...round(l, Math.atan2(y, x), Math.hypot(x, y) * size));
+      }
+      return path;
+    };
+    ctx.save();
+    const outside = new Path2D();
+    outside.rect(0, 0, W, H);
+    outside.addPath(arc(-0.44, -0.16, 0.84, 0, Math.PI * 2));
+    ctx.clip(outside, 'evenodd');
+    const disc = arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fillStyle = css(l.core, 0, 1);
+    ctx.fill(disc);
+    ctx.clip(disc);
+    // Curved touches along it, so that it is painted and not cut out.
+    ctx.lineWidth = size * perRadian * 0.07;
     for (let k = 0; k < 9; k++) {
       ctx.strokeStyle = css(l.core, k % 2 ? 26 : -26, 0.8);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r * (0.95 - k * 0.07) * wider, r * (0.95 - k * 0.07), 0, -1.2 + k * 0.05, 1.5 - k * 0.04);
-      ctx.stroke();
-    }
-    // The bite stays inside the disc.
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.01 * wider, r * 1.01, 0, 0, Math.PI * 2); ctx.clip();
-    const bite = mix(l.halo, [176, 196, 150], 0.45);
-    disc(cx - r * 0.44 * wider, cy - r * 0.16, r * 0.84, css(bite, 0, 1));
-    for (let k = 0; k < 7; k++) {
-      ctx.strokeStyle = css(bite, k % 2 ? 14 : -14, 0.8);
-      ctx.beginPath();
-      ctx.ellipse(cx - r * 0.44 * wider, cy - r * 0.16, r * (0.78 - k * 0.11) * wider, r * (0.78 - k * 0.11), 0, k, k + 4.2);
-      ctx.stroke();
+      ctx.stroke(arc(0, 0, 0.95 - k * 0.07, -1.9 + k * 0.05, 2.2 - k * 0.04));
     }
     ctx.restore();
   }

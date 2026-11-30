@@ -22,6 +22,12 @@ import type { Look } from './looks';
 import { SKY_SPAN, paintSky } from './sky';
 
 type Uniform = ReturnType<typeof import('three/tsl').uniform<'float', number>>;
+type Vec = typeof positionWorld;
+
+/** Where the painted sky is, looking one way. */
+const skyToward = (way: Vec) =>
+  vec2(atan(way.z, way.x.negate()).div(Math.PI * 2), float(1).sub(acos(way.y.clamp(0, 1)).div(SKY_SPAN)));
+const mirrored = (gaze: Vec, face: Vec) => gaze.sub(face.mul(gaze.dot(face).mul(2)));
 
 export interface CrystalOptions {
   /** How much of the inner light is seen: 1 by day, almost none in the nights. */
@@ -76,9 +82,7 @@ export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 
 
   // The painted sky, a little blurred, seen in each facet.
   const facing = gaze.negate().dot(facet).clamp(0, 1);
-  const bounce = gaze.sub(facet.mul(gaze.dot(facet).mul(2)));
-  const skyAt = vec2(atan(bounce.z, bounce.x.negate()).div(Math.PI * 2), float(1).sub(acos(bounce.y.clamp(0, 1)).div(SKY_SPAN)));
-  const shine = texture(paintSky(look.sky), skyAt).level(float(2.5)).rgb.mul(sky).mul(facing.oneMinus().pow(1.6).mul(1.25).add(0.22));
+  const shine = texture(paintSky(look.sky), skyToward(mirrored(gaze, facet))).level(float(2.5)).rgb.mul(sky).mul(facing.oneMinus().pow(1.6).mul(1.25).add(0.22));
 
   const glow = color(look.crystal).mul(look.glow * tone).mul(light).mul(facing.pow(1.5).mul(0.75).add(0.1)).mul(veil.pow(3).mul(1.5).add(depths.pow(2).mul(0.55)).add(0.03));
   const edge = color(look.crystal).mul(ridge).mul(light).mul(0.22 * tone);
@@ -91,6 +95,15 @@ export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 
     : float(0);
   const bare = float(1).sub(tar.mul(float(1).sub(glimpse.mul(0.94))));
 
+  // The pitch is black, but wet: its runs and lumps, and the shape under it, catch a
+  // little of the sky. Otherwise it is a hole in the picture. How it shines is the game's.
+  const lump = vec3(mx_noise_float(p.mul(vec3(2.3, 0.8, 2.3))), mx_noise_float(p.mul(vec3(2.3, 1.1, 2.3)).add(19)).mul(0.6), mx_noise_float(p.mul(vec3(2.3, 0.8, 2.3)).add(43)));
+  const wet = cover > 0 ? normalize(normalWorld.add(lump.mul(0.55))) : normalWorld;
+  const grazing = gaze.negate().dot(wet).clamp(0, 1).oneMinus();
+  const gloss = cover > 0
+    ? texture(paintSky(look.sky), skyToward(mirrored(gaze, wet))).level(float(4)).rgb.mul(sky).mul(grazing.pow(2.5).mul(0.42).add(0.035))
+    : vec3(0);
+
   // What is behind, bent by the facet. Glass takes a little of its colour from the air of the place.
   const seen = through && clear > 0.05;
   const turned = facet.transformDirection(cameraViewMatrix).xy.sub(normalWorld.transformDirection(cameraViewMatrix).xy);
@@ -101,9 +114,33 @@ export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 
 
   // In a glimpse the cut of the stone shows where the pitch was, and not only its light.
   const coat = float(1).sub(bare);
-  mat.normalNode = normalize(mix(facet, normalWorld, coat)).transformDirection(cameraViewMatrix);
+  mat.normalNode = normalize(mix(facet, wet, coat)).transformDirection(cameraViewMatrix);
   mat.colorNode = mix(body.mul(tone * 0.8 * (seen ? 1 - 0.85 * clear : 1)), color(0x0d0b0a), coat);
   mat.roughnessNode = mix(float(tone < 0.6 ? Math.max(0.5, look.wallRoughness) : look.wallRoughness), float(0.3), coat); // a polished floor flares
-  mat.emissiveNode = glow.mul(glimpse.mul(1.5).add(seen ? 1 - 0.5 * clear : 1)).add(edge).add(shine.mul((0.35 + 0.65 * tone) * (seen ? 1 - 0.35 * clear : 1))).add(behind).mul(bare);
+  mat.emissiveNode = glow.mul(glimpse.mul(1.5).add(seen ? 1 - 0.5 * clear : 1)).add(edge).add(shine.mul((0.35 + 0.65 * tone) * (seen ? 1 - 0.35 * clear : 1))).add(behind).mul(bare).add(gloss.mul(coat));
+  return mat;
+}
+
+/**
+ * The same crystal a long way off: the King's palace on the skyline. Only the sky is
+ * ever behind it, so it is seen through by showing the sky again, bent by each face.
+ * That costs far less than real glass. `near` is how little air there is in between, 0 to 1.
+ */
+export function farCrystalMaterial(look: Look, sky: Uniform, near: number): THREE.MeshBasicNodeMaterial {
+  const mat = new THREE.MeshBasicNodeMaterial();
+  mat.fog = false;
+  const p = positionWorld, gaze = normalize(p.sub(cameraPosition));
+  // Cut large, so that it can be made out from far off.
+  const cell = vec3(p.dot(vec3(0.86, 0.42, 0.29)), p.dot(vec3(-0.47, 0.8, 0.37)), p.dot(vec3(0.21, -0.43, 0.88))).mul(0.16);
+  const lean = vec3(mx_cell_noise_float(cell), mx_cell_noise_float(cell.add(17.3)), mx_cell_noise_float(cell.add(41.7))).sub(0.5);
+  const facet = normalize(normalWorld.add(lean.mul(0.7)));
+  const facing = gaze.negate().dot(facet).clamp(0, 1);
+  const painted = (way: Vec, blur: number) => texture(paintSky(look.sky), skyToward(way)).level(float(blur)).rgb.mul(sky);
+  const through = painted(normalize(gaze.add(facet.mul(-0.35))), 2).mul(mix(color(0xffffff), color(look.crystal), 0.2)).mul(0.9);
+  const shine = painted(mirrored(gaze, facet), 2).mul(facing.oneMinus().pow(2).mul(1.5).add(0.2));
+  // The light inside is strongest there, at the King's own house.
+  const glow = color(look.crystal).mul(facing.pow(3).mul(0.05).add(lean.x.add(0.5).pow(9).mul(0.75)).add(0.012));
+  const clear = p.y.div(60).clamp(0, 1).mul(0.45).add(0.45).mul(near);
+  mat.colorNode = mix(color(look.air), through.add(shine).add(glow), clear);
   return mat;
 }

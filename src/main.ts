@@ -133,7 +133,7 @@ async function main() {
     if (g.night.active) { hud.setNight(true); sound.setNight(true); }
     hud.toast('The Carmel, at dusk. The gate is under the bell, to the north.', 7);
   });
-  let retro = true;
+  let retro = false;
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyP') { retro = !retro; stage.setRetro(retro); } });
 
   const rebuildWorld = () => {

@@ -385,6 +385,7 @@ This replaces what the tables above say about bare blocks, masonry and how much 
 |---|---|
 | Walls, arches, columns, doorways and rubble are all crystal | "un castillo todo de diamante ú muy claro cristal" (Moradas I.1, checked in Spanish) |
 | In I and II, pitch lies over it as a black coat with ragged edges; from III on there is none | "quitar esta pez de este cristal" (I.2, checked). How much lies where is the game's. |
+| The pitch is wet and catches a little of the sky; in the nights almost none | the game's own, so that the shapes under it can be made out. It is still black. |
 | Warm light inside, the same under the pitch | the sun "no pierde su resplandor" (I.2, checked). Its warmth is the game's. |
 | In I and II the floor is earth; from III on it is crystal | the game's own |
 | **The crystal is clearer in each dwelling, until it is almost like water** | **the owner's wish, not Teresa's.** She does not say how clear each dwelling is. It goes with the light reaching further the nearer one is, but she says that only of the first dwellings and, the other way round, of the seventh. |
@@ -466,6 +467,8 @@ The skies of the ruins are a manner of painting and mean nothing. They are paint
 | III: square, even, the same on both sides | the well-ordered household (III.1; see that dwelling's table) |
 | IV: few rooms, and wide | the game's, after the basin that grows as it fills (IV.3 in the ledger, English only, not checked by Claude) |
 | That the palace can be seen from outside at all, its battlements, its colour | the game's own |
+| The palace is cut crystal, and the sky shows through it | "todo de diamante ú muy claro cristal" (Moradas I.1) is said of the whole castle. How clear the palace looks from far off is the game's. |
+| From behind, a faint veil of light in the doorway home | the game's own, so that the doorway does not look empty |
 
 **It must not become a bar toward union.** The palace has no number, no name on the map and no distance on screen. It is hidden at dusk, in both nights and when the dark returns. It cannot be reached on foot. Being near is not being let in: "por diligencias que nosotros hagamos, no podemos entrar" (V.1, said of the cellar; checked in Spanish). It moves with the dwelling, never with anything the player does inside one. If players come to read it as a score, take it out.
 

@@ -9,7 +9,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - On the last morning, reloading no longer forgets whether the friar has already worked or prayed.
 - If the page is reloaded during the first night, the third dwelling keeps its side-room finds and its candle stands. Candles already lit come back unlit.
 - In a glimpse, the crystal that was under the pitch shows its cut faces. Before, it showed its light but stayed flat.
-- Two edge calculations in the crystal could look wrong on devices without WebGPU. Not yet tried on one.
+- Two edge calculations in the crystal could look wrong on devices without WebGPU. Since tried with WebGL2 on a computer, not on such a device.
 - If the second dwelling's gate is waiting for the friar to pray, going out again always leads to that same dwelling. After a visit to the first dwelling, or a fall there, the first one's map appeared instead; after a reload, a new map did.
 - A glimpse ends when the first night falls or the friar goes home. Before, if the first night fell during a glimpse, no creature attacked all night. A quiet now also ends when he goes home.
 - The volume control now sets how loud the films are through the same mixer as the music, because iPhones ignore a volume set on the film itself. Not yet tried on an iPhone.
@@ -22,6 +22,13 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - At home, the objective now says which dwelling is behind you and which one the gate opens on.
 
 ### Changed
+- The game opens with a sharp picture, so that the paint and the cut of the crystal can be seen. Before, it opened in retro mode: a small picture, 420 points on its shorter side, with large hard pixels. `P` still turns that on. There is a limit to how fine the picture is, lower on phones. If the game runs slowly it draws a smaller picture by itself, and goes back if that does not help.
+- The moon is a crescent and no longer an egg, and stars, eddies and brush strokes keep their shape all over the sky: they are now measured on the dome and not on the flat canvas.
+- The pitch of the first two dwellings is still black, but wet. It catches a little of the sky, so the arches under it can be made out.
+- The King's palace is cut crystal, with the sky showing through it.
+- The seventh dwelling's sky has gold, rose and blue in it.
+- From behind, the lit doorway home has a faint veil of light in it. Before, it looked empty. The friar can still be seen through it.
+- Thoughts no longer cover one another or the other text, as long as there is room. Place names and messages have a dark backing.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
@@ -50,6 +57,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The ruins are properly lit. They were shown darker than their own nights. Now the shadows keep their detail, the fog is thinner so the next room can be seen, and a soft light goes with the friar so he and the creatures round him can always be made out.
 
 ### Added
+- `?webgl=1` in the address draws with WebGL2, for testing.
 - `?mute=1` in the address opens the game with no sound.
 - A licence: MIT for the code, CC BY 4.0 for the game's own writing and art.
 - README, contributing notes and a citation file.

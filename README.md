@@ -52,6 +52,7 @@ the word NADA and a Begin button.
 | X | lay a relic down; next reading, while one plays at the lectern; at the gate at home, go back to another dwelling |
 | M | map |
 | N | sound on or off |
+| P | retro picture, with large pixels, on or off |
 | - and = | softer, louder |
 
 On a phone the left thumb walks, a drag looks, and buttons do the rest.

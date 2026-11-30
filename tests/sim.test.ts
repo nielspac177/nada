@@ -6,6 +6,8 @@ import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
+import { clearSpot } from '../src/place';
+import { SCALES, SLOW_MS, WINDOW, keepPace, newPace, pixelRatioFor } from '../src/render/pace';
 import { MUSIC, nextTrack, readVolume, USUAL_VOLUME } from '../src/audio';
 import credits from '../CREDITS.md?raw';
 import i18n from '../src/i18n.ts?raw';
@@ -1832,6 +1834,71 @@ describe('the volume', () => {
     for (const bad of [null, '', ' ', 'loud', 'NaN', '-1', '7', 'Infinity', '{}']) expect(readVolume(bad), String(bad)).toBe(USUAL_VOLUME);
     expect(USUAL_VOLUME).toBeGreaterThan(0);
     expect(USUAL_VOLUME).toBeLessThan(1);
+  });
+});
+
+describe('the picture on the screen', () => {
+  it('draws as finely as the screen can show, up to a limit, and a lower one on phones', () => {
+    expect(pixelRatioFor(1280, 720, 1, false)).toBe(1);
+    expect(pixelRatioFor(800, 600, 2, false)).toBe(2);
+    expect(pixelRatioFor(800, 600, 3, false)).toBe(2);
+    const big = pixelRatioFor(2560, 1440, 2, false);
+    expect(2560 * 1440 * big * big).toBeLessThanOrEqual(3.01e6);
+    const phone = pixelRatioFor(390, 844, 3, true);
+    expect(390 * 844 * phone * phone).toBeLessThanOrEqual(1.21e6);
+    expect(phone).toBeGreaterThan(1.5); // the old way drew less than one
+    expect(pixelRatioFor(0, 0, 2, false)).toBeGreaterThan(0);
+  });
+
+  it('draws a smaller picture when the game is slow, and goes back if that does not help', () => {
+    const play = (cost: (scale: number) => number, frames = WINDOW * 12) => {
+      const p = newPace();
+      let changes = 0;
+      for (let i = 0; i < frames; i++) if (keepPace(p, cost(SCALES[p.step]))) changes++;
+      return { scale: SCALES[p.step], changes };
+    };
+    expect(play(() => 16.7)).toEqual({ scale: 1, changes: 0 });
+    // Slow because of the number of pixels: it comes down only as far as it must.
+    const heavy = play((s) => 40 * s * s);
+    expect(heavy.scale).toBeLessThan(1);
+    expect(40 * heavy.scale ** 2).toBeLessThanOrEqual(SLOW_MS);
+    expect(heavy.scale).toBe(SCALES.find((s) => 40 * s * s <= SLOW_MS));
+    // Held at 30 frames a second by the device: a smaller picture would change nothing.
+    expect(play(() => 33.3).scale).toBe(1);
+    // A long wait, such as another tab or a new dwelling being built, is not slowness.
+    const p = newPace();
+    for (let i = 0; i < WINDOW * 4; i++) expect(keepPace(p, i % 2 ? 16.7 : 2000)).toBe(false);
+  });
+
+  it('puts each thought where it covers no other, and keeps it on the screen', () => {
+    for (const [w, h] of [[1280, 720], [390, 844]]) {
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
+      for (let i = 0; i < 6; i++) {
+        const box = { x: w / 2 + i * 4, y: h * 0.7 + i * 9, w: 200, h: 60 };
+        const at = clearSpot(box, placed, w, h);
+        const b = { ...box, ...at };
+        expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.w).toBeLessThanOrEqual(w);
+        expect(b.y).toBeGreaterThanOrEqual(0); expect(b.y + b.h).toBeLessThanOrEqual(h);
+        for (const o of placed) expect(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h).toBe(false);
+        placed.push(b);
+      }
+    }
+    // When its column is full it goes to one side: the map, a quotation and five thoughts, on a narrow screen.
+    for (const [w, h, ui] of [
+      [740, 941, [{ x: 545, y: 22, w: 176, h: 176 }, { x: 50, y: 735, w: 640, h: 140 }, { x: 270, y: 700, w: 200, h: 32 }]],
+      [375, 812, [{ x: 251, y: 12, w: 112, h: 112 }, { x: 26, y: 400, w: 323, h: 130 }, { x: 26, y: 535, w: 323, h: 32 }]],
+    ] as const) {
+      const full: { x: number; y: number; w: number; h: number }[] = [...ui];
+      for (let i = 0; i < 5; i++) {
+        const box = { x: w * 0.5 + i * 3, y: h * 0.45, w: i % 2 ? 130 : 160, h: 86 };
+        const b = { ...box, ...clearSpot(box, full, w, h) };
+        expect(b.x >= 0 && b.x + b.w <= w && b.y >= 0 && b.y + b.h <= h).toBe(true);
+        for (const o of full) expect(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h, `${w} ${i}`).toBe(false);
+        full.push(b);
+      }
+    }
+    // With room to spare it stays where the one who says it stands.
+    expect(clearSpot({ x: 300, y: 300, w: 200, h: 60 }, [], 1280, 720)).toEqual({ x: 300, y: 300 });
   });
 });
 

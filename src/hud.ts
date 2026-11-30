@@ -6,6 +6,7 @@ import { objective, stats, WATCH_SECONDS, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
 import { FIND_BY_ID, HIS_LEAVES } from './sim/finds';
+import { clearSpot, type Box } from './place';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -34,7 +35,11 @@ export interface Hud {
   fail(message: string): void;
 }
 
+/** How far a thought rises while it is on the screen: `drift` in style.css. */
+const THOUGHT_RISE = 30;
+
 export function createHud(): Hud {
+  const thoughts: Box[] = [];
   const root = el('hud'), health = el('health'), spirit = el('spirit'), relics = el('relics');
   const prompt = el('prompt'), toastEl = el('toast'), quoteEl = el('quote'), numbers = el('numbers');
   const works = el('works'), objectiveEl = el('objective');
@@ -210,9 +215,17 @@ export function createHud(): Hud {
       const n = document.createElement('span');
       n.className = 'thought';
       n.textContent = text;
-      n.style.left = `${Math.min(innerWidth - 220, Math.max(20, x))}px`; n.style.top = `${Math.max(60, y)}px`;
       numbers.append(n);
-      setTimeout(() => n.remove(), 3200);
+      // Each thought rises a little as it fades, so it needs the room above it too.
+      const box = { x, y: Math.max(60, y) - THOUGHT_RISE, w: n.offsetWidth, h: n.offsetHeight + THOUGHT_RISE };
+      // Nor does it go over anything else there is to read.
+      const taken = ['prompt', 'toast', 'quote', 'objective', 'map'].map((id) => el(id))
+        .filter((e) => e.textContent !== '' || e.id === 'map').filter((e) => Number(getComputedStyle(e).opacity) > 0.05)
+        .map((e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
+      const spot = { ...box, ...clearSpot(box, [...thoughts, ...taken], innerWidth, innerHeight) };
+      thoughts.push(spot);
+      n.style.left = `${spot.x}px`; n.style.top = `${spot.y + THOUGHT_RISE}px`;
+      setTimeout(() => { n.remove(); thoughts.splice(thoughts.indexOf(spot), 1); }, 3200);
     },
     sunrise() {
       const sun = document.createElement('div');

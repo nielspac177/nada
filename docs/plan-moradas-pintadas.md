@@ -260,6 +260,19 @@ Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo co
 - **Carbon, sin comprobar:** los demás cambios de aspecto que propone (brillo, ondas del suelo, pinceladas, color de la II y la V) y sus estimaciones de rendimiento.
 - **Límite de la revisión de Carbon:** 13 de las 28 capturas son de antes del cristal (`cielo-*`, `palacio-*`, `morada-1-*`, `morada-4-*`, `morada-5-*`). Lo que dice de sus muros y bloques puede no valer ya, y no se le avisó.
 
+**Cambios de aspecto (pedidos del 2026-11-30, hechos).** El dueño pidió arreglar los seis puntos confirmados: «Y luego arregla todo esto».
+
+1. **Modo retro:** apagado al abrir; `P` lo activa. Límite: 3 millones de píxeles en el ordenador y 1,2 en pantallas táctiles (`src/render/pace.ts`). Si la media de 90 fotogramas pasa de 25 ms, baja la resolución (85, 70 y 55 %). Si en la más baja no mejora al menos un 10 %, vuelve al 100 %. No vuelve a subir si el juego solo fue lento un rato.
+2. **Textos:** `clearSpot` (`src/place.ts`) busca el sitio libre más cercano. En el navegador, a 740×941 y 375×812, cinco pensamientos no se pisaron ni taparon otros textos en seis comprobaciones mientras subían. El caso con una cita en pantalla solo está en la prueba automática. Si no queda sitio, el texto se pone donde tocaba. Los botones del teléfono no se tienen en cuenta.
+3. **Luna y remolinos:** las distancias se miden sobre la cúpula (`onDome`, `away`, `round` en `sky.ts`). Cambia las pinceladas de todos los cielos. En lo más alto todavía se juntan los trazos. El centro de la cúpula está 40 m por debajo del suelo, y puede quedar una deformación leve.
+4. **Pez:** refleja un poco el cielo cuando se mira de lado; casi nada de noche. Ese brillo es del juego, no de Teresa.
+5. **Palacio:** `farCrystalMaterial`. Muestra el cielo desviado por cada cara; no es una transparencia real.
+6. **VII y puerta:** paleta nueva y `sky` de 0,34 a 0,5. El velo de la puerta es muy tenue porque, al llegar, la cámara mira al fraile a través de ella.
+
+**Medido en este Mac** (WebGPU, 2,79 millones de píxeles, con resplandor, mediana de 14 fotogramas hasta que la GPU termina): I 4,8 ms, III 6,0 y VI 4,2. Con la resolución del modo retro (0,22 millones): 2,1 en las tres. Para que three.js vuelva a dibujar la escena en cada medida hay que avanzar `nodeFrame`; la primera prueba no lo hizo y no vale.
+
+**Comprobado:** en el navegador, I, II, III, VI y VII, y los tres cielos del Carmelo; la II y la VI también con WebGL2 (`?webgl=1`). **Sin comprobar:** la IV y la V con los cambios nuevos, las noches de las ruinas, el rendimiento con WebGL2, un teléfono de verdad y un equipo modesto. **Sin cambiar:** la transparencia entre muros y las demás propuestas de Carbon. Las capturas de la IV y la V siguen siendo antiguas.
+
 ## Límites que se mantienen
 Sin barra hacia la Unión, sin final ganado por habilidad, la oración no es una técnica, las visiones no son premios, la ayuda no se invoca (`docs/design.md`). Publicar solo cuando tú lo digas.
 

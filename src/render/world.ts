@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { color, float, mx_noise_float, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
-import { crystalMaterial, type CrystalOptions } from './crystal';
+import { crystalMaterial, farCrystalMaterial, type CrystalOptions } from './crystal';
 import type { Look } from './looks';
 import { HOME_SKY, SKY_SPAN, paintSky } from './sky';
 
@@ -479,13 +479,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     if (look.palace > 0) {
       const from = level.spots.wayBack, to = level.spots.narrowGate, off = Math.hypot(to.x - from.x, to.z - from.z) || 1;
       const px = (level.w * CELL) / 2 + ((to.x - from.x) / off) * look.palace, pz = (level.h * CELL) / 2 + ((to.z - from.z) / off) * look.palace;
-      const mat = new THREE.MeshBasicNodeMaterial();
-      mat.fog = false;
       // Crystal seen through a great deal of air, and more of it near the ground.
-      const lit = normalWorld.x.mul(0.5).add(normalWorld.z.mul(0.35)).add(0.5).clamp(0, 1);
-      const crystal = mix(color(0x6f5f58), color(0xffe0aa), lit.pow(1.3)).mul(mx_noise_float(positionWorld.mul(0.22)).mul(0.3).add(0.85));
-      const clear = positionWorld.y.div(60).clamp(0, 1).mul(0.7).add(0.12).mul(0.4 + 0.6 * Math.min(1, 105 / look.palace));
-      mat.colorNode = mix(color(look.air), crystal, clear);
+      const mat = farCrystalMaterial(look, ruinSky, 0.55 + 0.45 * Math.min(1, 118 / look.palace));
       palace = new THREE.Group();
       // The great keep in the middle, and three rings of towers round it, lower as
       // they go out. Each tower is eight-sided, like a cut stone, with battlements.
@@ -693,6 +688,12 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     put(new THREE.BoxGeometry(0.35, 3, 0.35), frame, w.x + 1, 1.5, w.z - 1.6);
     put(new THREE.BoxGeometry(2.4, 0.35, 0.35), frame, w.x, 3.1, w.z - 1.6);
     put(new THREE.PlaneGeometry(1.65, 2.9), glow(new THREE.Color(1.5, 0.8, 0.35)), w.x, 1.45, w.z - 1.6, false);
+    // From behind it is a veil of the same light and not a wall of it: when the friar
+    // arrives, the camera looks at him through this doorway.
+    const veil = put(new THREE.PlaneGeometry(1.65, 2.9),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.085, 0.045, 0.018), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+      w.x, 1.45, w.z - 1.61, false);
+    veil.rotation.y = Math.PI;
 
     // The narrow gate: two great piers and a slit of light between them.
     const n = level.spots.narrowGate;

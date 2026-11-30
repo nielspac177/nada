@@ -24,7 +24,7 @@ body { font-family: var(--serif); color: var(--bone); }
 
 #prompt, #toast, #quote { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 0.5s; }
 #prompt { bottom: 22%; font-size: 15px; background: rgba(0, 0, 0, 0.55); padding: 7px 16px; max-width: 80vw; }
-#toast { top: 14%; font-size: 17px; font-style: italic; text-shadow: 0 0 12px #000, 0 0 3px #000; max-width: 70vw; }
+#toast { top: 14%; font-size: 17px; font-style: italic; text-shadow: 0 0 12px #000, 0 0 3px #000; max-width: 70vw; padding: 5px 16px; background: rgba(8, 8, 12, 0.55); border-radius: 3px; }
 #quote { bottom: 7%; width: min(680px, 86vw); background: rgba(4, 4, 6, 0.78); border-top: 1px solid var(--gold); padding: 16px 22px 14px; }
 #quote p { margin: 0 0 8px; font-size: 18px; line-height: 1.5; }
 #quote cite { font-size: 12px; letter-spacing: 0.08em; color: var(--gold); font-style: normal; }
@@ -53,7 +53,7 @@ body { font-family: var(--serif); color: var(--bone); }
   mask-image: radial-gradient(ellipse at center, transparent 24%, #000 80%);
 }
 #dust.on { opacity: 1; }
-#numbers span.thought { color: #e3e8fa; font-size: 21px; font-style: italic; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
+#numbers span.thought { color: #e3e8fa; font-size: 21px; font-style: italic; width: max-content; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
 @keyframes drift { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
 @keyframes rise { to { transform: translateY(-46px); opacity: 0; } }
 
