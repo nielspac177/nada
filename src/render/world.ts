@@ -2,8 +2,10 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
+import { color, mx_noise_float, normalView, positionViewDirection, positionWorld } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
+import type { Look } from './looks';
 
 export interface World {
   group: THREE.Group;
@@ -38,7 +40,7 @@ const surface = (name: string, extra: THREE.MeshStandardMaterialParameters = {})
   new THREE.MeshStandardMaterial({ map: tex(`${name}_diff`, true), normalMap: tex(`${name}_nor_gl`, false), roughness: 0.92, ...extra });
 const COURSE = 1.5; // height of one course of wall blocks
 
-export function buildWorld(level: Level, seed: number): World {
+export function buildWorld(level: Level, seed: number, look: Look): World {
   const rng = makeRng(seed);
   const group = new THREE.Group();
   const candles: THREE.Vector3[] = [];
@@ -71,7 +73,7 @@ export function buildWorld(level: Level, seed: number): World {
     dummy.rotation.set(0, (rng.int(4) * Math.PI) / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
     floorMesh.setMatrixAt(i, dummy.matrix);
     const shade = rng.range(0.75, 1.1);
-    floorMesh.setColorAt(i, carmel ? colour.setRGB(1.0 * shade, 0.84 * shade, 0.68 * shade) : colour.setRGB(0.5 * shade, 0.5 * shade, 0.58 * shade));
+    floorMesh.setColorAt(i, colour.setRGB(look.floor[0] * shade, look.floor[1] * shade, look.floor[2] * shade));
   });
   floorMesh.receiveShadow = true;
   group.add(floorMesh);
@@ -88,21 +90,50 @@ export function buildWorld(level: Level, seed: number): World {
     heights.push(n * COURSE);
     return n;
   });
-  const wallMesh = new THREE.InstancedMesh(blockGeo, surface(carmel ? 'white_rough_plaster' : 'medieval_blocks_05'), courses.reduce((a, n) => a + n, 0));
-  let block = 0;
+  // Where a look has pitch, most blocks are covered and a few are left bare:
+  // those are crystal, with their own light. Smooth noise makes patches of it
+  // instead of a chequer.
+  const grain = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed * 0.013) * 43758.5453; return s - Math.floor(s); };
+  const patch = (x: number, y: number, k: number) => {
+    const fx = x / 1.7, fy = y / 1.7 + k * 0.55, ix = Math.floor(fx), iy = Math.floor(fy);
+    const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const top = grain(ix, iy) + (grain(ix + 1, iy) - grain(ix, iy)) * sx;
+    const bottom = grain(ix, iy + 1) + (grain(ix + 1, iy + 1) - grain(ix, iy + 1)) * sx;
+    return top + (bottom - top) * sy;
+  };
+  const bare: boolean[] = [];
+  walls.forEach(([x, y], i) => { for (let k = 0; k < courses[i]; k++) bare.push(look.pitch > 0 && patch(x, y, k) > look.pitch); });
+  const bareCount = bare.filter(Boolean).length;
+  const wallMesh = new THREE.InstancedMesh(blockGeo, surface(look.wallSurface, { roughness: look.wallRoughness }), bare.length - bareCount);
+  // The crystal's light is inside it: strongest where you look straight in,
+  // fading toward the edges, with slow veins through it. So it changes as the
+  // friar walks past, which a flat glowing slab does not.
+  let crystalMesh: THREE.InstancedMesh | null = null;
+  if (bareCount > 0) {
+    const mat = new THREE.MeshStandardNodeMaterial({ color: 0x2c2822, roughness: 0.06 });
+    const straightIn = normalView.dot(positionViewDirection).clamp(0, 1).pow(1.6).mul(0.8).add(0.2);
+    const veins = mx_noise_float(positionWorld.mul(1.4)).mul(0.5).add(0.5).mul(0.85).add(0.3);
+    mat.emissiveNode = color(look.crystal).mul(look.glow).mul(straightIn).mul(veins);
+    crystalMesh = new THREE.InstancedMesh(blockGeo, mat, bareCount);
+  }
+  let block = 0, covered = 0, clear = 0;
   walls.forEach(([x, y], i) => {
     for (let k = 0; k < courses[i]; k++) {
       dummy.position.set((x + 0.5) * CELL, -0.2 + (k + 0.5) * COURSE, (y + 0.5) * CELL);
       dummy.rotation.set(0, ((k + x + y) % 2) * Math.PI, 0);
       dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      wallMesh.setMatrixAt(block, dummy.matrix);
       const shade = rng.range(0.85, 1.05);
-      wallMesh.setColorAt(block, carmel ? colour.setRGB(1.0 * shade, 0.9 * shade, 0.78 * shade) : colour.setRGB(0.55 * shade, 0.57 * shade, 0.66 * shade));
+      if (bare[block] && crystalMesh) crystalMesh.setMatrixAt(clear++, dummy.matrix);
+      else {
+        wallMesh.setMatrixAt(covered, dummy.matrix);
+        wallMesh.setColorAt(covered++, colour.setRGB(look.wall[0] * shade, look.wall[1] * shade, look.wall[2] * shade));
+      }
       block++;
     }
   });
   wallMesh.castShadow = true; wallMesh.receiveShadow = true;
   group.add(wallMesh);
+  if (crystalMesh) { crystalMesh.receiveShadow = true; group.add(crystalMesh); }
 
   // Blind arcade: every wall face that looks onto floor gets two pilasters,
   // a round arch and a shadowed niche. This is what makes it read as a cloister.
@@ -111,8 +142,8 @@ export function buildWorld(level: Level, seed: number): World {
     if (cellAt(level, x + dx, y + dy) !== FLOOR) continue;
     faces.push({ x: (x + 0.5 + dx * 0.5) * CELL, z: (y + 0.5 + dy * 0.5) * CELL, rot: dx ? Math.PI / 2 : 0, nx: dx, nz: dy });
   }
-  const trimMat = surface('white_rough_plaster', { color: carmel ? 0xd8c4a8 : 0x55586a });
-  const nicheMat = std(carmel ? 0x4a3d33 : 0x0c0d11, { side: THREE.DoubleSide });
+  const trimMat = surface('white_rough_plaster', { color: look.trim });
+  const nicheMat = std(look.niche, { side: THREE.DoubleSide });
   const pilasters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 2.7, 0.22), trimMat, faces.length * 2);
   const arches = new THREE.InstancedMesh(new THREE.TorusGeometry(1.2, 0.15, 5, 10, Math.PI), trimMat, faces.length);
   const niches = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 2.7, 0.05), nicheMat, faces.length);

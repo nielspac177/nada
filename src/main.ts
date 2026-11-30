@@ -12,6 +12,7 @@ import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
 import { createStage, type MoodName, type Stage } from './render/stage';
 import { buildWorld, type World } from './render/world';
+import { lookFor } from './render/looks';
 import { createActors } from './render/actors';
 import { createHud } from './hud';
 import { createSound } from './audio';
@@ -111,7 +112,7 @@ async function main() {
   document.getElementById('end-again')?.addEventListener('click', startAgain);
   wireTitle(g, SAVE_KEY);
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
-  let world: World = buildWorld(g.level, 1);
+  let world: World = buildWorld(g.level, 1, lookFor(g.level.kind, g.depth));
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
 
@@ -136,7 +137,7 @@ async function main() {
 
   const rebuildWorld = () => {
     world.dispose();
-    world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z));
+    world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z), lookFor(g.level.kind, g.depth));
     stage.scene.add(world.group);
     firstFrame = true;
   };

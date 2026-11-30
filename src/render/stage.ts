@@ -21,7 +21,7 @@ const MOODS: Record<MoodName, Mood> = {
   day: { bg: 0x6f7480, fog: 0x8a8f98, density: 0.008, hemi: 1.9, light: 3.0, lightColor: 0xfff2dc, sky: 1, skyTint: 0xffffff, morn: 1 },
   morning: { bg: 0x8a8590, fog: 0x8f8a92, density: 0.008, hemi: 2.0, light: 3.2, lightColor: 0xfff0d8, sky: 1, skyTint: 0xffffff, morn: 1 },
   night: { bg: 0x010103, fog: 0x020308, density: 0.045, hemi: 0.4, light: 0.5, lightColor: 0x8090b0, sky: 0.05, skyTint: 0x8090b0, morn: 0 },
-  ruin1: { bg: 0x05060a, fog: 0x0a0c12, density: 0.036, hemi: 0.85, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin1: { bg: 0x060504, fog: 0x0d0a07, density: 0.03, hemi: 1.25, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
   ruin2: { bg: 0x03050c, fog: 0x08142e, density: 0.034, hemi: 0.85, light: 1.3, lightColor: 0xa8c0ff, sky: 0, skyTint: 0xffffff, morn: 0 },
   ruin3: { bg: 0x1a1408, fog: 0x4a3a12, density: 0.03, hemi: 1.1, light: 2.6, lightColor: 0xffd070, sky: 0, skyTint: 0xffffff, morn: 0 },
   ruin4: { bg: 0x061210, fog: 0x123a36, density: 0.03, hemi: 1.0, light: 1.4, lightColor: 0xbfffe8, sky: 0, skyTint: 0xffffff, morn: 0 },

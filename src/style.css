@@ -39,6 +39,20 @@ body { font-family: var(--serif); color: var(--bone); }
 /* Doubt: the edges of the world close in while a thought still weighs on him. */
 #hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(transparent 30%, rgba(4, 6, 14, 0.82)); opacity: 0; transition: opacity 0.5s; }
 #hud.doubt::before { opacity: 1; }
+/* Earth in the eyes (Moradas I.2): the room is full of sun, and the one who comes in can hardly open his eyes. */
+#dust {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.5s;
+  background:
+    radial-gradient(circle at 23% 31%, rgba(78, 58, 38, 0.5) 0 2px, transparent 4px) 13px 7px / 173px 131px,
+    radial-gradient(circle at 71% 64%, rgba(40, 30, 20, 0.5) 0 3px, transparent 6px) 41px 59px / 227px 193px,
+    radial-gradient(circle at 44% 83%, rgba(100, 78, 52, 0.4) 0 1.5px, transparent 3.5px) 5px 23px / 109px 157px,
+    radial-gradient(circle at 87% 12%, rgba(60, 44, 28, 0.45) 0 4px, transparent 9px) 67px 11px / 311px 263px,
+    linear-gradient(rgba(26, 19, 12, 0.8), transparent 20%, transparent 80%, rgba(26, 19, 12, 0.8)),
+    radial-gradient(ellipse at center, transparent 40%, rgba(46, 34, 22, 0.7) 100%);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 24%, #000 80%);
+  mask-image: radial-gradient(ellipse at center, transparent 24%, #000 80%);
+}
+#dust.on { opacity: 1; }
 #numbers span.thought { color: #e3e8fa; font-size: 21px; font-style: italic; max-width: 200px; text-shadow: 0 0 8px #000, 0 0 2px #000; animation: drift 3.2s ease-out forwards; }
 @keyframes drift { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
 @keyframes rise { to { transform: translateY(-46px); opacity: 0; } }

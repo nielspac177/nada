@@ -23,6 +23,9 @@ export interface Sound {
   setNight(on: boolean): void;
 }
 
+/** `?mute=1` in the address silences everything: for testing, and for anyone who wants quiet. */
+export const MUTED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mute');
+
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
   let master: GainNode, drone: GainNode, noise: AudioBuffer;
@@ -62,7 +65,7 @@ export function createSound(): Sound {
     start() {
       if (ctx) return;
       ctx = new AudioContext();
-      master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = MUTED ? 0 : 0.5; master.connect(ctx.destination);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -91,7 +94,7 @@ export function createSound(): Sound {
     // Slow fades: chant has no beat to cut on.
     update(dt) {
       for (const [s, a] of players) {
-        const goal = s === scene && !ducked ? TRACKS[s].volume : 0;
+        const goal = s === scene && !ducked && !MUTED ? TRACKS[s].volume : 0;
         const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
         a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
         if (document.hidden) continue;

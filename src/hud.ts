@@ -1,6 +1,7 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
 import { lang, tr } from './i18n';
+import { MUTED } from './audio';
 import { objective, stats, WATCH_SECONDS, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
@@ -104,6 +105,9 @@ export function createHud(): Hud {
     pen.restore();
   };
   let toastUntil = 0, quoteUntil = 0, lastRelics = '';
+  const dust = document.createElement('div');
+  dust.id = 'dust';
+  root.prepend(dust);
 
   const rule = QUOTES.word;
   el('rule').textContent = `“${rule.text}”`;
@@ -147,6 +151,8 @@ export function createHud(): Hud {
       works.textContent = counting ? `Good works: ${g.works}` : '';
       prompt.classList.toggle('show', !!g.prompt);
       root.classList.toggle('doubt', g.player.doubtT > 0 || g.dark.t > 0 || (g.night2.active && g.night2.fightT > 0));
+      // In the first dwelling the trouble is in the eyes, not in the room. Nothing the player does clears it.
+      dust.classList.toggle('on', g.zone === 'dwelling' && g.depth === 1 && !g.night.active && !g.night2.active);
       if (now > toastUntil) toastEl.classList.remove('show');
       if (now > quoteUntil) quoteEl.classList.remove('show');
     },
@@ -204,7 +210,7 @@ export function createHud(): Hud {
       const path = `vision/${lang === 'es' ? 'es/' : ''}${name}.mp4`;
       if (!film.src.endsWith(path)) film.src = `${import.meta.env.BASE_URL}${path}`;
       film.currentTime = 0;
-      film.muted = false;
+      film.muted = MUTED;
       // If the browser refuses sound here, play it silent: the words are on the picture too.
       film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
       film.classList.add('show');

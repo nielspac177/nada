@@ -274,7 +274,7 @@ Not built from the brainstorm: sealed doors, a room that exists only at night, a
 
 - **First night.** The watch is 75 seconds. Waves are larger, toads come with them, and up to twenty pale ones. Each touch of a pale one says its line, takes 12 spirit, hurts twice as much, and leaves him in *doubt* for three seconds: slower, with weaker blows, and the edges of the screen close in.
 - **Falling is no way out.** To die in the ruins in either night no longer wakes him at home. He comes to where the night began. So that this cannot become an endless loop, each fall in the first night shortens the watch still ahead by 15 seconds, and after three falls in the second night he can no longer fall.
-- **The small flame.** When the watch ends a small flame shows and goes toward home over the floor. It moves only while he is within seven paces, and it hides for six seconds if he strikes a thought. The doorway home opens only when the flame has reached it. Claude's reading, for a Carmelite to correct: the flame is the "dark" guidance of faith that John describes (the poem's light "that burned in my heart"), which is followed, not produced.
+- **The small flame.** When the watch ends a small flame shows and goes toward home over the floor. It moves only while he is within seven paces, and it hides for six seconds if he strikes a thought. The doorway home opens only when the flame has reached it. **Corrected 2026-11-29 against the text.** Claude first read this flame as faith. John says otherwise of that line of the poem: "its love alone, which burns at this time, and makes its heart to long for the Beloved, is that which now moves and guides it" (Dark Night II.25.4, tr. Peers, checked on CCEL). So the small flame is love, burning in the heart, and it guides. Faith is the dark guide elsewhere in John (Ascent II.4.2, per `research_notes/Symbols/john.md`), and is not this flame.
 - **Second night.** The struggle is 70 seconds, the thoughts come faster and hurt three times as much, and toads come with the vipers.
 - **At home in the first night.** The thoughts follow him into the Carmel. Nothing with teeth gets in. They cannot reach him beside his brother.
 
@@ -284,3 +284,29 @@ Not built from the brainstorm: sealed doors, a room that exists only at night, a
 - **The only way out is trust.** At any moment of the second night's struggle he may hold R, stand still and not fight for five seconds. The struggle ends and he is carried. Fighting on to the end loses everything piece by piece and arrives at the same place. Nothing is promised for trusting except that the fighting stops; the night that follows is the same.
 - **The dark returns.** From the end of the first night until the end of the game, every three to four minutes the dark falls for 60 seconds, at home or in the ruins, with the thoughts in it (the harsher ones from the sixth dwelling on). Nothing with teeth comes with it. Striking a thought adds 8 seconds. It is not saved: a reload starts the wait again.
 - **Sunrise.** Each night ends with the sky going from dawn to morning over 40 seconds, the light swelling and settling, and warm light rising over the screen.
+
+## The symbols are the saints' own (2026-11-29, owner's rule)
+
+The owner's words: the symbolism in the game "debe ser igual a los escritos místicos de Juan de la Cruz y de Teresa de Ávila, tener los mismos simbolismos".
+
+What this means in practice:
+
+1. **Every symbol the player sees has a passage behind it.** A colour, a creature, a material, a light, a sound that carries meaning must be traceable to a place in Teresa or John, by work, chapter and paragraph. The passages are kept in `research_notes/Symbols/`, each copied from a text that was opened, never from memory.
+2. **A symbol means in the game what it means in the text.** If Teresa's reptiles are the things of the world that come in with the soul, they are not also something else here.
+3. **Where the game needs something the saints did not give, it is plain, not symbolic,** and it is listed below as invented. An invented image must not look like one of theirs.
+4. **A painter is a manner, not a meaning.** The dwellings may be painted after Zurbarán or Monet; what is in the picture still comes from the text.
+5. **When the text and a nice idea disagree, the text wins.**
+
+### Invented so far, to be checked against the ledger
+
+These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:
+
+- The small flame that leads home after the watch.
+- The pale thoughts that strike and speak.
+- The cords tied by relics (the bird on a thread is John's; the cords as a count are the game's).
+- The narrow gate as a tall slit of light.
+- The candle stands, the doorway home, the sunrise after each night.
+- Fog that thins from dwelling to dwelling. **Checked 2026-11-29: not Teresa's.** The Spanish *Moradas* has no "niebla", "neblina" or "bruma". What darkens the crystal in her text is a very black cloth, pitch («pez»), very black water, and earth in the eyes of one who enters a sunlit room (I.2). Fog stays in the game as weather only and must not be made to mean anything.
+- Light from the centre of the castle, and walls that let it through. **Checked: this is hers.** The sun at the centre "no pierde su resplandor"; in the first dwellings "no llega casi nada la luz que sale del palacio donde está el Rey" (I.2). Note that the Stanbrook English says the sun is "totally eclipsed"; the Spanish says it never loses its brightness. Never show the sun going out.
+- Toads in the dwellings. They are in Teresa's *Life* (XIII, XXII per the ledger), not in the *Interior Castle*.
+- A colour for each dwelling. Teresa names black, white and gold, and grades the light only for the first dwelling and the seventh. The dwellings differ by their images, not by a palette.

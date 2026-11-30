@@ -2,6 +2,32 @@
 
 Estado: **plan, sin construir**. Fecha: 2026-11-29.
 
+## Orden de trabajo (decidido por el dueño, 2026-11-29)
+
+Pedido: "Mejora también la jugabilidad, pero aplica todos estos cambios en el plan, y luego vamos de forma secuencial mejorando cada dwelling."
+
+Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta cerrar la anterior. Cada morada pasa por los mismos cinco pasos:
+
+1. **Texto.** Leer sus pasajes en `research_notes/Symbols/` y comprobar contra la fuente los que se vayan a usar.
+2. **Aspecto.** Darle sus imágenes según el texto (`src/render/looks.ts`, `world.ts`). Lo que no venga del texto se marca como del juego.
+3. **Jugabilidad.** Jugarla: que se vea lo bastante para pelear, que se entienda qué pide la puerta, que el ritmo no canse, que los mandos respondan. Arreglar lo que estorbe.
+4. **Pruebas.** `npm test`, `npm run build`, capturas en el navegador (abierto con `?mute=1`), inglés y español.
+5. **Registro.** Anotar en `CHANGELOG.md` y en `docs/design.md` qué imagen viene de qué pasaje.
+
+| Morada | Estado |
+|---|---|
+| I | Aspecto hecho (brea sobre cristal, tierra en los ojos). Falta el paso 3: jugarla entera. |
+| II | Pendiente |
+| III y la primera noche | Pendiente |
+| IV | Pendiente |
+| V | Pendiente |
+| VI y la segunda noche | Pendiente |
+| VII (el final) | Pendiente |
+
+Lo que es de todo el juego y no de una morada (volver a las moradas, iluminaciones, éxtasis entre las noches, música y volumen, pincelada, espejos) se hace después de recorrer las siete, salvo que una morada lo necesite antes.
+
+Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
+
 ## Contexto
 
 Hoy las seis moradas en ruinas comparten la misma piedra gris y solo cambian de niebla y luz (`MOODS.ruin1..6` en `src/render/stage.ts`). El muro y el zócalo tienen el color fijado por un solo interruptor `carmel` (`src/render/world.ts`). No se puede volver a una morada ya pasada: `newDwelling()` en `src/sim/game.ts` siempre va a `cleared + 1` y genera un mapa nuevo. Hay una sola iluminación (`g.vision`). El repositorio es público y no tiene licencia.
@@ -83,6 +109,45 @@ Sobre `rea`: su instalación (`npx rea-agents setup`) ejecuta código de tercero
 - Todos son de dominio público. Las reproducciones se toman solo de Wikimedia Commons o de museos con acceso abierto; se comprueba la licencia de cada archivo y se anota en `CREDITS.md`.
 - **Tu parte:** tú eliges los cinco colores de la morada IV en `looks.ts`; yo dejo el sitio preparado y explico qué hace cada uno.
 
+### 2 revisada (2026-11-29): lo que Teresa dice de cada morada
+
+La tabla de arriba la escribí antes de leer el texto y queda **sustituida** por esta. Fuente: `research_notes/Symbols/teresa.md`. Yo comprobé contra CCEL (inglés, Stanbrook) y contra el escaneo de la edición de Navarro Tomás de 1910 (español) los pasajes de la morada I marcados con ✔; el resto está en el archivo y falta mi comprobación.
+
+**Tres hallazgos que cambian el diseño:**
+
+1. **Teresa no habla de niebla.** En las *Moradas* en español no aparecen "niebla", "neblina" ni "bruma" (solo "tinieblas"). Lo que oscurece el cristal es: un **paño muy negro** puesto sobre un cristal que está al sol ✔, **pez** (brea) sobre el cristal ✔, **agua negrísima** y de mal olor, y **tierra en los ojos** de quien entra en una pieza llena de sol ✔. La niebla que adelgaza de morada en morada no es suya; la niebla del juego queda como atmósfera, sin significado.
+2. **El sol no se apaga nunca.** "Aquel sol resplandeciente que está en el centro del alma, no pierde su resplandor y hermosura, que siempre está dentro de ella" ✔. La traducción inglesa dice "totally eclipsed" ✔, y ahí se aparta del original. La pieza está clara; lo tapado es el alma, o los ojos.
+3. **Teresa casi no nombra colores, ni gradúa la luz morada por morada.** Nombra negro, blanco y oro. De la luz habla solo en la I ("no llega casi nada la luz que sale del palacio donde está el Rey" ✔), la da a entender en la IV, y en la VII el Sol alumbra desde el centro hacia fuera. No hay base en el texto para dar un color a cada morada. Lo que distingue a cada una son sus **imágenes**.
+
+Además, el castillo **no es una fila de salas**: las moradas envuelven el centro "como un palmito", con piezas arriba, abajo y a los lados.
+
+| Morada | Imágenes de Teresa (lugar) | Cómo se vería en el juego (propuesta) |
+|---|---|---|
+| I | Cristal con pez y paño negro; casi no llega la luz; tierra en los ojos; sabandijas, culebras y víboras en la ronda y las primeras piezas bajas (I.2) | Muros de cristal manchados de brea negra, con luz debajo. La sala no está oscura: lo que estorba es polvo en los ojos, sobre la pantalla. |
+| II | Los sordomudos que empiezan a oír; las "voces" son sermones, libros, gente buena, enfermedades; artillería; la cruz como arma (II) | Es una morada de oído más que de vista: la campana, voces lejanas, estruendo. La brea empieza a faltar en algunos muros. |
+| III | La casa bien ordenada; el joven rico; sequedad; un camino de un año con ventas, nieve, ríos crecidos y serpientes; pajarillos que aprenden a volar (III) | Todo en su sitio, limpio y seco. Sin agua en ninguna parte. |
+| IV | Las dos fuentes: una con arcaduces y ruido, otra en el mismo nacimiento, que se llena sin ruido; un brasero que no se ve, con perfumes; el silbo del pastor; el erizo o la tortuga (IV.2–3) | Dos pilas de agua, una ruidosa y una callada. Humo de perfume sin fuego a la vista. Casi ninguna sabandija. |
+| V | El gusano de seda, el capullo, la mariposica blanca; la cera y el sello; la bodega del vino; solo "lagartijillas" (V.1–2) | Capullos e hilos de seda; mariposas blancas pequeñas. |
+| VI | El cometa y el trueno sin ruido; la herida sabrosa; la centella del brasero; la paja y el ámbar; la ola grande y la navecica; la joya en un relicario de oro cerrado; el sol tras un velo delgado como diamante (VI) | Luz que cae de golpe; chispas; oro cerrado. Los trabajos acaban "como si no hubiera habido nublado". |
+| VII | Una nube de grandísima claridad; la lluvia que cae en un río; una luz que entra por dos ventanas y se hace una; el Rey en su palacio mientras fuera se oye la guerra; Marta y María juntas (VII) | Claridad y silencio. Las fieras se oyen fuera y ninguna entra. |
+
+**No están en el Castillo** (según la lectura): niebla, foso, puente levadizo, escalera, colores por morada, el ángel del dardo (ese está en la *Vida* XXIX). Los sapos están en la *Vida* (XIII, XXII), no en las *Moradas*; hoy el juego los pone en las moradas.
+
+**Los pintores** quedan como manera de pintar, no como contenido (regla 4 de `docs/design.md`).
+
+**Orden de construcción propuesto:** la morada I primero (brea sobre cristal, polvo en los ojos), porque es la que el texto describe con más detalle y la que todo jugador ve. Luego la IV y la V, que tienen las imágenes más claras.
+
+### Idea de Catherine, guardada para cuando sigamos (2026-11-29)
+
+Sus palabras: "So maybe make the castle out of mist and fog and mirrors and then it becomes transparent and more like crystal as you move on" y "I think the mirrors are important".
+
+Cómo queda frente a los textos:
+- **Volverse más transparente, más cristal, al avanzar:** va con Teresa. El cristal es suyo, y la luz del centro llega más cuanto más adentro.
+- **Los espejos:** tienen base en Juan. El *Cántico*, canción 12, habla de la "cristalina fuente" y de sus "semblantes plateados" donde se quieren ver reflejados los ojos deseados (ya citado en `research_notes/Carmelite readings and Rumi/notes.md`, trad. Lewis). Falta buscar si Teresa usa el espejo; creo recordar que sí en la *Vida*, pero **no lo he comprobado** y no se usa hasta comprobarlo.
+- **Niebla y bruma:** no son de Teresa (ver arriba). Pueden servir de atmósfera, sin darles sentido.
+
+Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario de Juan a la canción 12, antes de construir nada con espejos.
+
 ### 3. La pincelada, los cielos, el posproceso y los demonios
 - Nuevo `src/render/paint.ts` (TSL): pincelada en espacio de mundo que modula color y relieve de muros, suelo y zócalo. Flujo por morada (remolino en VI, horizontal en IV, vertical en II). Fuerza 0 en el Carmelo.
 - Cielo pintado por morada, reutilizando la cúpula y `setSky()` de `world.ts`.
@@ -99,7 +164,9 @@ Sobre `rea`: su instalación (`npx rea-agents setup`) ejecuta código de tercero
 ### 4b. El éxtasis después de la noche
 - Pedido tuyo: para los carmelitas, después de la noche hay éxtasis, y el juego debe representarlo.
 - Hoy la noche termina en un amanecer (`SUNRISE` en `src/main.ts`) y, tras la segunda, en la película del fuego.
-- Propuesta: tras cada noche, al salir el sol, un tiempo breve en que el fraile no hace nada y no puede hacer nada: la pantalla se abre en luz y color (el cielo pintado en movimiento), suena un canto, y los mandos no responden. Se recibe; no se gana, no se repite a voluntad, no da poder.
+- **Lo que dice Juan (comprobado en CCEL, trad. Peers, 2026-11-29).** Los éxtasis pertenecen a la etapa **entre** las dos noches, no a después de la segunda: "Hence arise the raptures and trances and dislocations of the bones which always happen when the communications are not purely spiritual… as are those of the perfect who are purified by the second night of the spirit, and in whom these raptures and torments of the body no longer exist" (*Noche oscura* II.1.2). El *Cántico* dice lo mismo (XIII.7, según `research_notes/Symbols/john.md`; este no lo comprobé yo). Tras la segunda noche lo que hay es paz, toques de unión y la llama que no da pena.
+- **Consecuencia para el juego.** El éxtasis va después de la **primera** noche y durante las moradas IV a VI. Después de la segunda noche no hay éxtasis: hay quietud y unión. Poner un éxtasis tras la segunda noche iría contra el texto.
+- Propuesta original (ahora solo para después de la primera noche): al salir el sol, un tiempo breve en que el fraile no hace nada y no puede hacer nada: la pantalla se abre en luz y color (el cielo pintado en movimiento), suena un canto, y los mandos no responden. Se recibe; no se gana, no se repite a voluntad, no da poder.
 - Los textos de los santos sobre el éxtasis se toman solo de pasajes comprobados (Teresa, *Moradas* VI y *Vida* 20; Juan, *Noche oscura* y *Llama*). No escribo ninguno de memoria.
 - Para un carmelita: si el éxtasis sigue a la noche de este modo, y en cuál de las dos noches.
 

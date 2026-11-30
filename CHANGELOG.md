@@ -9,7 +9,11 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - After the narrow gate, the line "You pass through the narrow gate…" stays on screen. Before, the place name "The Carmel." replaced it at once, so a player could not tell that anything had been passed.
 - At home, the objective now says which dwelling is behind you and which one the gate opens on.
 
+### Changed
+- The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
+
 ### Added
+- `?mute=1` in the address opens the game with no sound.
 - A licence: MIT for the code, CC BY 4.0 for the game's own writing and art.
 - README, contributing notes and a citation file.
 
