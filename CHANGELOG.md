@@ -16,6 +16,9 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- Going back. At the Carmel's gate, X chooses a dwelling already passed. It is the same place each time, with half the vipers and no lesson, dusk, old creature or relics.
+- A walled-up arch in each of the first five dwellings. When the friar comes back it is open, and behind it there is something new to read.
+- In some dwellings, once and unasked, he sees the castle as it is for a few seconds: the pitch hides nothing and the crystal fills with light. Whether it comes is settled on the first visit, so going back brings no more of them.
 - Calmer music takes turns with the chant: lute pieces from books of 1533 and 1536 with the *Salve Regina* at home; in the ruins, lute, cello and, now and then, the *Dies irae*, with a silence between pieces. While the friar prays there is only chant. The battle music is softer.
 - Skip and Next buttons over the films. At the lectern, Next (or X) goes on to the next reading.
 - A volume control: a slider on the first screen, `-` and `=` to make it softer or louder while playing, `N` to turn the sound off and back on, and a Sound button on phones. It is remembered, and it covers everything, films included. The sound starts somewhat softer than before.

@@ -23,6 +23,8 @@ export interface World {
   setGarden(waterings: number): void;
   /** How much of the crystal's light is seen: 1 by day, almost none in the nights. */
   setCrystal(level: number): void;
+  /** How far he sees the castle as it is, from 0 to 1. */
+  setGlimpse(amount: number): void;
   /** The fountain that can be heard, if there is one here. */
   noisy: THREE.Vector3 | null;
   /** Where the King's palace stands, if it is in sight from here. */
@@ -89,8 +91,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   // The ruins are crystal throughout. In the first two dwellings the floor is earth,
   // brought in with everything else; after that it is crystal too, and quieter than
   // the walls, so that the creatures on it can be told apart.
-  const crystalLevel = uniform(1), ruinSky = uniform(0);
-  const crystal = (options: Partial<CrystalOptions> = {}) => crystalMaterial(look, { light: crystalLevel, sky: ruinSky, ...options });
+  const crystalLevel = uniform(1), ruinSky = uniform(0), glimpsed = uniform(0);
+  const crystal = (options: Partial<CrystalOptions> = {}) => crystalMaterial(look, { light: crystalLevel, sky: ruinSky, seen: glimpsed, ...options });
   const glassy = look.sky > 0, earthen = look.pitch > 0;
   const wallCrystal = glassy ? crystal({ through: true }) : null;
   /** Cut like a stone: every face flat. */
@@ -436,6 +438,27 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     rubble.receiveShadow = true;
     group.add(rubble);
 
+    // The walled-up arch: rough blocks laid across a wide frame. When he comes back it is
+    // open, and only the frame is left.
+    if (level.sealed) {
+      const { arch, dx, dz, cells } = level.sealed, across = dx ? 1 : 0;
+      const shut = level.cells[cells[0]] !== FLOOR, framing = glassy ? crystal({ cut: 1.8 }) : stone;
+      const block = (along: number, y: number, out: number, w: number, h: number, d: number, mat: THREE.Material) => {
+        const m = put(new THREE.BoxGeometry(w, h, d), mat, arch.x + (across ? 0 : along) + dx * out, y, arch.z + (across ? along : 0) + dz * out);
+        m.rotation.y = across ? Math.PI / 2 : 0;
+        return m;
+      };
+      for (const side of [-1, 1]) block(side * 2.75, 1.9, 0.3, 0.45, 3.8, 0.5, framing);
+      block(0, 3.95, 0.3, 5.95, 0.5, 0.55, framing);
+      if (shut) {
+        const fill = std(0x3d3833);
+        for (let row = 0; row < 5; row++) for (let i = 0; i < 4; i++) {
+          const b = block(-1.92 + i * 1.28 + (row % 2 ? 0.14 : -0.14), 0.37 + row * 0.74, 0.28 + rng.range(-0.07, 0.07), 1.2, 0.68, 0.4, fill);
+          b.rotation.z = rng.range(-0.04, 0.04);
+        }
+      }
+    }
+
     // The painted sky. The paint stirs a little; nothing in it shines.
     if (look.sky > 0) {
       const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
@@ -710,6 +733,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
     setCrystal(level) { crystalLevel.value = level; },
+    setGlimpse(amount) { glimpsed.value = amount; },
     setLog(stage, t) {
       if (!log) return;
       log.visible = stage !== null;

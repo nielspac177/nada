@@ -437,6 +437,21 @@ Checked by Claude against the 1910 Spanish scan, except where it says otherwise.
 
 **For a Carmelite:** whether the spiritual marriage may be shown at all, even as an empty room and light.
 
+### Going back, and the glimpses (built 2026-11-30)
+
+| What the player meets | Where it comes from |
+|---|---|
+| He may go back to any dwelling already passed | "déjela andar por esta[s Moradas]"; "permit it to wander at will through the rooms of the castle" (Moradas I.2.8-9; Stanbrook checked, and the first words of the Spanish checked) |
+| It is the same place | the game's own |
+| A walled-up arch, open when he comes back | the game's own. Nothing in the texts walls up a room. |
+| Five inscriptions behind the arches | Teresa: I.1, II.1, III.2, IV.2 and V.2. Each was checked on 2026-11-30 in the 1910 Spanish scan and the Stanbrook English, except the last words of the Spanish of I.1 ("entre Dios y el alma"), which come from the ledger. |
+| Two more letters from the sister | **invented**, like the others |
+| A glimpse: the pitch hides nothing, the crystal fills with light, and in the first dwelling the earth leaves his eyes | the sun "no pierde su resplandor", and "á todas partes de ella se comunica este sol" (I.2, both checked). That the friar sees it for nine seconds is the game's. |
+
+**The owner's rule: one for each dwelling, never sought, and going back must not bring more.** I, II, III and V can each give one glimpse. The fourth has its quiet and the sixth its two lights, which are also unasked. An even chance settles it for good on the first visit, and the result is saved. If it is to come but could not yet, because something was upon him, it may come later, even on a return. Going back can give it another occasion but never another chance. It does not come while he strains for it (R), with creatures near, at dusk or in the dark, or ever again once he has gone hunting visions in the oratory. It gives nothing, says nothing and is counted nowhere. While it lasts no creature strikes.
+
+**There is nothing to be had by going back to fight.** There are no relics, and no works are counted. There is no gate to pass, and time spent back there does not open the gate ahead.
+
 ### The painted skies (2026-11-30, owner's request)
 
 The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V), El Greco (VI) and Turner (VII). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.

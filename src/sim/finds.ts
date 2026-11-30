@@ -18,6 +18,8 @@ export interface FindText {
   id: string; kind: FindKind;
   /** The dwelling it lies in. 0 means it is not in the ruins at all. */
   depth: number;
+  /** Lies behind the walled-up arch, and so is found only on coming back. */
+  again?: boolean;
   shape?: Shape; hand?: 'brother' | 'sister';
   title: string; who: string; text: string; source: string;
 }
@@ -98,6 +100,30 @@ export const FINDS: FindText[] = [
     text: 'My legs are done with roads. They have given me the corner cell, north-west, and a bell. I had hoped to reach the end by walking. It seems I am to be carried there. Whoever finds these: when the bell rings, it is only me.' },
   { id: 'sister5', kind: 'leaf', hand: 'sister', depth: 5, title: 'Her last letter', ...HERS,
     text: 'I will not write again. There is a sister here who cannot stand me, and she needs her meals carried up. I think this is the road now. Do not look for my name on those walls. I have cut it out.' },
+
+  // Behind the walled-up arches, for whoever comes back. Teresa says of the one who
+  // prays: "déjela andar por estas Moradas" (I.2). The five inscriptions were checked
+  // on 2026-11-30 in the 1910 Spanish text and in the Stanbrook English. The two
+  // letters are INVENTED, like the others.
+  { id: 'rooms', kind: 'inscription', depth: 1, again: true, title: 'Above, below and at the side', who: TERESA,
+    text: '…there are many rooms in this castle, of which some are above, some below, others at the side; in the centre, in the very midst of them all, is the principal chamber in which God and the soul hold their most secret intercourse.',
+    source: 'Interior Castle, I.1.4' },
+  { id: 'cross', kind: 'inscription', depth: 2, again: true, title: 'The weapon', who: TERESA,
+    text: '…there is no better weapon than the cross.',
+    source: 'Interior Castle, II.1.13' },
+  { id: 'sisterback2', kind: 'leaf', hand: 'sister', depth: 2, again: true, title: 'A letter from behind the wall', ...HERS,
+    text: 'You came back. So did I. The rooms had not moved. I was the one who had changed, though less than I had hoped.' },
+  { id: 'ointment', kind: 'inscription', depth: 3, again: true, title: 'Ointment', who: TERESA,
+    text: 'Humility is the ointment for our wounds; if we have it, although perhaps He may defer His coming for a time, God, Who is our Physician, will come and heal us.',
+    source: 'Interior Castle, III.2.8' },
+  { id: 'brazier', kind: 'inscription', depth: 4, again: true, title: 'A brazier', who: TERESA,
+    text: '…as if within its inmost depths were a brazier sprinkled with sweet perfumes.',
+    source: 'Interior Castle, IV.2.6' },
+  { id: 'sisterback4', kind: 'leaf', hand: 'sister', depth: 4, again: true, title: 'Another letter from behind the wall', ...HERS,
+    text: 'I went back to the quiet room to have the quiet again. There was a room.' },
+  { id: 'die', kind: 'inscription', depth: 5, again: true, title: 'As the silkworm does', who: TERESA,
+    text: 'Die! die as the silkworm does when it has fulfilled the office of its creation…',
+    source: 'Interior Castle, V.2.5' },
 
   // Dwelling VI holds nothing. The side rooms are there, and their niches are empty.
   { id: 'niche', kind: 'niche', depth: 6, title: '', who: '', text: '', source: '' },

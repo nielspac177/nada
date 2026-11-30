@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/sim/rng';
-import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, pathBetween, roomCentre } from '../src/sim/dungeon';
+import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, openSealed, pathBetween, roomCentre } from '../src/sim/dungeon';
 import { FINDS, FIND_BY_ID, HIS_LEAVES, THOUGHTS_DRY } from '../src/sim/finds';
 import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
@@ -11,7 +11,7 @@ import credits from '../CREDITS.md?raw';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, GLIMPSE_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -1463,6 +1463,191 @@ describe('trust, and the dark that comes back', () => {
     expect(types(g)).toContain('darkLifts');
     expect(g.enemies).toHaveLength(0);
     expect(g.dark.nextT).toBeGreaterThan(100);
+  });
+});
+
+describe('going back', () => {
+  const atGate = (g: Game) => { const s = g.carmel.spots.gate; g.player.x = s.x; g.player.z = s.z; };
+  const home = (g: Game) => {
+    const b = g.dwelling.spots.wayBack;
+    g.enemies = []; g.player.x = b.x; g.player.z = b.z;
+    tap(g, { interact: true });
+    expect(g.zone).toBe('carmel');
+  };
+  /** Goes out to a dwelling already passed, by choosing it at the gate. */
+  const back = (g: Game, depth: number) => {
+    atGate(g);
+    for (let i = 0; i < 8 && g.dest !== depth; i++) tap(g, { layDown: true });
+    expect(g.dest).toBe(depth);
+    tap(g, { interact: true });
+    expect([g.zone, g.depth, g.returning]).toEqual(['dwelling', depth, true]);
+  };
+  const ready = (cleared: number, seed = 5) => {
+    const g = newGame(seed);
+    g.cleared = cleared; g.dark.nextT = 1e9; g.brother.needT = 600; g.countGiven = true; g.servedUnseen = true;
+    return g;
+  };
+
+  it('offers only the dwellings already passed, and the next one first', () => {
+    const none = ready(0);
+    atGate(none); tap(none); tap(none, { layDown: true });
+    expect(none.dest).toBe(0);
+    expect(none.prompt).not.toMatch(/X/);
+    const g = ready(3);
+    atGate(g); tap(g);
+    expect(g.dest).toBe(0);
+    const seen: number[] = [];
+    for (let i = 0; i < 4; i++) { tap(g, { layDown: true }); seen.push(g.dest); }
+    expect(seen).toEqual([1, 2, 3, 0]);
+    tap(g, { interact: true });
+    expect([g.depth, g.returning]).toEqual([4, false]);
+    // X at the gate chooses; it does not also drop what he carries.
+    const held = ready(2);
+    held.relics.push({ id: 1, name: 'Ring', family: 'world', affixes: [{ stat: 'staff', value: 4, label: '+4 staff' }], cords: 1 });
+    atGate(held); tap(held, { layDown: true });
+    expect([held.relics.length, held.dest]).toEqual([1, 1]);
+    const night = ready(2);
+    night.night.active = true;
+    atGate(night); tap(night, { layDown: true });
+    expect(night.dest).toBe(0);
+  });
+
+  it('finds the same place each time, even after a reload, and leaves the road ahead alone', () => {
+    const g = ready(0);
+    atGate(g); tap(g, { interact: true });
+    const first = Array.from(g.dwelling.cells), rooms = JSON.stringify(g.dwelling.rooms);
+    home(g);
+    g.cleared = 1;
+    for (let visit = 0; visit < 2; visit++) {
+      back(g, 1);
+      expect(JSON.stringify(g.dwelling.rooms)).toBe(rooms);
+      const opened = new Set(g.dwelling.sealed!.cells);
+      first.forEach((c, i) => { if (!opened.has(i)) expect(g.dwelling.cells[i]).toBe(c); });
+      home(g);
+    }
+    const h = newGame(77);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+    h.dark.nextT = 1e9;
+    back(h, 1);
+    expect(JSON.stringify(h.dwelling.rooms)).toBe(rooms);
+    expect([h.cleared, h.openT]).toEqual([g.cleared, g.openT]);
+    // A save from before there was any going back.
+    const old = JSON.parse(JSON.stringify(snapshot(ready(3)))); delete old.places; delete old.fates;
+    const o = newGame(8);
+    expect(restore(o, old)).toBe(true);
+    o.dark.nextT = 1e9;
+    back(o, 2);
+    const once = JSON.stringify(o.dwelling.rooms);
+    home(o); back(o, 2);
+    expect(JSON.stringify(o.dwelling.rooms)).toBe(once);
+    for (const bad of [{ places: 'x' }, { places: [1, 2] }, { places: [0, -1, 0, 0, 0, 0, 0] }, { fates: [0, 9, 0, 0, 0, 0, 0] }, { fates: {} }]) expect(restore(newGame(1), { ...old, ...bad })).toBe(false);
+  });
+
+  it('teaches nothing twice: no gate, dusk, old creature, quiet or relics, and fewer creatures', () => {
+    for (let depth = 1; depth <= 5; depth++) {
+      const g = ready(5, 20 + depth);
+      g.openT = 33;
+      back(g, depth);
+      g.glimpse.nextT = 1e9; g.quiet.nextT = 0.1;
+      const n = g.dwelling.spots.narrowGate;
+      let most = 0;
+      for (let i = 1; i < g.dwelling.rooms.length - 1; i++) {
+        const c = roomCentre(g.dwelling.rooms[i]);
+        g.enemies = []; g.player.x = c.x; g.player.z = c.z; g.player.hp = 100;
+        tap(g);
+        most = Math.max(most, g.enemies.length);
+        expect(g.enemies.every((e) => e.kind === 'viper')).toBe(true);
+        for (const e of [...g.enemies]) strike(g, e, 999, 'staff');
+      }
+      expect(most).toBeLessThanOrEqual(6);
+      for (const r of g.dwelling.sides) { const c = roomCentre(r); g.enemies = []; g.player.x = c.x; g.player.z = c.z; tap(g); }
+      g.enemies = []; g.player.x = n.x; g.player.z = n.z;
+      run(g, 2);
+      expect(g.prompt).toMatch(/already been through/);
+      tap(g, { interact: true });
+      expect([g.zone, g.cleared, g.night.active, g.night2.active, g.drops.length]).toEqual(['dwelling', 5, false, false, 0]);
+      expect(g.enemies.some((e) => e.kind === 'pride')).toBe(false);
+      for (const t of ['dusk', 'elder', 'quiet', 'gateWaits', 'gateShut', 'cleared', 'call']) expect(types(g), `${depth} ${t}`).not.toContain(t);
+      expect(g.openT).toBe(33); // time spent back here does not open the gate ahead
+      expect(objective(g)).toMatch(/been here before/);
+    }
+  });
+
+  it('has one walled-up arch in each dwelling, which opens on a room with something new only when he comes back', () => {
+    for (let depth = 1; depth <= 5; depth++) for (let seed = 1; seed <= 120; seed++) {
+      const lv = generateDwelling(makeRng(seed), depth), s = lv.sealed!, where = `dwelling ${depth}, seed ${seed}`;
+      expect(s, where).not.toBeNull();
+      const floorAt = (c: { x: number; z: number }) => cellAt(lv, Math.floor(c.x / CELL), Math.floor(c.z / CELL)) === FLOOR;
+      expect(s.cells.every((i) => lv.cells[i] !== FLOOR), where).toBe(true);
+      expect(floorAt(s.door), where).toBe(true); // he can stand in front of it
+      expect(pathBetween(lv, lv.spots.wayBack, s.door).length, where).toBeGreaterThan(0);
+      openSealed(lv);
+      expect(floorAt(roomCentre(s.room)), where).toBe(true);
+      expect(pathBetween(lv, lv.spots.wayBack, roomCentre(s.room)).length, where).toBeGreaterThan(0);
+    }
+    for (let depth = 1; depth <= 5; depth++) {
+      const fresh = ready(depth - 1);
+      atGate(fresh); tap(fresh, { interact: true });
+      expect(fresh.finds.some((f) => FIND_BY_ID.get(f.id)!.again)).toBe(false);
+      fresh.enemies = []; fresh.player.x = fresh.dwelling.sealed!.door.x; fresh.player.z = fresh.dwelling.sealed!.door.z;
+      tap(fresh);
+      expect(fresh.prompt).toMatch(/walled up/);
+      const g = ready(5);
+      back(g, depth);
+      const news = g.finds.filter((f) => FIND_BY_ID.get(f.id)!.again);
+      expect(news.length, `dwelling ${depth}`).toBeGreaterThan(0);
+      for (const f of news) expect(cellAt(g.dwelling, Math.floor(f.x / CELL), Math.floor(f.z / CELL))).toBe(FLOOR);
+    }
+  });
+
+  it('settles each dwelling\'s glimpse on the first visit, so going back brings no more of them', () => {
+    const tally = (visits: number) => {
+      let got = 0;
+      for (let seed = 1; seed <= 240; seed++) {
+        const g = ready(0, seed);
+        atGate(g); tap(g, { interact: true });
+        run(g, 1); g.enemies = [];
+        for (let v = 0; v < visits; v++) {
+          g.glimpse.nextT = Math.min(g.glimpse.nextT, 0.1);
+          for (let i = 0; i < 60; i++) { g.enemies = []; tap(g); }
+          if (g.glimpse.t > 0) { got++; g.glimpse.t = 0; }
+          if (v < visits - 1) { home(g); g.cleared = 1; back(g, 1); }
+        }
+      }
+      return got / 240;
+    };
+    const once = tally(1), often = tally(6);
+    expect(once).toBeGreaterThan(0.35);
+    expect(once).toBeLessThan(0.65);
+    expect(often).toBe(once); // the very same games, gone back to five more times
+  });
+
+  it('gives a glimpse once, unasked, and it changes nothing', () => {
+    const g = ready(0);
+    atGate(g); tap(g, { interact: true });
+    g.glimpse.fates[1] = 1; g.enemies = [];
+    // Not while he strains for it, or among creatures, or at dusk, or if he has been hunting visions.
+    const tryIt = () => { g.glimpse.nextT = 0.05; g.events = []; };
+    tryIt(); run(g, 1, { recollect: true }); expect(g.glimpse.t).toBe(0);
+    spawnEnemy(g, 'viper', g.player.x + 4, g.player.z); tryIt(); run(g, 0.5); expect(g.glimpse.t).toBe(0);
+    g.enemies = []; g.dusk = { t: 20, waveT: 1e9, wave: 0, done: true }; tryIt(); run(g, 0.5); expect(g.glimpse.t).toBe(0);
+    g.dusk.t = 0; g.vision.hunting = true; tryIt(); run(g, 0.5); expect(g.glimpse.t).toBe(0);
+    g.vision.hunting = false; tryIt();
+    const kept = JSON.stringify([g.relics, g.works, [...g.found], stats(g), g.vision, g.sixth]);
+    run(g, 0.5);
+    expect(g.glimpse.t).toBeGreaterThan(0);
+    expect(g.glimpse.fates[1]).toBe(2);
+    run(g, GLIMPSE_SECONDS + 1);
+    expect(g.glimpse.t).toBe(0);
+    expect(JSON.stringify([g.relics, g.works, [...g.found], stats(g), g.vision, g.sixth])).toBe(kept);
+    g.glimpse.nextT = 0; run(g, 3);
+    expect(g.glimpse.t).toBe(0);
+    // The fourth has its quiet and the sixth its two lights: they have no glimpse.
+    for (const cleared of [3, 5]) {
+      const o = ready(cleared);
+      atGate(o); tap(o, { interact: true });
+      expect(o.glimpse.fates[cleared + 1]).toBe(0);
+    }
   });
 });
 

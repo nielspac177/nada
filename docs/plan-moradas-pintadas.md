@@ -184,6 +184,9 @@ Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario
 - Si no se llega a 60 fps, un ajuste de calidad baja el detalle.
 
 ### 4. Volver a las moradas e iluminaciones por morada
+
+**Hecho el 2026-11-30.** `X` en la puerta del Carmelo. La semilla de cada morada se guarda en `places`, y lo decidido sobre cada iluminación en `fates`. Una partida antigua se carga, y la morada se crea y se guarda la primera vez que se vuelve. Las pruebas revisan 600 mapas con arco tapiado, y también que en 240 partidas volver cinco veces más dé exactamente las mismas iluminaciones. En el navegador se vio la morada I (semilla 7): arco tapiado, iluminación, regreso y lectura en la sala nueva. **No se vieron en el navegador los arcos ni las iluminaciones de la II a la V**, y nadie lo ha jugado. No se puede volver después de la segunda noche. Lo que sigue es el plan original.
+
 - `game.ts`: guardar la semilla de cada morada para que al volver sea el mismo lugar. En la puerta del Carmelo, `X` cambia el destino; `E` entra.
 - Al volver: la lección no se repite, hay menos enemigos, y se abre una sala que antes estaba sellada, con hallazgos nuevos (`src/sim/finds.ts`). Citas nuevas solo de pasajes verificados; lo inventado se rotula.
 - `g.vision` pasa a ser por morada: una sola vez cada una, al azar, solo si el fraile no la persigue. Sin contador en pantalla.

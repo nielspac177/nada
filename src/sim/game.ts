@@ -3,7 +3,7 @@
 // result.
 
 import { makeRng, type Rng } from './rng';
-import { canStand, carmelLevel, generateDwelling, isFloor, pathBetween, roomCentre, roomIndexAt, sideIndexAt, CELL, type Level, type Spot, innermostRoom } from './dungeon';
+import { canStand, carmelLevel, generateDwelling, isFloor, pathBetween, roomCentre, roomIndexAt, sideIndexAt, CELL, type Level, type Spot, innermostRoom, openSealed } from './dungeon';
 import { FINDS, FIND_BY_ID, THOUGHTS_ABANDONED, THOUGHTS_DRY } from './finds';
 import { countCords, relicBonus, rollDrop, MAX_RELICS, type Affix, type Relic } from './loot';
 import { guideTurned, newGuide, stepGuide, type Fault, type GuideEvent, type GuideState } from './guide';
@@ -47,7 +47,7 @@ export type Ev =
   | { type: 'swing' | 'word' | 'death' | 'drop' | 'laydown' | 'full' | 'zone' | 'bell' | 'tend' | 'pray'
       | 'gateShut' | 'night' | 'dawn' | 'vision' | 'draw' | 'water' | 'rest'
       | 'cleared' | 'call' | 'work' | 'countGiven' | 'gateWaits' | 'quiet' | 'served' | 'finished'
-      | 'seventh'
+      | 'seventh' | 'glimpse' | 'glimpseEnd'
       | 'rapture' | 'raptureEnd'
       | 'light' | 'night2' | 'morning' | 'read'
       | 'finisher' | 'dodge' | 'windup' | 'sweep' | 'tell' | 'slam' | 'help' | 'name'
@@ -108,6 +108,18 @@ export interface Game {
   /** Dwelling V: a brother at home who is hard to love. Nothing counts what is done for him. */
   fifth: { served: number };
   /** Dwelling VI: lights that come unasked and advance nothing. */
+  /** Where the gate leads: 0 is the road ahead, otherwise a dwelling already passed. */
+  dest: number;
+  /** He is back in a dwelling he has already passed. */
+  returning: boolean;
+  /** The numbers each dwelling was made from, so that it is the same place again. Index 0 is unused; 0 means not made yet. */
+  places: number[];
+  /**
+   * Once in some dwellings he sees the castle as it is, for a few seconds. Whether it
+   * comes is settled for good on the first visit, so going back brings no more of them.
+   * fates: 0 not settled, 1 still to come, 2 past, or never coming.
+   */
+  glimpse: { fates: number[]; nextT: number; t: number };
   /** Dwelling VII: the seconds left in it; then, at home, whether Martha and Mary have each done their part. */
   seventh: { t: number; worked: boolean; prayed: boolean };
   /** Dwelling VI: he is caught up, once in the whole game. No key brings it and it gives nothing. */
@@ -217,6 +229,10 @@ export const TAKEN = { word: 240, staff: 170, step: 100, feet: 30 };
 export const TRUST_SECONDS = 5;
 /** How long the dark stays each time it comes back. */
 export const DARK_SECONDS = 60;
+/** How long he sees the castle as it is. */
+export const GLIMPSE_SECONDS = 9;
+/** The dwellings that may give a glimpse. The fourth has its quiet, and the sixth its two lights. */
+const GLIMPSES = [1, 2, 3, 5];
 /** How long he is in the seventh dwelling before the bell rings. */
 export const SEVENTH_SECONDS = 45;
 /** How long he is caught up for. */
@@ -249,6 +265,8 @@ export function newGame(seed: number): Game {
     works: 0, countGiven: false, servedUnseen: false, openT: 0,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
+    dest: 0, returning: false, places: Array(LAST_DWELLING + 1).fill(0),
+    glimpse: { fates: Array(LAST_DWELLING + 1).fill(0), nextT: 1e9, t: 0 },
     seventh: { t: 0, worked: false, prayed: false },
     rapture: { done: false, nextT: 45, t: 0 },
     sixth: { seen: 0, nextT: 30, activeT: 0, spot: null, seekT: 0 },
@@ -279,18 +297,31 @@ function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
   g.events.push({ type: 'zone' });
 }
 
-function newDwelling(g: Game) {
-  g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
+/** Goes out to the dwelling ahead or, if `to` names one already passed, back to that one. */
+function newDwelling(g: Game, to = 0) {
+  g.returning = to > 0 && to <= g.cleared;
+  g.depth = g.returning ? to : Math.min(LAST_DWELLING, g.cleared + 1);
+  g.dest = 0;
   g.quiet = { nextT: g.rng.range(30, 60), activeT: 0, came: false, strainT: 0 };
   // What has already been shown stays shown: coming back does not bring the lights again.
   g.sixth = { seen: g.sixth.seen, nextT: g.rng.range(20, 50), activeT: 0, spot: null, seekT: 0 };
   g.rapture = { done: g.rapture.done, nextT: g.rng.range(30, 75), t: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
-  if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)), g.depth);
+  if (g.returning) {
+    // A save from before there was any going back has no place to return to: one is made now, and kept.
+    g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
+    g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
+    openSealed(g.dwelling);
+  } else if (!sameAgain) {
+    g.places[g.depth] = 1 + g.rng.int(1e9 - 1);
+    g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
+  }
+  if (GLIMPSES.includes(g.depth) && g.glimpse.fates[g.depth] === 0) g.glimpse.fates[g.depth] = g.rng.chance(0.5) ? 1 : 2;
+  g.glimpse.t = 0; g.glimpse.nextT = g.rng.range(15, 40);
   g.seenRooms = new Set([0]);
   g.enemies = []; g.drops = [];
-  if (!sameAgain) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: false }; }
+  if (!sameAgain || g.returning) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: g.returning }; }
 }
 
 /** Puts this dwelling's finds in its side rooms, and an unlit candle stand in every room off the first and last. */
@@ -309,7 +340,12 @@ function furnish(g: Game) {
     g.stands.push({ x: c.x + CELL * 0.6, z: c.z, lit: false });
   }
   // A leaf once taken up is gone from the ruins. What is cut in stone stays.
-  const items = FINDS.filter((f) => f.depth === g.depth && !(f.kind === 'leaf' && g.found.has(f.id)));
+  const left = FINDS.filter((f) => f.depth === g.depth && !(f.kind === 'leaf' && g.found.has(f.id)));
+  const items = left.filter((f) => !f.again);
+  if (g.returning && lv.sealed) {
+    const c = roomCentre(lv.sealed.room);
+    left.filter((f) => f.again).forEach((f, i) => g.finds.push({ id: f.id, x: c.x + (i ? 1 : -1) * CELL * 0.6, z: c.z - CELL * 0.3 }));
+  }
   if (g.depth === 6) { for (const s of firsts) g.finds.push({ id: 'niche', ...s }); return; }
   const slots = [...firsts, ...seconds];
   items.slice(0, slots.length).forEach((f, i) => g.finds.push({ id: f.id, ...slots[i] }));
@@ -354,9 +390,9 @@ function spawnPack(g: Game, roomIndex: number) {
   const kinds: EnemyKind[] = [];
   // From the fourth dwelling the reptiles seldom get in; in the fifth there are none.
   const vipers = g.depth === 5 ? 0 : g.depth >= 4 ? 2 + g.rng.int(2) : 4 + roomIndex + (g.depth - 1) * 2 + g.rng.int(3);
-  for (let i = 0; i < Math.min(vipers, 12); i++) kinds.push('viper');
-  for (let i = 0; i < Math.min(cords, 3); i++) kinds.push('toad');
-  if (skew > 0.85 && g.depth <= 3) kinds.push('glutton', 'glutton');
+  for (let i = 0; i < (g.returning ? Math.ceil(Math.min(vipers, 12) / 2) : Math.min(vipers, 12)); i++) kinds.push('viper');
+  for (let i = 0; i < Math.min(cords, 3) && !g.returning; i++) kinds.push('toad');
+  if (skew > 0.85 && g.depth <= 3 && !g.returning) kinds.push('glutton', 'glutton');
   for (const kind of kinds) {
     let x = 0, z = 0;
     for (let tries = 0; tries < 20; tries++) {
@@ -411,6 +447,7 @@ export function strike(g: Game, e: Enemy, amount: number, how: 'staff' | 'word')
   g.events.push({ type: 'hit', x: e.x, z: e.z, amount: Math.round(amount), killed });
   if (!killed) return;
   g.kills[how]++;
+  if (g.returning) return; // nothing is to be had by going back to fight
   countWork(g);
   const relic = rollDrop(g.rng, { night: g.night.active, id: g.nextId++, depth: g.depth });
   if (relic) {
@@ -568,7 +605,8 @@ function interactions(g: Game, inp: Input, dt: number) {
   };
 
   const atLectern = g.zone === 'carmel' && near(g, g.carmel.spots.lectern, 2.3);
-  if (inp.layDown && g.relics.length && !atLectern) {
+  const choosing = g.zone === 'carmel' && near(g, g.carmel.spots.gate, 2.6) && g.cleared >= 1 && g.cleared < 6 && !g.night.active;
+  if (inp.layDown && g.relics.length && !atLectern && !choosing) {
     const relic = g.relics.pop()!;
     addDrop(g, relic, p.x - Math.sin(p.face), p.z - Math.cos(p.face));
     g.events.push({ type: 'laydown' });
@@ -662,9 +700,11 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (near(g, s.gate, 2.6) && g.cleared >= 6) {
       g.prompt = 'The gate stands open. The work today is here.';
     } else if (near(g, s.gate, 2.6)) {
-      g.prompt = 'Press E to go out to the ruins';
+      if (choosing && inp.layDown) g.dest = (g.dest + 1) % (g.cleared + 1);
+      else if (!choosing) g.dest = 0;
+      g.prompt = choosing ? GATE_LEADS[g.dest] : 'Press E to go out to the ruins';
       if (inp.interact) {
-        if (!g.night.active) newDwelling(g);
+        if (!g.night.active) newDwelling(g, g.dest);
         travel(g, 'dwelling', g.dwelling.spots.wayBack);
       }
     }
@@ -702,6 +742,10 @@ function interactions(g: Game, inp: Input, dt: number) {
     } else if (stand) {
       g.prompt = dark ? 'The wick will not take.' : 'Press E to light the candle';
       if (inp.interact && !dark) { stand.lit = true; g.events.push({ type: 'candle' }); }
+    } else if (near(g, s.narrowGate, 3.2) && !g.night.active && g.returning) {
+      g.prompt = 'You have already been through this gate. The lit doorway leads home.';
+    } else if (!g.returning && g.dwelling.sealed && near(g, g.dwelling.sealed.door, 2.4) && !dark) {
+      g.prompt = 'An arch, walled up. Nothing opens it from here.';
     } else if (near(g, s.narrowGate, 3.2) && !g.night.active) {
       if (g.dusk.t > 0) {
         g.prompt = 'The gate cannot be found in the dark. Hold out until the bell.';
@@ -746,7 +790,7 @@ function interactions(g: Game, inp: Input, dt: number) {
 
 function currentFaults(g: Game): Fault[] {
   const st = stats(g), f: Fault[] = [];
-  const atGate = g.zone === 'dwelling' && !g.night.active && near(g, g.dwelling.spots.narrowGate, 3.2);
+  const atGate = g.zone === 'dwelling' && !g.night.active && !g.returning && near(g, g.dwelling.spots.narrowGate, 3.2);
   if (g.night.active && g.night.struckRecent >= 3) f.push('striking');
   if (g.night.active && g.night.forcingT > 3) f.push('forcing');
   if (st.cords >= 3 || (atGate && st.cords > 0)) f.push('cords');
@@ -754,7 +798,7 @@ function currentFaults(g: Game): Fault[] {
   if (!g.night.active && g.brother.needs && g.brother.waitT > 60) f.push('neglect');
   if (atGate && g.depth === 2 && st.cords === 0 && !g.second.prayedAfter) f.push('faint');
   if (g.cleared === 2 && !g.countGiven && g.works >= 3) f.push('counting');
-  if (g.depth === 4 && g.zone === 'dwelling' && !g.quiet.came && g.quiet.strainT > 3) f.push('straining');
+  if (g.depth === 4 && !g.returning && g.zone === 'dwelling' && !g.quiet.came && g.quiet.strainT > 3) f.push('straining');
   if (atGate && g.depth === 5 && g.fifth.served < ASKS.length) f.push('avoiding');
   if (g.depth === 6 && g.zone === 'dwelling' && g.sixth.seekT > 3) f.push('seeking');
   return f;
@@ -850,7 +894,7 @@ export function step(g: Game, inp: Input, dt: number): void {
   }
 
   const p = g.player, st = stats(g), night = g.night;
-  if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling'))) g.openT = Math.max(0, g.openT - dt);
+  if (g.openT > 0 && ((g.cleared === 4 && g.fifth.served >= ASKS.length) || (g.cleared === 5 && g.zone === 'dwelling' && !g.returning))) g.openT = Math.max(0, g.openT - dt);
   p.swingCd -= dt; p.wordCd -= dt; g.gateWarnT -= dt;
   p.dodgeCd -= dt; p.sweepCd -= dt; p.comboT -= dt; p.nameCd -= dt;
   p.nameT = Math.max(0, p.nameT - dt);
@@ -1031,7 +1075,7 @@ export function step(g: Game, inp: Input, dt: number): void {
           g.events.push({ type: 'dusk' });
         }
         if (room < last) { /* the gate room has its own keeper */ }
-        else if (g.depth === 3) {
+        else if (g.depth === 3 && !g.returning) {
           const gate = g.dwelling.spots.narrowGate;
           spawnEnemy(g, 'pride', gate.x, gate.z - 1);
         }
@@ -1053,13 +1097,24 @@ export function step(g: Game, inp: Input, dt: number): void {
       const side = sideIndexAt(g.dwelling, p.x, p.z);
       if (side >= 0 && !g.sideSeen.has(side)) {
         g.sideSeen.add(side);
-        if (side === g.dwelling.sides.length - 1 && g.depth <= 4) {
+        if (side === g.dwelling.sides.length - 1 && g.depth <= 4 && !g.returning) {
           const c = roomCentre(g.dwelling.sides[side]);
           const elder = spawnEnemy(g, g.depth === 2 ? 'toad' : g.depth === 3 ? 'glutton' : 'viper', c.x, c.z);
           elder.hp *= 3.5; elder.dmg *= 1.5; elder.scale *= 1.7;
           for (let i = 0; i < 2; i++) spawnEnemy(g, 'viper', c.x + (i ? 2 : -2), c.z + 1.5);
           g.events.push({ type: 'elder' });
         }
+      }
+      // A glimpse of the castle as it is. It comes at most once in a dwelling, when nothing
+      // is upon him, and never while he strains for it or after he has gone hunting visions.
+      const gl = g.glimpse;
+      if (gl.t > 0) {
+        gl.t = Math.max(0, gl.t - dt);
+        if (gl.t === 0) g.events.push({ type: 'glimpseEnd' });
+      } else if (gl.fates[g.depth] === 1 && !g.vision.hunting && !p.recollecting && g.dusk.t <= 0 && g.dark.t <= 0
+        && !g.enemies.some((e) => dist(e.x, e.z, p.x, p.z) < 9) && (gl.nextT -= dt) <= 0) {
+        gl.fates[g.depth] = 2; gl.t = GLIMPSE_SECONDS;
+        g.events.push({ type: 'glimpse' });
       }
       // In the sixth dwelling a light comes twice, unasked. It changes nothing.
       if (g.depth === 6) {
@@ -1080,7 +1135,7 @@ export function step(g: Game, inp: Input, dt: number): void {
         }
       }
       // In the fourth dwelling a quiet comes on its own time. Trying to bring it does nothing.
-      if (g.depth === 4) {
+      if (g.depth === 4 && !g.returning) {
         const q = g.quiet;
         q.strainT = p.recollecting && !q.came ? q.strainT + dt : Math.max(0, q.strainT - dt);
         if (q.activeT > 0) {
@@ -1094,7 +1149,7 @@ export function step(g: Game, inp: Input, dt: number): void {
         }
       }
       // In the second dwelling the bell of the Carmel carries into the ruins.
-      if (g.depth === 2) {
+      if (g.depth === 2 && !g.returning) {
         g.second.bellT -= dt;
         if (g.second.bellT <= 0) { g.second.bellT = 24; g.events.push({ type: 'call' }); }
       }
@@ -1118,7 +1173,7 @@ export function step(g: Game, inp: Input, dt: number): void {
     let attackers = g.enemies.filter((e) => e.windT > 0 || e.dashT > 0).length;
     const quick = g.depth >= 3 ? 0.85 : 1;
     const land = (amount: number) => { if (p.guardT <= 0) hurtPlayer(g, amount); };
-    for (const e of g.quiet.activeT > 0 ? [] : g.enemies) {
+    for (const e of g.quiet.activeT > 0 || g.glimpse.t > 0 ? [] : g.enemies) {
       e.cd -= dt; e.hitT = Math.max(0, e.hitT - dt);
       if (e.kx !== 0 || e.kz !== 0) {
         moveBody(g.level, e, e.kx * dt, e.kz * dt, 0.4);
@@ -1231,6 +1286,8 @@ export interface Save {
   read: number;
   found?: string[];
   rapture?: boolean;
+  places?: number[];
+  fates?: number[];
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -1243,6 +1300,7 @@ export const snapshot = (g: Game): Save => ({
   read: g.reading.read,
   found: [...g.found],
   rapture: g.rapture.done,
+  places: [...g.places], fates: [...g.glimpse.fates],
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -1276,6 +1334,8 @@ export function restore(g: Game, data: unknown): boolean {
   const openT = Math.max(0, rawT);
   const found = s.found ?? [];
   if (!Array.isArray(found) || found.length > FINDS.length || !found.every((id) => typeof id === 'string' && FIND_BY_ID.has(id) && id !== 'niche')) return false;
+  const each = (a: unknown, max: number) => a === undefined || (Array.isArray(a) && a.length === LAST_DWELLING + 1 && a.every((n) => whole(n, max)));
+  if (!each(s.places, 1e9) || !each(s.fates, 2)) return false;
   const relics = s.relics ?? [];
   if (!Array.isArray(relics) || relics.length > MAX_RELICS || !relics.every(validRelic)) return false;
 
@@ -1307,10 +1367,13 @@ export function restore(g: Game, data: unknown): boolean {
   g.vision.seen = s.visionSeen === true;
   g.vision.hunting = s.visionHunting === true;
   g.rapture.done = s.rapture === true;
+  if (s.places) g.places = [...(s.places as number[])];
+  if (s.fates) g.glimpse.fates = [...(s.fates as number[])];
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
   if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true;
     // Going back out in the night does not make a new dwelling, so the third has to be here already.
-    g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)), g.depth);
+    g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
+    g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
   }
   if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
   if (s.finished === true) { g.cleared = 7; g.ended = true; }
@@ -1349,6 +1412,7 @@ export function objective(g: Game): string {
     return BEHIND[g.cleared] ?? 'Go out by the gate under the bell, in the north wall.';
   }
   const atGate = near(g, g.dwelling.spots.narrowGate, 3.2);
+  if (g.returning) return 'You have been here before. Look about; the lit doorway leads home.';
   if (g.dusk.t > 0) return 'Dusk has come down on the ruins. Hold out until the bell.';
   if (st.cords > 0 && atGate) return 'The gate opens to empty hands. Press X to lay a relic down.';
   if (g.depth === 2 && g.second.reachedGate && !g.second.prayedAfter) return 'Go home by the lit doorway, pray in the oratory, and come back.';
@@ -1360,6 +1424,16 @@ export function objective(g: Game): string {
   if (g.depth >= 5 && g.openT > 0 && atGate) return 'Wait.';
   return 'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.';
 }
+
+/** What the gate at home offers: the road ahead, and the dwellings already passed. */
+const GATE_LEADS = [
+  'Press E to go out to the ruins · X: go back to another dwelling',
+  'Press E to go back to the first dwelling · X: somewhere else',
+  'Press E to go back to the second dwelling · X: somewhere else',
+  'Press E to go back to the third dwelling · X: somewhere else',
+  'Press E to go back to the fourth dwelling · X: somewhere else',
+  'Press E to go back to the fifth dwelling · X: somewhere else',
+];
 
 // At home, the road says how far it now goes. It names a place, it does not count toward anything.
 const BEHIND: (string | undefined)[] = [

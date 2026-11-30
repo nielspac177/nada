@@ -28,6 +28,8 @@ export interface CrystalOptions {
   light: Uniform;
   /** How bright the painted sky is, for the reflections. */
   sky: Uniform;
+  /** A glimpse of the castle as it is, from 0 to 1: the pitch no longer hides the light. */
+  seen: Uniform;
   /** 1 for walls. Less is darker and quieter, for floors and hollows. */
   tone?: number;
   /** Size of the facets: larger numbers make smaller ones. */
@@ -39,7 +41,7 @@ export interface CrystalOptions {
   side?: THREE.Side;
 }
 
-export function crystalMaterial(look: Look, { light, sky, tone = 1, cut = 0.75, pitched = true, through = false, side = THREE.FrontSide }: CrystalOptions): THREE.MeshStandardNodeMaterial {
+export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 1, cut = 0.75, pitched = true, through = false, side = THREE.FrontSide }: CrystalOptions): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ side });
   const p = positionWorld;
   const gaze = normalize(p.sub(cameraPosition));
@@ -87,7 +89,7 @@ export function crystalMaterial(look: Look, { light, sky, tone = 1, cut = 0.75, 
     ? smoothstep((0.5 - cover) * 0.75, (0.5 - cover) * 0.75 + 0.05,
       mx_noise_float(p.mul(vec3(0.42, 0.24, 0.42))).mul(0.75).add(mx_noise_float(p.mul(vec3(1.9, 0.9, 1.9))).mul(0.25)))
     : float(0);
-  const bare = float(1).sub(tar);
+  const bare = float(1).sub(tar.mul(float(1).sub(glimpse.mul(0.94))));
 
   // What is behind, bent by the facet. Glass takes a little of its colour from the air of the place.
   const seen = through && clear > 0.05;
@@ -98,8 +100,8 @@ export function crystalMaterial(look: Look, { light, sky, tone = 1, cut = 0.75, 
   if (seen) mat.transparent = true; // only so that it is drawn after the copy; it still hides what is behind it
 
   mat.normalNode = normalize(mix(facet, normalWorld, tar)).transformDirection(cameraViewMatrix);
-  mat.colorNode = mix(body.mul(tone * 0.8 * (seen ? 1 - 0.85 * clear : 1)), color(0x0d0b0a), tar);
+  mat.colorNode = mix(body.mul(tone * 0.8 * (seen ? 1 - 0.85 * clear : 1)), color(0x0d0b0a), float(1).sub(bare));
   mat.roughnessNode = mix(float(tone < 0.6 ? Math.max(0.5, look.wallRoughness) : look.wallRoughness), float(0.3), tar); // a polished floor flares
-  mat.emissiveNode = glow.mul(seen ? 1 - 0.5 * clear : 1).add(edge).add(shine.mul((0.35 + 0.65 * tone) * (seen ? 1 - 0.35 * clear : 1))).add(behind).mul(bare);
+  mat.emissiveNode = glow.mul(glimpse.mul(1.5).add(seen ? 1 - 0.5 * clear : 1)).add(edge).add(shine.mul((0.35 + 0.65 * tone) * (seen ? 1 - 0.35 * clear : 1))).add(behind).mul(bare);
   return mat;
 }

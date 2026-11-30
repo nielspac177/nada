@@ -144,7 +144,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0, beastT = 5, dreadSeen = 0;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0, beastT = 5, dreadSeen = 0, glimpseSeen = 0;
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
@@ -325,6 +325,8 @@ async function main() {
     logSeen = g.night2.active ? logSeen + (logGoal - logSeen) * (1 - Math.exp(-0.8 * dt)) : 0;
     world.setLog(g.night2.active ? logSeen : null, t);
     quietSeen += ((g.quiet.activeT > 0 && g.zone === 'dwelling' ? 1 : 0) - quietSeen) * (1 - Math.exp(-0.7 * dt));
+    glimpseSeen += ((g.glimpse.t > 1.2 ? 1 : 0) - glimpseSeen) * (1 - Math.exp(-1.6 * dt));
+    world.setGlimpse(glimpseSeen);
     world.drift(t, quietSeen, g.player.x, g.player.z);
     const heard = world.noisy ? Math.max(0, 1 - Math.hypot(world.noisy.x - g.player.x, world.noisy.z - g.player.z) / 26) : 0;
     sound.setWater(heard * heard);

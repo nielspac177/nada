@@ -185,7 +185,7 @@ export function createHud(): Hud {
       prompt.classList.toggle('show', !!g.prompt);
       root.classList.toggle('doubt', g.player.doubtT > 0 || g.dark.t > 0 || (g.night2.active && g.night2.fightT > 0));
       // In the first dwelling the trouble is in the eyes, not in the room. Nothing the player does clears it.
-      dust.classList.toggle('on', g.zone === 'dwelling' && g.depth === 1 && !g.night.active && !g.night2.active);
+      dust.classList.toggle('on', g.zone === 'dwelling' && g.depth === 1 && !g.night.active && !g.night2.active && g.glimpse.t <= 0);
       if (now > toastUntil) toastEl.classList.remove('show');
       if (now > quoteUntil) quoteEl.classList.remove('show');
     },

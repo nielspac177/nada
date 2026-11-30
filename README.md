@@ -49,7 +49,7 @@ the word NADA and a Begin button.
 | Shift, F | side-step and sweep, once the friar has learned them |
 | E | act (open, read, tend); skip a film |
 | R | be still |
-| X | lay a relic down; at the lectern, the next reading |
+| X | lay a relic down; next reading, while one plays at the lectern; at the gate at home, go back to another dwelling |
 | M | map |
 | N | sound on or off |
 | - and = | softer, louder |

@@ -21,6 +21,16 @@ export interface Level {
   /** For each side room, the room on the road it opens from. */
   sideFrom: number[];
   spots: Record<string, Spot>;
+  /** A room behind a walled-up arch. It is wall until `openSealed` is called. */
+  sealed?: Sealed | null;
+}
+
+export interface Sealed {
+  room: Room;
+  /** Every cell that opens: the room and the way into it. */
+  cells: number[];
+  /** Where one stands in front of the arch, the middle of the arch itself, and which way it faces. */
+  door: Spot; arch: Spot; dx: number; dz: number;
 }
 
 export function sideIndexAt(lv: Level, x: number, z: number): number {
@@ -122,6 +132,61 @@ const W = 40, H = 40;
 
 /** A dwelling laid out for its depth. The same numbers always give the same place. */
 export function generateDwelling(rng: Rng, depth = 1): Level {
+  const lv = layOut(rng, depth);
+  lv.sealed = depth <= 5 ? findSealed(lv) : null;
+  return lv;
+}
+
+/**
+ * Looks through the solid parts of a dwelling for somewhere to wall up a small
+ * room: untouched all round, and joined to open floor by a short straight way.
+ * It uses no dice, so the rest of the place comes out the same with it or without.
+ */
+function findSealed(lv: Level): Sealed | null {
+  const solid = (x: number, y: number) => x > 0 && y > 0 && x < W - 1 && y < H - 1 && lv.cells[y * W + x] !== FLOOR;
+  const inside = (r: Room, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  const ends = [lv.rooms[0], lv.rooms[lv.rooms.length - 1]];
+  for (const size of [4, 3]) {
+    let best: Sealed | null = null, shortest = 8;
+    for (let y = 2; y + size < H - 1; y++) for (let x = 2; x + size < W - 1; x++) {
+      let clear = true;
+      for (let j = -1; j <= size && clear; j++) for (let i = -1; i <= size && clear; i++) clear = solid(x + i, y + j);
+      if (!clear) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        // Two cells wide, from the middle of one side.
+        const px = dy ? 1 : 0, py = dx ? 1 : 0, mid = Math.floor(size / 2) - 1;
+        const sx = dx > 0 ? x + size : dx < 0 ? x - 1 : x + mid, sy = dy > 0 ? y + size : dy < 0 ? y - 1 : y + mid;
+        const way: number[] = [];
+        for (let n = 0; n < shortest; n++) {
+          const ax = sx + dx * n, ay = sy + dy * n, bx = ax + px, by = ay + py;
+          if (solid(ax, ay) && solid(bx, by)) { way.push(ay * W + ax, by * W + bx); continue; }
+          const opensOnFloor = cellAt(lv, ax, ay) === FLOOR && cellAt(lv, bx, by) === FLOOR;
+          if (!opensOnFloor || n === 0 || ends.some((r) => inside(r, ax, ay) || inside(r, bx, by))) break;
+          const cells = [...way];
+          for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) cells.push((y + j) * W + x + i);
+          const cx = (ax + bx + 1) / 2, cy = (ay + by + 1) / 2;
+          best = {
+            room: { x, y, w: size, h: size }, cells, dx, dz: dy,
+            // Half a cell to one side of the middle, so that it is on floor and not on the line between two cells.
+            door: { x: (cx + px * 0.25) * CELL, z: (cy + py * 0.25) * CELL },
+            arch: { x: (cx - dx * 0.5) * CELL, z: (cy - dy * 0.5) * CELL },
+          };
+          shortest = n;
+          break;
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** Opens the walled-up room, if there is one. */
+export function openSealed(lv: Level): void {
+  for (const i of lv.sealed?.cells ?? []) lv.cells[i] = FLOOR;
+}
+
+function layOut(rng: Rng, depth: number): Level {
   if (depth === 3) return orderedDwelling();
   if (depth === 5) return woundDwelling(rng.int(2) === 1);
   const plan = PLANS[depth] ?? PLANS[6];
