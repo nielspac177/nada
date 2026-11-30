@@ -368,6 +368,15 @@ Checked by Claude against the 1910 Spanish scan.
 
 **The cocoon stands for Christ, so it is not a thing to be worked.** It is whole from the first visit. No key, count or service adds a thread to it. Mulberry leaves and entering "without a door" are in the ledger in English, but Claude did not find them in the scan, and they are not used.
 
+### The Carmel's sky (2026-11-30, owner's request)
+
+The owner's words: "quiero que carmel tenga el cielo como starry night, excepto durante las noches oscuras, ahi podemos poner algo mas tenebroso".
+
+- **Clear nights.** The Carmel's sky is after Van Gogh's *The Starry Night* (1889, public domain): his manner, in a composition of its own that goes all the way round the court. The painting is not copied or used as a picture, and nothing is taken from other games made from it. At home it is always a clear night, early, deep or late.
+- **Sunrise** comes only after each dark night and on the last morning, in the same turning wind.
+- **Dark nights.** In the first night, and whenever the dark returns while he is at home, the sky is black and dull red, after Goya's Black Paintings. It turns faster and closes in, with no star and no moon. There is no face or figure in it.
+- **What it means: nothing.** The stars, the moon and the whirl are the owner's choice of painting, not symbols from Teresa or John. John's night is dark because the soul is blinded, not because the sky is angry, so nothing in the game may explain the whirl. The ruins still have no stars: there the light comes from the centre.
+
 ### Crystal throughout (2026-11-30, owner's request)
 
 This replaces what the tables above say about bare blocks, masonry and how much crystal shows.

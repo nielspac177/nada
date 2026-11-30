@@ -116,7 +116,8 @@ async function main() {
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
 
-  const HOURS: MoodName[] = ['carmel', 'blue', 'dawn', 'day'];
+  // At home it is always a clear night, early, deep or late. Sunrise belongs to the end of the dark nights.
+  const HOURS: MoodName[] = ['carmel', 'blue', 'late'];
   let filmNow: string | null = null;
   let calmFor = 99, pendingInteract = false, pendingLayDown = false;
   let started = false, acc = 0, last = performance.now(), visionWas = false, camDist = 7.5;
@@ -143,7 +144,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0, beastT = 5;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0, logSeen = 0, beastT = 5, dreadSeen = 0;
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
@@ -335,6 +336,8 @@ async function main() {
       : (`ruin${g.depth}` as MoodName);
     stage.setMood(hour, dt);
     world.setSky(stage.morn, stage.skyLevel, stage.skyTint);
+    dreadSeen += ((g.zone === 'carmel' && hour === 'night' || hour === 'nightfall' ? 1 : 0) - dreadSeen) * (1 - Math.exp(-0.9 * dt));
+    world.setDread(dreadSeen);
     if (world.gateLight) world.gateLight.visible = !g.night.active && !g.night2.active && g.dusk.t <= 0;
     finds.update(g, t);
     // When the quiet comes, the same light is simply seen more clearly.

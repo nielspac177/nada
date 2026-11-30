@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
-export type MoodName = 'carmel' | 'blue' | 'dawn' | 'day' | 'morning' | 'night' | 'nightfall'
+export type MoodName = 'carmel' | 'blue' | 'late' | 'dawn' | 'day' | 'morning' | 'night' | 'nightfall'
   | 'ruin1' | 'ruin2' | 'ruin3' | 'ruin4' | 'ruin5' | 'ruin6' | 'ruin7';
 interface Mood {
   bg: number; fog: number; density: number; hemi: number; light: number; lightColor: number;
@@ -15,9 +15,10 @@ interface Mood {
 // The Carmel passes through four hours. Each dwelling has an hour of its own,
 // and none of them is quite a natural one.
 const MOODS: Record<MoodName, Mood> = {
-  carmel: { bg: 0x16111c, fog: 0x2a1c24, density: 0.02, hemi: 1.1, light: 2.2, lightColor: 0xffa860, sky: 1, skyTint: 0xffffff, morn: 0 },
-  blue: { bg: 0x05070f, fog: 0x0a1226, density: 0.018, hemi: 0.75, light: 1.0, lightColor: 0x9fb4ff, sky: 0.5, skyTint: 0x8fa4ff, morn: 0 },
-  dawn: { bg: 0x2a1c28, fog: 0x4a3040, density: 0.016, hemi: 1.3, light: 2.3, lightColor: 0xffc0a0, sky: 1.2, skyTint: 0xffc8d8, morn: 0.45 },
+  carmel: { bg: 0x0e1a3a, fog: 0x18264a, density: 0.014, hemi: 1.3, light: 2.0, lightColor: 0xffb46a, sky: 0.8, skyTint: 0xffffff, morn: 0 },
+  blue: { bg: 0x0a1430, fog: 0x122044, density: 0.016, hemi: 1.1, light: 1.3, lightColor: 0xa8c0ff, sky: 0.68, skyTint: 0xc8d6ff, morn: 0 },
+  late: { bg: 0x081026, fog: 0x0f1a3a, density: 0.015, hemi: 1.0, light: 1.5, lightColor: 0xd8dcff, sky: 0.9, skyTint: 0xe6ecff, morn: 0 },
+  dawn: { bg: 0x2a1c28, fog: 0x4a3040, density: 0.016, hemi: 1.3, light: 2.3, lightColor: 0xffc0a0, sky: 0.9, skyTint: 0xffffff, morn: 0.45 },
   day: { bg: 0x6f7480, fog: 0x8a8f98, density: 0.008, hemi: 1.9, light: 3.0, lightColor: 0xfff2dc, sky: 1, skyTint: 0xffffff, morn: 1 },
   morning: { bg: 0x8a8590, fog: 0x8f8a92, density: 0.008, hemi: 2.0, light: 3.2, lightColor: 0xfff0d8, sky: 1, skyTint: 0xffffff, morn: 1 },
   night: { bg: 0x010103, fog: 0x020308, density: 0.045, hemi: 0.4, light: 0.5, lightColor: 0x8090b0, sky: 0.05, skyTint: 0x8090b0, morn: 0 },

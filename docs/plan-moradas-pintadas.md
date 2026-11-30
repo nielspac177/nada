@@ -52,6 +52,8 @@ Cuidado técnico: cambiar el plano toca las reglas (`src/sim/dungeon.ts`) y exig
 
 **Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. La morada VI ya tiene cielo, pero su piedra espera a sus pasajes.
 
+**El cielo del Carmelo (2026-11-30, hecho).** "quiero que carmel tenga el cielo como starry night, excepto durante las noches oscuras, ahi podemos poner algo mas tenebroso". Está en `src/render/sky.ts` (`HOME_SKY`). En casa siempre es una noche clara; el amanecer sale solo después de cada noche oscura y en la última mañana. Pintar los tres cielos tardó unos 0,34 segundos en esta computadora (antes de los últimos retoques), solo la primera vez. `public/sky/dusk.jpg` y `morning.jpg` ya no se usan, pero siguen en el repositorio.
+
 **Todo de cristal (2026-11-30, hecho).** "Se puede hacer que las ruinas parezcan como hechas de cristal en todas las moradas? como dice teresa" y "more like a crystal architecture too, and also, as we progress in the dwellings, a more transparent, like water almost". El material está en `src/render/crystal.ts`. La claridad de cada morada es `clear` en `looks.ts`: 0, 0.15, 0.3, 0.52, 0.72 y 0.9. Medido en esta computadora a 1920×1080, sin el resplandor final: Carmelo 2,3 ms por cuadro, I 2,9, III 3,1 y VI 3,5 (antes de afinar por última vez la forma de los muros). Sin medir en una computadora modesta ni en un teléfono.
 
 ## Contexto

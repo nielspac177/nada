@@ -1,17 +1,24 @@
-// Painted skies for the ruins. Each one is painted here, stroke by stroke, on
-// a canvas when the dwelling is entered. No picture is loaded or copied.
+// Painted skies for the ruins and the Carmel. Each one is painted here, stroke by
+// stroke, on a canvas when the place is first entered. No picture is loaded or copied.
 //
 // The painters named below are a manner of painting and carry no meaning (see
 // "The symbols are the saints' own" in docs/design.md). For the same reason
-// there is no sun, moon or star in these skies: in Teresa the light comes from
-// the centre of the castle, not from above.
+// there is no sun, moon or star over the ruins: in Teresa the light comes from
+// the centre of the castle, not from above. The Carmel is not the castle. It has
+// always had stars, and its sky is after Van Gogh's Starry Night (1889) at the
+// owner's wish: his manner, in a composition of its own.
 
 import * as THREE from 'three/webgpu';
 import { makeRng } from '../sim/rng';
 
 type RGB = readonly [number, number, number];
 interface Vortex { x: number; y: number; r: number; turn: number }
+/** A star, or the moon or sun: the strokes turn round it, and it lights the sky about it. `r` is its whole glow. */
+interface Light { x: number; y: number; r: number; core: RGB; halo: RGB; crescent?: boolean }
 interface SkyStyle {
+  lights?: readonly Light[];
+  /** Width of the canvas, if not the usual 4096. */
+  size?: number;
   /** Colours from the horizon up to the top of the sky. */
   bands: readonly RGB[];
   /** Colours of the clouds and of the broken touches laid over them. */
@@ -33,7 +40,33 @@ export const SKY_SPAN = Math.PI * 0.62;
 /** Where the horizon falls on the canvas, from 0 at the top. */
 const HORIZON = 0.73;
 
+/** The Carmel's three skies. They are kept once painted: he comes home often. */
+export const HOME_SKY = { starry: 10, sunrise: 11, dread: 12 } as const;
+
+const GOLD: RGB = [255, 226, 120], PALE: RGB = [214, 226, 170];
+// Scattered by hand all the way round the court, large and small, high and low.
+const STARS: Light[] = ([
+  [0.03, 0.36, 0.02], [0.09, 0.56, 0.013], [0.15, 0.2, 0.017], [0.2, 0.44, 0.025], [0.27, 0.62, 0.012], [0.31, 0.3, 0.018],
+  [0.38, 0.5, 0.014], [0.44, 0.16, 0.02], [0.49, 0.4, 0.023], [0.55, 0.6, 0.013], [0.6, 0.26, 0.018], [0.66, 0.47, 0.021],
+  [0.77, 0.58, 0.014], [0.81, 0.3, 0.019], [0.87, 0.48, 0.024], [0.93, 0.18, 0.016], [0.96, 0.62, 0.012],
+] as const).map(([x, y, r], i) => ({ x, y, r, core: i % 3 === 1 ? [250, 246, 214] : GOLD, halo: i % 2 ? PALE : [236, 206, 96] }));
+
 const STYLES: Record<number, SkyStyle> = {
+  // The Carmel on a clear night: rivers of blue wind, and stars the paint turns round.
+  10: { bands: [[132, 170, 176], [58, 108, 170], [30, 66, 142], [18, 36, 94]], clouds: [[190, 212, 200], [110, 160, 200], [44, 92, 168], [24, 48, 116]], cover: 0.56,
+    long: 84, wide: 12, lean: 0.1, wander: 0.45, broken: 24,
+    eddies: [{ x: 0.12, y: 0.4, r: 0.045, turn: -1 }, { x: 0.255, y: 0.45, r: 0.06, turn: 1 }, { x: 0.425, y: 0.34, r: 0.05, turn: -1 }, { x: 0.575, y: 0.43, r: 0.065, turn: 1 }, { x: 0.735, y: 0.4, r: 0.055, turn: -1 }, { x: 0.93, y: 0.42, r: 0.05, turn: 1 }],
+    lights: [...STARS, { x: 0.71, y: 0.2, r: 0.04, core: [255, 206, 84], halo: [240, 220, 130], crescent: true }] },
+  // The same wind at sunrise, after each dark night and on the last morning.
+  11: { bands: [[255, 196, 112], [248, 160, 118], [206, 146, 170], [112, 140, 194]], clouds: [[255, 224, 150], [244, 140, 100], [220, 160, 190], [140, 160, 206]], cover: 0.5,
+    long: 84, wide: 13, lean: 0.1, wander: 0.4, broken: 20, size: 3072,
+    eddies: [{ x: 0.2, y: 0.42, r: 0.05, turn: 1 }, { x: 0.45, y: 0.36, r: 0.05, turn: -1 }, { x: 0.93, y: 0.4, r: 0.055, turn: 1 }],
+    lights: [{ x: 0.7, y: 0.66, r: 0.075, core: [255, 244, 190], halo: [255, 204, 110] }] },
+  // The dark nights: black and dull red, closing in over the court, with no star in
+  // it, after Goya's Black Paintings. There is no face or figure in it.
+  12: { bands: [[74, 30, 22], [44, 24, 22], [24, 18, 20], [8, 7, 9]], clouds: [[104, 44, 28], [60, 50, 48], [14, 12, 14], [30, 12, 12]], cover: 0.8,
+    long: 150, wide: 24, lean: 0.75, wander: 0.9, broken: 9, size: 3072,
+    eddies: [{ x: 0.1, y: 0.42, r: 0.09, turn: 1 }, { x: 0.36, y: 0.5, r: 0.08, turn: 1 }, { x: 0.61, y: 0.4, r: 0.1, turn: 1 }, { x: 0.86, y: 0.5, r: 0.08, turn: 1 }] },
   // VII. Nothing but brightness, after Turner's last skies.
   7: { bands: [[246, 214, 158], [240, 218, 176], [222, 212, 190], [190, 198, 204]], clouds: [[255, 236, 190], [244, 206, 150], [212, 214, 214]], cover: 0.5,
     long: 90, wide: 26, lean: 0.1, wander: 0.8, eddies: [], broken: 8 },
@@ -79,20 +112,34 @@ const css = (c: RGB, lift: number, alpha: number) =>
   `rgba(${c.map((v) => Math.round(Math.min(255, Math.max(0, v + lift)))).join(',')},${alpha})`;
 
 let kept: { depth: number; texture: THREE.CanvasTexture } | null = null;
+const home = new Map<number, THREE.CanvasTexture>();
 
-/** The sky of one dwelling. Only the last one painted is kept: they are large. */
+/** The sky of one dwelling, or one of the Carmel's. Of the dwellings' only the last one painted is kept: they are large. */
 export function paintSky(depth: number): THREE.CanvasTexture {
   const key = STYLES[depth] ? depth : 1;
+  const athome = key >= HOME_SKY.starry, had = home.get(key);
+  if (had) return had;
   if (kept?.depth === key) return kept.texture;
-  kept?.texture.dispose();
+  if (!athome) kept?.texture.dispose();
 
   const style = STYLES[key];
-  const W = Math.min(window.innerWidth, window.innerHeight) < 600 ? 2048 : 4096; // smaller on phones
+  const full = style.size ?? 4096, W = Math.min(window.innerWidth, window.innerHeight) < 600 ? full / 2 : full; // smaller on phones
   const H = Math.round(W * (SKY_SPAN / (Math.PI * 2)) * 1.1), scale = W / 4096;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   const rng = makeRng(key * 7919), noise = makeNoise(key);
+
+  /** The canvas is gathered in toward the top of the dome. This is how much, at a given height. */
+  const gathered = (y: number) => Math.max(0.25, Math.sin(Math.max(0.01, y) * SKY_SPAN));
+  /** How far a point is from a light, where 1 is the edge of its glow, and which way. */
+  const fromLight = (l: Light, x: number, y: number) => {
+    let dx = x - l.x;
+    if (dx > 0.5) dx -= 1; else if (dx < -0.5) dx += 1;
+    dx *= (W / H) * gathered(l.y); // so that it is round when seen from below
+    const dy = y - l.y, d = Math.hypot(dx, dy) || 1e-6;
+    return { d: d / (l.r * (W / H)), dx: dx / d, dy: dy / d };
+  };
 
   const colourAt = (x: number, y: number): RGB => {
     const up = Math.min(1, Math.max(0, (HORIZON - y) / HORIZON)) * (style.bands.length - 1);
@@ -102,6 +149,12 @@ export function paintSky(depth: number): THREE.CanvasTexture {
     if (cloud > edge) {
       const which = Math.min(style.clouds.length - 1, Math.floor(noise(x, y + 3, 9) * 1.3 * style.clouds.length));
       c = mix(c, style.clouds[which], Math.min(0.9, (cloud - edge) * 4));
+    }
+    for (const l of style.lights ?? []) {
+      const at = fromLight(l, x, y);
+      if (at.d >= 1) continue;
+      if (!l.crescent && at.d < 0.26) c = l.core; // the moon's shape is painted last
+      else c = mix(c, l.halo, Math.min(0.92, (1 - at.d) * 1.25) * (0.78 + 0.22 * Math.sin(at.d * 22))); // rings of paint
     }
     // Below the horizon it dims, but not to black: it can be seen through the clearer walls.
     return y > HORIZON ? mix(c, mix([0, 0, 0], style.bands[0], 0.45), Math.min(1, (y - HORIZON) * 6)) : c;
@@ -118,10 +171,20 @@ export function paintSky(depth: number): THREE.CanvasTexture {
       const pull = 3.2 * Math.exp(-((d / r) ** 2));
       vx += (-dy / d) * e.turn * pull; vy += (dx / d) * e.turn * pull;
     }
+    for (const l of style.lights ?? []) {
+      const at = fromLight(l, x, y);
+      if (at.d > 1.5) continue;
+      const pull = 6 * Math.min(1, (1.5 - at.d) * 2); // round it, and nothing else, inside its glow
+      vx += -at.dy * pull; vy += at.dx * pull;
+    }
     return Math.atan2(vy, vx);
   };
 
   const stroke = (px: number, py: number, length: number, width: number, alpha: number) => {
+    // A stroke that begins in a light's glow stays in it, or the light would trail off across the sky.
+    for (const l of style.lights ?? []) {
+      if (fromLight(l, px / W, py / H).d < 1.1) { length = Math.min(length, l.r * W * 0.55); width = Math.min(width, l.r * W * 0.16); }
+    }
     const base = colourAt(px / W, py / H);
     const shift = rng.range(-style.broken, style.broken);
     const c: RGB = [base[0] + shift + rng.range(-8, 8), base[1] + shift + rng.range(-6, 6), base[2] + shift + rng.range(-8, 8)];
@@ -158,10 +221,52 @@ export function paintSky(depth: number): THREE.CanvasTexture {
     }
   }
 
+  // Last, short strokes round each light, so that its rings read.
+  for (const l of style.lights ?? []) {
+    const reach = l.r * W, n = Math.round(90 + l.r * 5200), wider = 1 / gathered(l.y);
+    // Every stroke turns away from the middle, so the middle itself is laid in first, as one dab.
+    if (!l.crescent) {
+      ctx.fillStyle = css(l.core, 0, 1);
+      for (const wrap of [-W, 0, W]) { ctx.beginPath(); ctx.ellipse(l.x * W + wrap, l.y * H, reach * 0.24 * wider, reach * 0.24, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    for (let i = 0; i < n; i++) {
+      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.range(l.crescent ? 0 : 0.03, 1)) * reach;
+      stroke((((l.x * W + Math.cos(a) * r * wider) % W) + W) % W, l.y * H + Math.sin(a) * r, Math.min(reach * 0.5, style.long * 0.5 * scale), style.wide * 0.6 * scale, 0.95);
+    }
+  }
+
+  // The moon's own shape goes on over everything: a disc, then the bite, in the colour of its glow.
+  for (const l of style.lights ?? []) {
+    if (!l.crescent) continue;
+    const r = l.r * W * 0.46, wider = 1 / gathered(l.y), cx = l.x * W, cy = l.y * H;
+    const disc = (x: number, y: number, size: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, size * wider, size, 0, 0, Math.PI * 2); ctx.fill(); };
+    disc(cx, cy, r, css(l.core, 0, 1));
+    // A few curved touches along the lit edge, so that it is painted and not cut out.
+    ctx.lineWidth = r * 0.07;
+    for (let k = 0; k < 9; k++) {
+      ctx.strokeStyle = css(l.core, k % 2 ? 26 : -26, 0.8);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * (0.95 - k * 0.07) * wider, r * (0.95 - k * 0.07), 0, -1.2 + k * 0.05, 1.5 - k * 0.04);
+      ctx.stroke();
+    }
+    // The bite stays inside the disc.
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.01 * wider, r * 1.01, 0, 0, Math.PI * 2); ctx.clip();
+    const bite = mix(l.halo, [176, 196, 150], 0.45);
+    disc(cx - r * 0.44 * wider, cy - r * 0.16, r * 0.84, css(bite, 0, 1));
+    for (let k = 0; k < 7; k++) {
+      ctx.strokeStyle = css(bite, k % 2 ? 14 : -14, 0.8);
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.44 * wider, cy - r * 0.16, r * (0.78 - k * 0.11) * wider, r * (0.78 - k * 0.11), 0, k, k + 4.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.anisotropy = 4;
-  kept = { depth: key, texture };
+  if (athome) home.set(key, texture); else kept = { depth: key, texture };
   return texture;
 }

@@ -7,14 +7,16 @@ import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeo
 import { makeRng } from '../sim/rng';
 import { crystalMaterial, type CrystalOptions } from './crystal';
 import type { Look } from './looks';
-import { SKY_SPAN, paintSky } from './sky';
+import { HOME_SKY, SKY_SPAN, paintSky } from './sky';
 
 export interface World {
   group: THREE.Group;
   candles: THREE.Vector3[];
   crucifix: THREE.Vector3 | null;
   sky: THREE.Mesh | null;
-  /** Blend the painted sky from dusk (0) to morning (1). */
+  /** The sky of the dark nights over the Carmel, from 0 to 1. */
+  setDread(amount: number): void;
+  /** Blend the Carmel's sky from the starry night (0) to sunrise (1). */
   setSky(morning: number, level: number, tint: THREE.Color): void;
   gateLight: THREE.Mesh | null;
   setRecord(lit: number): void;
@@ -228,7 +230,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
 
   const candleAt = (x: number, y: number, z: number) => candles.push(new THREE.Vector3(x, y, z));
   let crucifix: THREE.Vector3 | null = null;
-  let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
+  let sky: THREE.Mesh | null = null;
+  const homeMorning = uniform(0), homeDread = uniform(0), homeTint = uniform(new THREE.Color(1, 1, 1));
   let gateLight: THREE.Mesh | null = null, noisy: THREE.Vector3 | null = null;
   let palace: THREE.Group | null = null, log: THREE.Group | null = null, spark: THREE.Mesh | null = null;
   let rain: THREE.InstancedMesh | null = null;
@@ -352,58 +355,38 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       const pz = where === 2 ? -far : where === 3 ? spanZ + far : along * spanZ;
       put(new THREE.ConeGeometry(rng.range(0.9, 1.3), h, 7), cypress, px, h / 2, pz);
     }
-    // First stars, and the last of the sun behind the western ridge.
-    const stars = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.7, 1.5), fog: false }), 260);
-    for (let i = 0; i < 260; i++) {
-      const a = rng.range(0, Math.PI * 2), e = rng.range(0.25, 1.5);
-      dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(rng.range(0.5, 1.3));
-      dummy.position.set(spanX / 2 + Math.cos(e) * Math.sin(a) * 280, Math.sin(e) * 280, spanZ / 2 + Math.cos(e) * Math.cos(a) * 280);
-      dummy.updateMatrix();
-      stars.setMatrixAt(i, dummy.matrix);
-    }
-    stars.frustumCulled = false;
-    group.add(stars);
-    put(new THREE.SphereGeometry(16, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.1, 0.35), fog: false }), -260, 4, spanZ / 2 - 40, false);
-
-    // Dusk sky and the mountain around the house.
-    const skyGeo = new THREE.SphereGeometry(300, 24, 12);
-    const pos = skyGeo.attributes.position, cols: number[] = [];
-    for (let i = 0; i < pos.count; i++) {
-      const t = Math.max(0, pos.getY(i) / 300);
-      const k = Math.pow(1 - t, 3);
-      cols.push(0.03 + 0.42 * k, 0.03 + 0.17 * k, 0.08 + 0.07 * k);
-    }
-    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    // Two painted skies, one inside the other: dusk, and the morning that fades in over it.
-    // Each is mirrored around the dome so that no seam shows where the picture's edges meet.
-    const painted = (file: string, radius: number) => {
-      // Loaded once and shared: the Carmel is rebuilt on every return home.
-      let t = cache.get(`sky/${file}`);
-      if (!t) {
-        t = loader.load(`${import.meta.env.BASE_URL}sky/${file}.jpg`);
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1);
-        cache.set(`sky/${file}`, t);
-      }
-      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
-        new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false }));
-      m.position.set((level.w * CELL) / 2, -40, (level.h * CELL) / 2);
-      group.add(m);
-      return m;
-    };
-    sky = painted('dusk', 300);
-    morningSky = painted('morning', 296);
-    sky.renderOrder = -2; morningSky.renderOrder = -1; // dusk first, morning over it
-    (morningSky.material as THREE.MeshBasicMaterial).opacity = 0;
-    skyGeo.dispose();
+    // One painted dome: the starry night, the sunrise that comes after each dark night,
+    // and the dark nights themselves. The paint stirs; in the dark nights it turns faster.
+    const domeMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+    domeMat.fog = false;
+    const at = uvNode(), turn = at.x.mul(Math.PI * 2);
+    const stirred = (speed: number, much: number) => at.add(vec2(sin(at.y.mul(23).add(time.mul(0.23 * speed))).mul(0.0016 * much), sin(turn.mul(9).add(time.mul(0.19 * speed))).mul(0.004 * much)));
+    const clear = mix(texture(paintSky(HOME_SKY.starry), stirred(1.4, 1.2)).rgb, texture(paintSky(HOME_SKY.sunrise), stirred(1, 1)).rgb, homeMorning).mul(homeTint);
+    domeMat.colorNode = mix(clear, texture(paintSky(HOME_SKY.dread), stirred(4, 2.6)).rgb.mul(0.5), homeDread);
+    sky = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24, 0, Math.PI * 2, 0, SKY_SPAN), domeMat);
+    sky.position.set((level.w * CELL) / 2, -40, (level.h * CELL) / 2);
+    sky.renderOrder = -2; sky.frustumCulled = false;
+    group.add(sky);
     const cx = (level.w * CELL) / 2, cz2 = (level.h * CELL) / 2;
-    const peak = new THREE.MeshBasicMaterial({ color: 0x0a0810, fog: false });
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * Math.PI * 2 + rng.range(-0.2, 0.2), r = rng.range(110, 170), h = rng.range(35, i % 3 === 0 ? 120 : 70);
-      const m = new THREE.Mesh(new THREE.ConeGeometry(h * rng.range(0.8, 1.3), h, 5), peak);
-      m.position.set(cx + Math.sin(a) * r, h / 2 - 6, cz2 + Math.cos(a) * r);
-      m.rotation.y = rng.range(0, 3);
-      group.add(m);
+    // Two ranges of hills round the house, in the same paint as the sky, only darker.
+    for (const [far, low, high, dim] of [[190, 34, 34, 0.34], [135, 16, 16, 0.2]]) {
+      const ridge = new THREE.CylinderGeometry(far, far, 1, 160, 1, true), at3 = ridge.attributes.position;
+      const p1 = rng.range(0, 6), p2 = rng.range(0, 6), p3 = rng.range(0, 6);
+      for (let k = 0; k < at3.count; k++) {
+        const a = Math.atan2(at3.getX(k), at3.getZ(k));
+        // Whole numbers of waves, so that the range meets itself.
+        const rise = low + high * (0.5 * Math.sin(a * 3 + p1) + 0.32 * Math.sin(a * 7 + p2) + 0.18 * Math.sin(a * 13 + p3));
+        at3.setY(k, at3.getY(k) > 0 ? rise : -20);
+      }
+      const hill = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
+      hill.fog = false;
+      const on = vec2(uvNode().x.mul(3), uvNode().y.mul(0.22).add(0.34));
+      const lit = mix(texture(paintSky(HOME_SKY.starry), on).rgb, texture(paintSky(HOME_SKY.sunrise), on).rgb, homeMorning).mul(homeTint);
+      hill.colorNode = mix(lit, texture(paintSky(HOME_SKY.dread), on).rgb.mul(0.3), homeDread).mul(dim);
+      const range = new THREE.Mesh(ridge, hill);
+      range.position.set(cx, 0, cz2);
+      range.frustumCulled = false;
+      group.add(range);
     }
   } else {
     const columns: [number, number, number][] = [];
@@ -719,10 +702,10 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     setSky(morning, lvl, tint) {
       ruinSky.value = Math.max(0, lvl - 0.045); // in the nights (0.05) it all but goes out
       if (palace) palace.visible = lvl > 0.2;
-      if (!sky || !morningSky) return;
-      (sky.material as THREE.MeshBasicMaterial).color.copy(tint).multiplyScalar(Math.min(1.4, lvl));
-      (morningSky.material as THREE.MeshBasicMaterial).opacity = morning;
+      homeMorning.value = morning;
+      homeTint.value.copy(tint).multiplyScalar(Math.min(1.4, lvl));
     },
+    setDread(amount) { homeDread.value = amount; },
     setRecord(lit) { recordFlames.forEach((f, i) => { f.visible = i < lit; }); },
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
