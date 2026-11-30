@@ -25,12 +25,12 @@ const MOODS: Record<MoodName, Mood> = {
   // (Ascent I.2.5): not black, but a grey in which things fade from sight a few paces off.
   // The black one above is midnight, which John keeps for the second.
   nightfall: { bg: 0x0c0d12, fog: 0x171920, density: 0.075, hemi: 1.0, light: 0.55, lightColor: 0x97a0b8, sky: 0.05, skyTint: 0x8090b0, morn: 0 },
-  ruin1: { bg: 0x060504, fog: 0x0d0a07, density: 0.019, hemi: 2.3, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin2: { bg: 0x03050c, fog: 0x08142e, density: 0.021, hemi: 2.2, light: 1.3, lightColor: 0xa8c0ff, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin3: { bg: 0x1a1408, fog: 0x4a3a12, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin4: { bg: 0x061210, fog: 0x123a36, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin5: { bg: 0x30323a, fog: 0x6a6c74, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin6: { bg: 0x0c0616, fog: 0x2a1040, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xff9ad8, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin1: { bg: 0x17100a, fog: 0x3a2718, density: 0.019, hemi: 2.3, light: 1.5, lightColor: 0xffd9a0, sky: 0.6, skyTint: 0xffffff, morn: 0 },
+  ruin2: { bg: 0x0c1830, fog: 0x2c4a68, density: 0.021, hemi: 2.2, light: 1.3, lightColor: 0xa8c0ff, sky: 0.62, skyTint: 0xffffff, morn: 0 },
+  ruin3: { bg: 0x4a3c24, fog: 0x8f7850, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0.36, skyTint: 0xffffff, morn: 0 },
+  ruin4: { bg: 0x22303a, fog: 0x6c7a80, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0.4, skyTint: 0xffffff, morn: 0 },
+  ruin5: { bg: 0x4a4c54, fog: 0x8c8c92, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0.36, skyTint: 0xffffff, morn: 0 },
+  ruin6: { bg: 0x10161e, fog: 0x344450, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xff9ad8, sky: 0.8, skyTint: 0xffffff, morn: 0 },
 };
 
 export interface Stage {

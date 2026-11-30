@@ -143,7 +143,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1, quietSeen = 0;
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
   let sunriseT = 0, passedGate = false;
@@ -310,6 +310,10 @@ async function main() {
     // In the nights the light is still there and is not seen: "oscuréceles Dios toda esta luz" (Dark Night I.8.3).
     crystalSeen += ((g.night2.active || g.dark.t > 0 ? 0.03 : g.night.active || g.dusk.t > 0 ? 0.12 : 1) - crystalSeen) * (1 - Math.exp(-0.6 * dt));
     world.setCrystal(crystalSeen);
+    quietSeen += ((g.quiet.activeT > 0 && g.zone === 'dwelling' ? 1 : 0) - quietSeen) * (1 - Math.exp(-0.7 * dt));
+    world.drift(t, quietSeen, g.player.x, g.player.z);
+    const heard = world.noisy ? Math.max(0, 1 - Math.hypot(world.noisy.x - g.player.x, world.noisy.z - g.player.z) / 26) : 0;
+    sound.setWater(heard * heard);
     // The hour: night in the nights, a slow round of four hours at home, and one fixed, odd hour for each dwelling.
     sunriseT = Math.max(0, sunriseT - dt);
     const hour: MoodName = g.night2.active || g.dark.t > 0 ? 'night' : g.night.active || g.dusk.t > 0 ? 'nightfall'

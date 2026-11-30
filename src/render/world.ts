@@ -2,10 +2,11 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
-import { color, mx_noise_float, normalView, positionViewDirection, positionWorld, uniform } from 'three/tsl';
+import { color, mx_noise_float, mix, normalView, positionViewDirection, positionWorld, sin, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
 import type { Look } from './looks';
+import { SKY_SPAN, paintSky } from './sky';
 
 export interface World {
   group: THREE.Group;
@@ -19,6 +20,10 @@ export interface World {
   setGarden(waterings: number): void;
   /** How much of the crystal's light is seen: 1 by day, almost none in the nights. */
   setCrystal(level: number): void;
+  /** The fountain that can be heard, if there is one here. */
+  noisy: THREE.Vector3 | null;
+  /** Moves the smoke of the unseen brazier. `quiet` runs from 0 to 1. */
+  drift(t: number, quiet: number, x: number, z: number): void;
   dispose(): void;
 }
 
@@ -41,6 +46,18 @@ function tex(name: string, colour: boolean): THREE.Texture {
 const surface = (name: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ map: tex(`${name}_diff`, true), normalMap: tex(`${name}_nor_gl`, false), roughness: 0.92, ...extra });
 const COURSE = 1.5; // height of one course of wall blocks
+
+let puff: THREE.CanvasTexture | null = null;
+/** A soft round smudge, for smoke. */
+function puffTexture(): THREE.CanvasTexture {
+  if (puff) return puff;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return (puff = new THREE.CanvasTexture(c));
+}
 
 export function buildWorld(level: Level, seed: number, look: Look): World {
   const rng = makeRng(seed);
@@ -184,7 +201,8 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   const candleAt = (x: number, y: number, z: number) => candles.push(new THREE.Vector3(x, y, z));
   let crucifix: THREE.Vector3 | null = null;
   let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
-  let gateLight: THREE.Mesh | null = null;
+  let gateLight: THREE.Mesh | null = null, noisy: THREE.Vector3 | null = null;
+  const ruinSky = uniform(0), smoke: THREE.Sprite[] = [];
   const recordFlames: THREE.Mesh[] = [];
   const leaves: THREE.Mesh[] = [];
   const wood = std(0x5a3d24), darkWood = std(0x2e1f14), stone = std(0x57504a), cream = std(0xd9cfb8);
@@ -369,6 +387,67 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     rubble.receiveShadow = true;
     group.add(rubble);
 
+    // The painted sky. The paint stirs a little; nothing in it shines.
+    if (look.sky > 0) {
+      const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+      mat.fog = false;
+      const at = uvNode(), turn = at.x.mul(Math.PI * 2);
+      const stir = vec2(sin(at.y.mul(23).add(time.mul(0.23))).mul(0.0016), sin(turn.mul(9).add(time.mul(0.19))).mul(0.004));
+      mat.colorNode = texture(paintSky(look.sky), at.add(stir)).rgb.mul(ruinSky);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24, 0, Math.PI * 2, 0, SKY_SPAN), mat);
+      dome.position.set((level.w * CELL) / 2, -40, (level.h * CELL) / 2);
+      dome.renderOrder = -2; dome.frustumCulled = false;
+      group.add(dome);
+    }
+
+    // The two fountains, in a room half way along the road.
+    if (look.fountains) {
+      const room = level.rooms[Math.floor(level.rooms.length / 2)], c = roomCentre(room);
+      const aside = Math.min(6, (room.w * CELL) / 2 - 2.6), z0 = room.y * CELL;
+      const pale = surface('white_rough_plaster', { color: 0xb9bdb4 });
+      const water = (speed: number, scale: number, rough: number) => {
+        const m = new THREE.MeshStandardNodeMaterial({ roughness: rough });
+        const ripple = mx_noise_float(vec3(positionWorld.x.mul(scale), positionWorld.y.mul(scale).add(time.mul(speed)), positionWorld.z.mul(scale).add(time.mul(speed * 0.6)))).mul(0.5).add(0.5);
+        m.colorNode = mix(color(0x1d4a50), color(0xb9d8d2), ripple.pow(2.5));
+        m.emissiveNode = color(0x7fb0b0).mul(ripple.pow(3)).mul(0.25).mul(crystalLevel);
+        return m;
+      };
+      const flat = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+        put(geo, mat, x, y, z, false).rotation.x = -Math.PI / 2;
+      };
+      const basin = (x: number, z: number, r: number, h: number) => {
+        put(new THREE.CylinderGeometry(r, r * 1.06, h, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xa7aca2, side: THREE.DoubleSide, roughness: 0.9 }), x, h / 2, z);
+        flat(new THREE.RingGeometry(r - 0.26, r + 0.06, 20), pale, x, h + 0.01, z);
+      };
+
+      // One comes from far off, "por muchos arcaduces y artificio", and makes a noise.
+      const ax = c.x - aside, az = c.z, far = z0 + 0.6, near = az - 1.1, run = Math.max(1, near - far);
+      const busy = water(2.6, 2.4, 0.6);
+      basin(ax, az, 1.5, 0.95);
+      flat(new THREE.CircleGeometry(1.28, 20), busy, ax, 0.8, az);
+      for (const side of [-0.3, 0.3]) put(new THREE.BoxGeometry(0.12, 0.34, run), pale, ax + side, 2.75, (far + near) / 2);
+      put(new THREE.BoxGeometry(0.72, 0.12, run), pale, ax, 2.56, (far + near) / 2);
+      put(new THREE.BoxGeometry(0.48, 0.04, run), busy, ax, 2.74, (far + near) / 2, false);
+      for (let z = far + 0.4; z < near; z += 2.4) put(new THREE.BoxGeometry(0.5, 2.5, 0.4), pale, ax, 1.25, z);
+      put(new THREE.BoxGeometry(0.4, 1.95, 0.09), busy, ax, 1.76, near + 0.06, false);
+      noisy = new THREE.Vector3(ax, 1, az);
+
+      // The other is built where the water rises. It is always full, and runs over without a sound.
+      const bx = c.x + aside, bz = c.z, still = water(0.12, 0.7, 0.55);
+      basin(bx, bz, 1.9, 0.5);
+      flat(new THREE.CircleGeometry(1.94, 24), still, bx, 0.53, bz);
+      const down = Math.max(2, (room.y + room.h) * CELL - bz - 2.6);
+      put(new THREE.BoxGeometry(0.9, 0.5, 0.06), still, bx, 0.27, bz + 2.0, false);
+      flat(new THREE.PlaneGeometry(0.9, down), still, bx, 0.03, bz + 2 + down / 2);
+
+      // Smoke with no fire under it. It is seen only while the quiet lasts.
+      for (let i = 0; i < 14; i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTexture(), color: 0xffe6c4, transparent: true, opacity: 0, depthWrite: false }));
+        s.visible = false;
+        smoke.push(s); group.add(s);
+      }
+    }
+
     // The way back: a plain doorway with the Carmel's warm light in it.
     const w = level.spots.wayBack;
     put(new THREE.BoxGeometry(0.35, 3, 0.35), stone, w.x - 1, 1.5, w.z - 1.6);
@@ -400,8 +479,9 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   void WALL;
 
   return {
-    group, candles, crucifix, sky, gateLight,
+    group, candles, crucifix, sky, gateLight, noisy,
     setSky(morning, lvl, tint) {
+      ruinSky.value = Math.max(0, lvl - 0.045); // in the nights (0.05) it all but goes out
       if (!sky || !morningSky) return;
       (sky.material as THREE.MeshBasicMaterial).color.copy(tint).multiplyScalar(Math.min(1.4, lvl));
       (morningSky.material as THREE.MeshBasicMaterial).opacity = morning;
@@ -410,6 +490,16 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
     setCrystal(level) { crystalLevel.value = level; },
+    drift(t, quiet, x, z) {
+      smoke.forEach((s, i) => {
+        s.visible = quiet > 0.01;
+        if (!s.visible) return;
+        const life = (t * 0.09 + i / smoke.length) % 1, a = i * 2.4 + t * 0.12;
+        s.position.set(x + Math.cos(a) * (0.9 + life * 1.6), 0.2 + life * 3.4, z + Math.sin(a) * (0.9 + life * 1.6));
+        s.scale.setScalar(0.8 + life * 2.2);
+        s.material.opacity = quiet * 0.22 * Math.sin(Math.PI * life);
+      });
+    },
     dispose() {
       group.traverse((o) => {
         const m = o as THREE.Mesh;

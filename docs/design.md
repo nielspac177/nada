@@ -337,6 +337,26 @@ The fighting effects are kept in the first dwelling although its souls "do not h
 
 **Open, for the owner.** Teresa says the vermin belong to the first rooms and are left behind here. The game still puts ten vipers in a room of the third dwelling. Changing what comes at the friar here is a change to the rules, not to the picture, so it was left alone.
 
+### The fourth dwelling (built 2026-11-30)
+
+Checked by Claude against the 1910 Spanish scan, except where it says otherwise.
+
+| What the player sees or hears | Where it comes from |
+|---|---|
+| Two basins that fill in different ways | "estos dos pilones se hinchen de agua de diferentes maneras" (Moradas IV.2) |
+| One fed by an aqueduct, heard from some way off | "viene de más lejos por muchos arcaduces y artificio"; "hace ruido" (IV.2) |
+| One with no pipe, full and silent, with a stream running from it | "viene el agua de su mesmo nacimiento, que es Dios", with "grandísima paz y quietud"; "procede un gran arroyo" (IV.2); "fills quite noiselessly" (Stanbrook) |
+| Smoke round the friar with no fire, only while the quiet lasts | "un brasero adonde se echasen olorosos perfumes; ni se ve la lumbre, ni donde está, mas el calor y humo oloroso penetra toda el alma" (IV.2) |
+| More crystal bare, paler and finer stone | "nearer the King's dwelling they are very beautiful" (IV.1, Stanbrook only) |
+| Few creatures (already in the game) | "pocas veces entran las cosas ponzoñosas" (IV.1) |
+| The shape of the basins, the colour of the water, how much crystal shows | the game's own |
+
+The silent basin is always full. It does not fill as the player goes on, because that would be a bar toward union. The smoke follows the quiet, which no key brings. Neither fountain does anything for the friar.
+
+### The painted skies (2026-11-30, owner's request)
+
+The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V) and El Greco (VI). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.
+
 ### Invented so far, to be checked against the ledger
 
 These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:

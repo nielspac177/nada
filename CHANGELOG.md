@@ -13,6 +13,9 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- Every dwelling in the ruins has a painted sky of its own, made stroke by stroke when you enter: smoke and umber, turning blues, dry gold, lily greens and violets, pearl, and a torn storm. In the nights the sky all but goes out.
+- The fourth dwelling has its two fountains (*Moradas* IV.2): one fed from far off by an aqueduct, which can be heard, and one built at the spring, always full, which runs over without a sound. While the quiet lasts there is smoke with no fire to be seen.
+- The objective has a dark backing, so it can be read against a bright sky.
 - The third dwelling is in good order and dry: walls of one height, no column broken, nothing on the floor, pale dusty stone (*Moradas* III.1).
 - The first night is nightfall and not midnight: a grey in which things fade a few paces off, and the crystal's light can hardly be seen (St John of the Cross, *Ascent* I.2.5, *Dark Night* I.8.3). The black night is kept for the second.
 - The ruins are properly lit. They were shown darker than their own nights. Now the shadows keep their detail, the fog is thinner so the next room can be seen, and a soft light goes with the friar so he and the creatures round him can always be made out.

@@ -19,7 +19,7 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 | I | **Cerrada el 2026-11-29**, con límites: recorrida por el navegador en un mapa (semilla 7): sala con seis víboras, lectura de una inscripción y vista de la puerta estrecha. No la ha jugado una persona de principio a fin. |
 | II | **Cerrada el 2026-11-29**, con límites: vista en el navegador (semilla 7): sala con ocho víboras y la puerta que no se mueve. El sonido (canto que vuelve, artillería lejana) **no lo ha oído nadie**: yo pruebo en silencio. |
 | III y la primera noche | **Cerrada el 2026-11-29**, con límites: vistas en el navegador (semilla 7), una sala de día y una de noche. La guardia de tres minutos no la ha jugado nadie. Queda una pregunta abierta para el dueño: el texto dice que las sabandijas quedan atrás, y el juego pone diez víboras por sala. |
-| IV | Pendiente |
+| IV | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) las dos fuentes y el humo, con la quietud puesta a mano desde el depurador. El sonido del agua **no lo ha oído nadie**. Se puede caminar a través de las pilas (no tienen choque). |
 | V | Pendiente |
 | VI y la segunda noche | Pendiente |
 | VII (el final) | Pendiente |
@@ -27,6 +27,8 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 Lo que es de todo el juego y no de una morada (volver a las moradas, iluminaciones, éxtasis entre las noches, música y volumen, pincelada, espejos) se hace después de recorrer las siete, salvo que una morada lo necesite antes.
 
 Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
+
+**Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. Las moradas V y VI ya tienen cielo, pero su piedra espera a sus pasajes.
 
 ## Contexto
 

@@ -25,6 +25,8 @@ export interface Sound {
   setDeaf(on: boolean): void;
   /** Fighting and artillery heard round about, from the second dwelling. */
   cannon(): void;
+  /** Falling water, from 0 (out of hearing) to 1. */
+  setWater(level: number): void;
 }
 
 /** `?mute=1` in the address silences everything: for testing, and for anyone who wants quiet. */
@@ -32,7 +34,7 @@ export const MUTED = typeof location !== 'undefined' && new URLSearchParams(loca
 
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
-  let master: GainNode, drone: GainNode, noise: AudioBuffer;
+  let master: GainNode, drone: GainNode, water: GainNode, noise: AudioBuffer;
   let scene: Scene | null = null, ducked = false, deaf = false;
   const players = new Map<Scene, HTMLAudioElement>();
   const player = (s: Scene) => {
@@ -80,6 +82,11 @@ export function createSound(): Sound {
       };
       document.addEventListener('visibilitychange', quiet);
       window.addEventListener('pagehide', () => { for (const a of players.values()) a.pause(); void ctx?.suspend(); });
+      // Falling water: the same noise, looped and softened. Silent until a fountain is near.
+      water = ctx.createGain(); water.gain.value = 0; water.connect(master);
+      const fall = ctx.createBufferSource(), soft = ctx.createBiquadFilter();
+      fall.buffer = noise; fall.loop = true; soft.type = 'bandpass'; soft.frequency.value = 1100; soft.Q.value = 0.5;
+      fall.connect(soft).connect(water); fall.start();
       // A low, steady drone under everything.
       drone = ctx.createGain(); drone.gain.value = 0.05; drone.connect(master);
       for (const f of [55, 82.5, 110.4]) {
@@ -122,6 +129,7 @@ export function createSound(): Sound {
       tone(660, 2.4, g); tone(1320, 1.6, g * 0.4); tone(1985, 1.0, g * 0.2);
     },
     setDeaf(on) { deaf = on; },
+    setWater(level) { if (ctx) water.gain.setTargetAtTime(level * 0.16, ctx.currentTime, 0.3); },
     cannon: () => { tone(52, 1.6, 0.34, 'sine', 26); hiss(1.1, 0.1, 130); },
     setNight(on) {
       if (ctx) drone.gain.linearRampToValueAtTime(on ? 0.012 : 0.05, ctx.currentTime + 3);
