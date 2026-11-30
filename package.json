@@ -1,7 +1,8 @@
 {
   "name": "nada",
   "version": "1.0.0",
-  "description": "",
+  "description": "A third-person action game for the browser that follows the Carmelite path through six ruined dwellings and two nights.",
+  "private": true,
   "directories": {
     "doc": "docs"
   },
@@ -12,8 +13,8 @@
     "preview": "vite preview"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Niels Pacheco-Barrios",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "three": "0.187.0"

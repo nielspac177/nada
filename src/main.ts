@@ -145,13 +145,15 @@ async function main() {
   let hitStop = 0, shake = 0;
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
-  let sunriseT = 0;
+  let sunriseT = 0, passedGate = false;
   const tDodge = document.getElementById('t-dodge') as HTMLButtonElement, tSweep = document.getElementById('t-sweep') as HTMLButtonElement;
   const handle = (ev: Ev) => {
     switch (ev.type) {
       case 'zone':
         rebuildWorld();
-        hud.toast(g.zone === 'carmel' ? 'The Carmel.' : `${DWELLING[g.depth]}${g.night.active ? ', in the night.' : '.'}`);
+        // Coming home through the narrow gate: the line about the gate stays up, the place name would wipe it.
+        if (passedGate) passedGate = false;
+        else hud.toast(g.zone === 'carmel' ? 'The Carmel.' : `${DWELLING[g.depth]}${g.night.active ? ', in the night.' : '.'}`);
         if (g.zone === 'carmel') save();
         break;
       case 'swing': sound.swing(); break;
@@ -183,6 +185,7 @@ async function main() {
         if (g.cleared === 1) setTimeout(() => hud.toast('You are steadier on your feet. Shift, or the Step button, side-steps a blow.', 9), 9000);
         if (g.cleared === 2) setTimeout(() => hud.toast('You have learned to plant your feet. F, or the Sweep button, swings the staff all the way round.', 9), 9000);
         hud.toast(`You pass through the narrow gate. ${DWELLING[g.cleared + 1]} lies beyond the wall.`, 8);
+        passedGate = true;
         sound.bell(); save();
         if (g.cleared === 5) {
           hud.say(QUOTES.dawn, 12);

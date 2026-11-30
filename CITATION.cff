@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use or write about this game, please cite it as below."
+type: software
+title: "Nada"
+abstract: "A third-person action game for the web browser that follows the Carmelite path through six ruined dwellings and two nights, after St Teresa of Ávila, St John of the Cross and The Cloud of Unknowing."
+authors:
+  - family-names: "Pacheco-Barrios"
+    given-names: "Niels"
+repository-code: "https://github.com/nielspac177/nada"
+url: "https://nielspac177.github.io/nada/"
+license: MIT
+date-released: "2026-11-28"
+keywords:
+  - game
+  - three.js
+  - Carmelite spirituality

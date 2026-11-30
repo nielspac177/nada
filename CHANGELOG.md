@@ -1,0 +1,33 @@
+# Changelog
+
+What changed for someone playing the game. Dates are year-month-day.
+The live site follows the `main` branch; there are no numbered releases yet.
+
+## Unreleased
+
+### Fixed
+- After the narrow gate, the line "You pass through the narrow gate…" stays on screen. Before, the place name "The Carmel." replaced it at once, so a player could not tell that anything had been passed.
+- At home, the objective now says which dwelling is behind you and which one the gate opens on.
+
+### Added
+- A licence: MIT for the code, CC BY 4.0 for the game's own writing and art.
+- README, contributing notes and a citation file.
+
+## 2026-11-29
+
+### Added
+- Things to find off the road: inscriptions, emblems, notebook leaves and letters, kept at the lectern.
+- Dusk watches in the first three dwellings.
+- The first night as dryness and the second as abandonment, with thoughts that strike.
+- A small flame that leads home after the first night's watch.
+- A dark that returns for a minute from the third dwelling onward.
+- A sunrise at the end of each night.
+
+### Changed
+- The first night's watch lasts three minutes and the second night's struggle five. The second night ends by being still, not by fighting.
+- Falling in the ruins at night sends the friar back to the narrow gate.
+
+## 2026-11-28
+
+### Added
+- First public version: the Carmel, six dwellings, two nights, the drawn films, English and Spanish.

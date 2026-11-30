@@ -1257,7 +1257,7 @@ export function objective(g: Game): string {
     if (g.cleared === 2 && !g.countGiven && g.works >= 3) return 'You are keeping a count. The common store, in the north-east, takes whatever a friar holds.';
     if (g.relics.length) return 'You may leave what you carry at the common store, in the north-east. The gate out is under the bell.';
     if (g.reading.read < openReadings(g).length) return 'There is something new to read at the lectern, in front of the oratory. The gate out is under the bell.';
-    return 'Go out by the gate under the bell, in the north wall.';
+    return BEHIND[g.cleared] ?? 'Go out by the gate under the bell, in the north wall.';
   }
   const atGate = near(g, g.dwelling.spots.narrowGate, 3.2);
   if (g.dusk.t > 0) return 'Dusk has come down on the ruins. Hold out until the bell.';
@@ -1271,6 +1271,16 @@ export function objective(g: Game): string {
   if (g.depth >= 5 && g.openT > 0 && atGate) return 'Wait.';
   return 'Find the narrow gate, the tall slit of light. The lit doorway behind you leads home.';
 }
+
+// At home, the road says how far it now goes. It names a place, it does not count toward anything.
+const BEHIND: (string | undefined)[] = [
+  undefined,
+  'The first dwelling is behind you. The gate under the bell now opens on the second.',
+  'The second dwelling is behind you. The gate under the bell now opens on the third.',
+  'The third dwelling and its night are behind you. The gate under the bell now opens on the fourth.',
+  'The fourth dwelling is behind you. The gate under the bell now opens on the fifth.',
+  'The fifth dwelling is behind you. The gate under the bell now opens on the sixth.',
+];
 
 /** A save as a short text that can be copied to another device. */
 const CODE_PREFIX = 'NADA1.';

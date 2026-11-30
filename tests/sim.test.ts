@@ -703,6 +703,13 @@ describe('direction', () => {
   it('always says what to do next, except where the game means to say nothing', () => {
     const g = newGame(5);
     expect(objective(g)).toMatch(/gate.*under the bell/);
+    // Once a dwelling is passed, home says so: the road is not the same as before.
+    for (let cleared = 1; cleared <= 5; cleared++) {
+      const h = newGame(5); h.cleared = cleared;
+      h.reading.read = 99; h.fifth.served = 99; // a new page or a waiting brother comes first; this is what he sees after them
+      expect(objective(h)).toMatch(/behind you.*gate under the bell/);
+      expect(objective(h)).not.toBe(objective(g));
+    }
     g.brother.needs = true;
     expect(objective(g)).toMatch(/brother is calling/);
     g.brother.needs = false;
