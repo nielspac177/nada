@@ -6,6 +6,7 @@ import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
+import { readVolume, USUAL_VOLUME } from '../src/audio';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
@@ -1417,6 +1418,17 @@ describe('trust, and the dark that comes back', () => {
     expect(types(g)).toContain('darkLifts');
     expect(g.enemies).toHaveLength(0);
     expect(g.dark.nextT).toBeGreaterThan(100);
+  });
+});
+
+describe('the volume', () => {
+  it('reads what was kept, and falls back to its usual level when that makes no sense', () => {
+    expect(readVolume('0.35')).toBe(0.35);
+    expect(readVolume('0')).toBe(0); // silence is a choice, and is kept
+    expect(readVolume('1')).toBe(1);
+    for (const bad of [null, '', ' ', 'loud', 'NaN', '-1', '7', 'Infinity', '{}']) expect(readVolume(bad), String(bad)).toBe(USUAL_VOLUME);
+    expect(USUAL_VOLUME).toBeGreaterThan(0);
+    expect(USUAL_VOLUME).toBeLessThan(1);
   });
 });
 

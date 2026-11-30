@@ -1,7 +1,7 @@
 // Words and bars drawn over the game, as ordinary page elements.
 
 import { lang, tr } from './i18n';
-import { MUTED } from './audio';
+import { getVolume, loudness, onVolume, setVolume, toggleMute } from './audio';
 import { objective, stats, WATCH_SECONDS, type Game } from './sim/game';
 import { CELL, FLOOR, cellAt, type Level } from './sim/dungeon';
 import { QUOTES, type Quote } from './sim/quotes';
@@ -41,6 +41,29 @@ export function createHud(): Hud {
   const map = el<HTMLCanvasElement>('map'), pen = map.getContext('2d')!;
   const seen = new WeakMap<Level, Uint8Array>();
   let frame = 0;
+  // The sound: a slider on the first screen, and keys (or a button, on a phone) while playing.
+  const slider = el<HTMLInputElement>('volume'), soundNote = el('sound-note'), soundButton = el('t-sound');
+  let noteTimer = 0, first = true;
+  onVolume((v) => {
+    slider.value = String(Math.round(v * 100));
+    soundButton.classList.toggle('off', v === 0);
+    const film = el<HTMLVideoElement>('film');
+    film.volume = loudness(); film.muted = loudness() === 0;
+    if (first) { first = false; return; }
+    soundNote.textContent = v === 0 ? 'Sound: off' : `Sound: ${Math.round(v * 100)}%`;
+    soundNote.classList.add('show');
+    clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => soundNote.classList.remove('show'), 1600);
+  });
+  slider.addEventListener('input', () => setVolume(Number(slider.value) / 100));
+  soundButton.addEventListener('click', toggleMute);
+  window.addEventListener('keydown', (e) => {
+    // Not while a name or a save code is being written.
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyN' && !e.repeat) toggleMute();
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setVolume(getVolume() - 0.1);
+    else if (e.code === 'Equal' || e.code === 'NumpadAdd') setVolume(getVolume() + 0.1);
+  });
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') map.classList.toggle('off'); });
   // A film and its narration stop with the page, and pick up where they were.
   document.addEventListener('visibilitychange', () => {
@@ -213,7 +236,7 @@ export function createHud(): Hud {
       const path = `vision/${lang === 'es' ? 'es/' : ''}${name}.mp4`;
       if (!film.src.endsWith(path)) film.src = `${import.meta.env.BASE_URL}${path}`;
       film.currentTime = 0;
-      film.muted = MUTED;
+      film.volume = loudness(); film.muted = loudness() === 0;
       // If the browser refuses sound here, play it silent: the words are on the picture too.
       film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
       film.classList.add('show');

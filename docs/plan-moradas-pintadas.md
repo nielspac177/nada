@@ -199,6 +199,22 @@ Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario
 - Para un carmelita: si el éxtasis sigue a la noche de este modo, y en cuál de las dos noches.
 
 ### 5. Música: sacra y tranquila mezcladas, con volumen
+
+**Volumen: hecho el 2026-11-30.** Control en la pantalla inicial, teclas `N`, `-` y `=`, y un botón en el teléfono. Se guarda en `nada-volume`. Toda la música pasa ahora por el mezclador del navegador (`src/audio.ts`), porque los iPhone no dejan cambiar el volumen de un elemento de audio. **Nadie lo ha oído**, y no se ha probado en un iPhone. En las películas el volumen se pone en el propio vídeo, así que es posible que en un iPhone solo obedezcan al silencio.
+
+**Música: falta que el dueño elija.** Candidatas con la licencia leída en su ficha el 2026-11-30; no se ha descargado ninguna:
+
+| Pieza | Intérprete | Licencia | Ficha |
+|---|---|---|---|
+| *Adieu mes amours*, laúd, 1536 | Christian Velascovazquez (E-LAUTE) | CC BY-SA 4.0 | https://researchdata.tuwien.ac.at/records/fhdqa-5zq12 |
+| *Elslein*, laúd, 1533 | Talitha-Cumi Witmer (E-LAUTE) | CC BY-SA 4.0 | https://researchdata.tuwien.ac.at/records/mtf97-p8r03 |
+| *Das erst Priamell*, laúd, 1523 | Leon Jänicke (E-LAUTE) | CC BY-SA 4.0 | https://researchdata.tuwien.ac.at/records/q84xc-z1g93 |
+| Bach, zarabanda de la suite n.º 1, violonchelo | John Michel | CC BY-SA 3.0, con permiso confirmado en Commons | https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Sarabande.ogg |
+| Tárrega, *Recuerdos de la Alhambra*, guitarra | Carlo Alberto Boni | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Recuerdos_de_la_Alhambra.ogg |
+| Satie, *Gymnopédie* n.º 1 | Kevin MacLeod | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Erik_Satie_Gymnopedie_No_1.ogg |
+
+Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo consta como dominio público en la UE); la *Gymnopédie* de Alciatore (la ficha justifica el dominio público de la obra, no el de la grabación); y la de Laucke (la ficha mezcla dominio público y CC BY-SA 4.0; habría que aclararlo antes de usarla).
+
 - Pedido tuyo: dejar la sacra, mezclarla con música más tranquila, y permitir bajar el volumen.
 - Control de volumen en pantalla (y silencio), guardado entre sesiones.
 - Hoy: cuatro cantos gregorianos y "Corruption" (`public/audio/`, `src/audio.ts`).

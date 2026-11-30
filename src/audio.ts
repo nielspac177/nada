@@ -34,16 +34,53 @@ export interface Sound {
 /** `?mute=1` in the address silences everything: for testing, and for anyone who wants quiet. */
 export const MUTED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mute');
 
+/** Where the sound stands until the player moves it, from 0 to 1. */
+export const USUAL_VOLUME = 0.8;
+const VOLUME_KEY = 'nada-volume';
+
+/** The volume that was kept, or the usual one if what was kept makes no sense. */
+export function readVolume(kept: string | null): number {
+  if (kept === null || kept.trim() === '') return USUAL_VOLUME;
+  const v = Number(kept);
+  return v >= 0 && v <= 1 ? v : USUAL_VOLUME;
+}
+
+let volume = USUAL_VOLUME;
+try { volume = readVolume(localStorage.getItem(VOLUME_KEY)); } catch { /* private mode, or no browser: the usual volume */ }
+/** Where mute goes back to. */
+let before = volume > 0 ? volume : USUAL_VOLUME;
+const listeners: ((v: number) => void)[] = [];
+
+export const getVolume = () => volume;
+/** How loud that is. Squared, because the ear does not hear evenly. */
+export const loudness = () => (MUTED ? 0 : volume * volume);
+export function setVolume(v: number): void {
+  volume = Math.min(1, Math.max(0, Math.round(v * 100) / 100));
+  if (volume > 0) before = volume;
+  try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch { /* it lasts until the page is closed */ }
+  for (const tell of listeners) tell(volume);
+}
+export const toggleMute = () => setVolume(volume > 0 ? 0 : before);
+/** Calls back now, and whenever the volume changes. */
+export function onVolume(tell: (v: number) => void): void { listeners.push(tell); tell(volume); }
+
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
-  let master: GainNode, drone: GainNode, water: GainNode, noise: AudioBuffer;
+  let out: GainNode, master: GainNode, drone: GainNode, water: GainNode, noise: AudioBuffer;
   let scene: Scene | null = null, ducked = false, deaf = false;
+  // Each track fades through a gain of its own and not through the element's volume,
+  // which iPhones do not let a page change.
   const players = new Map<Scene, HTMLAudioElement>();
+  const fades = new Map<Scene, { gain: GainNode; level: number }>();
   const player = (s: Scene) => {
     let a = players.get(s);
     if (!a) {
       a = new Audio(`${import.meta.env.BASE_URL}audio/${TRACKS[s].file}.mp3`);
-      a.loop = TRACKS[s].loop; a.volume = 0; a.preload = 'auto';
+      a.loop = TRACKS[s].loop; a.preload = 'auto';
+      const gain = ctx!.createGain();
+      gain.gain.value = 0;
+      ctx!.createMediaElementSource(a).connect(gain).connect(out);
+      fades.set(s, { gain, level: 0 });
       players.set(s, a);
     }
     return a;
@@ -73,7 +110,11 @@ export function createSound(): Sound {
     start() {
       if (ctx) return;
       ctx = new AudioContext();
-      master = ctx.createGain(); master.gain.value = MUTED ? 0 : 0.5; master.connect(ctx.destination);
+      // Everything that sounds goes through here, so the volume has one place to act.
+      out = ctx.createGain(); out.connect(ctx.destination);
+      onVolume(() => out.gain.setTargetAtTime(loudness(), ctx!.currentTime, 0.05));
+      out.gain.value = loudness();
+      master = ctx.createGain(); master.gain.value = 0.5; master.connect(out);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -108,11 +149,13 @@ export function createSound(): Sound {
     update(dt) {
       for (const [s, a] of players) {
         const unheard = deaf && (s === 'ruins' || s === 'combat' || s === 'dawn');
-        const goal = s === scene && !ducked && !MUTED && !unheard ? TRACKS[s].volume : 0;
+        const goal = s === scene && !ducked && !unheard ? TRACKS[s].volume : 0;
         const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
-        a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(goal - a.volume) * Math.min(Math.abs(goal - a.volume), rate * TRACKS[s].volume * dt)));
+        const f = fades.get(s)!;
+        f.level = Math.min(1, Math.max(0, f.level + Math.sign(goal - f.level) * Math.min(Math.abs(goal - f.level), rate * TRACKS[s].volume * dt)));
+        f.gain.gain.value = f.level;
         if (document.hidden) continue;
-        if (goal === 0 && a.volume === 0 && !a.paused) a.pause();
+        if (goal === 0 && f.level === 0 && !a.paused) a.pause();
         // A track that has played to its end stays ended; only an interrupted one is picked up again.
         else if (goal > 0 && a.paused && !a.ended && s === scene) a.play().catch(() => {});
       }

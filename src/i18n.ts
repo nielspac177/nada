@@ -21,6 +21,8 @@ export const lang: Lang = typeof document === 'undefined' ? 'en' : pickLang();
 
 const ES: Record<string, string> = {
   // Title and fixed screens
+  'Sound': 'Sonido',
+  'Sound: off': 'Sonido: apagado',
   'The First Dwelling': 'La Primera Morada',
   'Begin': 'Empezar',
   'Continue': 'Continuar',
@@ -216,6 +218,7 @@ const RULES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^You pass through the narrow gate\. (The \w+ Dwelling) lies beyond the wall\.$/, (m) => `Pasas por la puerta estrecha. ${dwelling(m[1])} está al otro lado del muro.`],
   [/^(.+): (one|\d+) cords? tied\.$/, (m) => `${relic(m[1])}: ${cords(m[2])} ${m[2] === 'one' ? 'atado' : 'atados'}.`],
   [/^You sat with your brother (once|(\d+) times)\. The game kept no other record\.$/, (m) => `Te sentaste con tu hermano ${m[2] === undefined ? 'una vez' : `${m[2]} veces`}. El juego no guardó ningún otro registro.`],
+  [/^Sound: (\d+)%$/, (m) => `Sonido: ${m[1]} %`],
   [/^(\d+) cords?$/, (m) => cords(m[1])],
   [/^(.+) · (\+.+)$/, (m) => `${relic(m[1])} · ${labels(m[2])}`],
   [/^(.+) …$/, (m) => `${tr(m[1])} …`],
@@ -260,7 +263,8 @@ const KEYS_ES = `
   <b>W A S D</b> caminar · <b>ratón</b> o <b>flechas</b> mirar · <b>rueda</b> acercar<br />
   <b>clic</b> o <b>J</b> bastón, tres golpes seguidos · <b>clic derecho</b> o <b>K</b> la Palabra<br />
   <b>Q</b> invocar el Nombre, a tu alrededor · <b>Mayús</b> esquivar y <b>F</b> giro, cuando los tengas<br />
-  <b>E</b> actuar · <b>R</b> quedarte quieto · <b>X</b> soltar una reliquia · <b>M</b> mapa · <b>P</b> retro`;
+  <b>E</b> actuar · <b>R</b> quedarte quieto · <b>X</b> soltar una reliquia · <b>M</b> mapa · <b>P</b> retro<br />
+  <b>N</b> sonido sí o no · <b>-</b> y <b>=</b> más bajo y más alto`;
 
 /** Puts the page into the chosen language and keeps it there as the game writes new lines. */
 export function startLanguage(): void {

@@ -51,6 +51,8 @@ the word NADA and a Begin button.
 | R | be still |
 | X | lay a relic down |
 | M | map |
+| N | sound on or off |
+| - and = | softer, louder |
 
 On a phone the left thumb walks, a drag looks, and buttons do the rest.
 

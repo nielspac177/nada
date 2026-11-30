@@ -44,7 +44,7 @@ export function createControls(canvas: HTMLCanvasElement): Controls {
     pad.addEventListener('pointermove', (e) => { if (e.pointerId === thumb) moveKnob(e); });
     pad.addEventListener('pointerup', letGo);
     pad.addEventListener('pointercancel', letGo);
-    for (const b of document.querySelectorAll<HTMLButtonElement>('#touch button')) {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#touch button[data-key]')) {
       const key = b.dataset.key!;
       const up = () => { down.delete(key); b.classList.remove('down'); };
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); capture(b, e.pointerId); if (!down.has(key)) pressed.add(key); down.add(key); b.classList.add('down'); });

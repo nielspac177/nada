@@ -8,6 +8,7 @@
   <body>
     <canvas id="game"></canvas>
     <video id="film" playsinline preload="none"></video>
+    <div id="sound-note" role="status"></div>
     <div id="film-hint">E, or the Act button, to go on</div>
     <div id="hud">
       <div class="bars">
@@ -34,6 +35,7 @@
       <button data-key="KeyQ">Name</button>
       <button data-key="KeyL" id="t-dodge" hidden>Step</button>
       <button data-key="KeyF" id="t-sweep" hidden>Sweep</button>
+      <button id="t-sound">Sound</button>
     </div>
 
     <div id="title" class="screen">
@@ -53,10 +55,12 @@
           <b>W A S D</b> walk · <b>mouse</b> or <b>arrows</b> look · <b>wheel</b> zoom<br />
           <b>click</b> or <b>J</b> staff, three blows in a run · <b>right-click</b> or <b>K</b> the Word<br />
           <b>Q</b> call on the Name, all round you · <b>Shift</b> side-step and <b>F</b> sweep, once you have them<br />
-          <b>E</b> act · <b>R</b> be still · <b>X</b> lay a relic down · <b>M</b> map · <b>P</b> retro
+          <b>E</b> act · <b>R</b> be still · <b>X</b> lay a relic down · <b>M</b> map · <b>P</b> retro<br />
+          <b>N</b> sound on or off · <b>-</b> and <b>=</b> softer and louder
         </div>
         <button id="begin">Begin</button>
         <div><button id="again" class="link" hidden>Start again from the first dwelling</button></div>
+        <label class="sound"><span>Sound</span> <input id="volume" type="range" min="0" max="100" step="5" /></label>
         <div class="links">
           <button id="copy-code" class="link">Copy save code</button>
           <button id="enter-code" class="link">Enter a save code</button>

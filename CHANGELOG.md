@@ -15,6 +15,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- A volume control: a slider on the first screen, `-` and `=` to make it softer or louder while playing, `N` to turn the sound off and back on, and a Sound button on phones. It is remembered, and it covers everything, films included. The sound starts somewhat softer than before.
 - The Carmel has a starry night over it, painted after Van Gogh in a composition of its own, with painted hills round the house. After each dark night, and on the last morning, the same wind turns to sunrise. While it is dark in the Carmel the sky is black and dull red, without a star, and closes in over the court.
 - The seventh dwelling. After the second night the friar finds himself in one clear room with no door, where light from two windows becomes one (*Moradas* VII.2). He can only walk. Then the bell rings and he is at home. Light rain falls on the well that morning.
 - The game now ends with one piece of work and one time of prayer, in either order: "Marta y María han de andar juntas" (VII.4). Before, one piece of work was enough.
