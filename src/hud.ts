@@ -56,7 +56,7 @@ export function createHud(): Hud {
     slider.value = String(Math.round(v * 100));
     soundButton.classList.toggle('off', v === 0);
     const film = el<HTMLVideoElement>('film');
-    film.volume = loudness(); film.muted = loudness() === 0;
+    film.muted = loudness() === 0; // how loud it is when it can be heard is set in audio.ts
     if (first) { first = false; return; }
     soundNote.textContent = v === 0 ? 'Sound: off' : `Sound: ${Math.round(v * 100)}%`;
     soundNote.classList.add('show');
@@ -245,7 +245,7 @@ export function createHud(): Hud {
       const path = `vision/${lang === 'es' ? 'es/' : ''}${name}.mp4`;
       if (!film.src.endsWith(path)) film.src = `${import.meta.env.BASE_URL}${path}`;
       film.currentTime = 0;
-      film.volume = loudness(); film.muted = loudness() === 0;
+      film.muted = loudness() === 0;
       // If the browser refuses sound here, play it silent: the words are on the picture too.
       film.play().catch(() => { film.muted = true; film.play().catch(() => {}); });
       film.classList.add('show');

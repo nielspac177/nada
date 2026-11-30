@@ -120,6 +120,8 @@ export interface Game {
    * fates: 0 not settled, 1 still to come, 2 past, or never coming.
    */
   glimpse: { fates: number[]; nextT: number; t: number };
+  /** Which dwelling `dwelling` really is. 0 until he has gone out to one. */
+  built: number;
   /** Dwelling VII: the seconds left in it; then, at home, whether Martha and Mary have each done their part. */
   seventh: { t: number; worked: boolean; prayed: boolean };
   /** Dwelling VI: he is caught up, once in the whole game. No key brings it and it gives nothing. */
@@ -265,7 +267,7 @@ export function newGame(seed: number): Game {
     works: 0, countGiven: false, servedUnseen: false, openT: 0,
     quiet: { nextT: 40, activeT: 0, came: false, strainT: 0 },
     fifth: { served: 0 },
-    dest: 0, returning: false, places: Array(LAST_DWELLING + 1).fill(0),
+    built: 0, dest: 0, returning: false, places: Array(LAST_DWELLING + 1).fill(0),
     glimpse: { fates: Array(LAST_DWELLING + 1).fill(0), nextT: 1e9, t: 0 },
     seventh: { t: 0, worked: false, prayed: false },
     rapture: { done: false, nextT: 45, t: 0 },
@@ -287,12 +289,19 @@ function moveBody(lv: Level, b: { x: number; z: number }, dx: number, dz: number
   if (canStand(lv, b.x, b.z + dz, radius)) b.z += dz;
 }
 
+/** A glimpse and a quiet belong to the place they came in, and hold its creatures still. Neither goes with him. */
+function endLights(g: Game) {
+  g.glimpse.t = 0;
+  g.quiet.activeT = 0;
+}
+
 function travel(g: Game, zone: 'carmel' | 'dwelling', at: Spot) {
   g.zone = zone;
   g.level = zone === 'carmel' ? g.carmel : g.dwelling;
   g.player.x = at.x; g.player.z = at.z;
   g.player.praying = false; g.player.tending = 0;
   g.bolts = []; g.guidePos = null;
+  endLights(g);
   if (zone === 'carmel') { g.enemies = []; g.drops = []; }
   g.events.push({ type: 'zone' });
 }
@@ -306,22 +315,25 @@ function newDwelling(g: Game, to = 0) {
   // What has already been shown stays shown: coming back does not bring the lights again.
   g.sixth = { seen: g.sixth.seen, nextT: g.rng.range(20, 50), activeT: 0, spot: null, seekT: 0 };
   g.rapture = { done: g.rapture.done, nextT: g.rng.range(30, 75), t: 0 };
-  // The second dwelling is the same place each time: the friar has to come back to it.
-  const sameAgain = g.depth === 2 && g.second.reachedGate;
+  // While its gate waits, the second dwelling is the same place each time: the friar has to come back to it.
+  // It may have to be built again, after a visit to another dwelling or a reload.
+  const waiting = g.depth === 2 && g.second.reachedGate && !g.returning;
+  const standing = waiting && g.built === 2;
   if (g.returning) {
     // A save from before there was any going back has no place to return to: one is made now, and kept.
     g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
     g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
     openSealed(g.dwelling);
-  } else if (!sameAgain) {
-    g.places[g.depth] = 1 + g.rng.int(1e9 - 1);
+  } else if (!standing) {
+    if (!waiting || !g.places[g.depth]) g.places[g.depth] = 1 + g.rng.int(1e9 - 1);
     g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
   }
   if (GLIMPSES.includes(g.depth) && g.glimpse.fates[g.depth] === 0) g.glimpse.fates[g.depth] = g.rng.chance(0.5) ? 1 : 2;
   g.glimpse.t = 0; g.glimpse.nextT = g.rng.range(15, 40);
   g.seenRooms = new Set([0]);
   g.enemies = []; g.drops = [];
-  if (!sameAgain || g.returning) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: g.returning }; }
+  g.built = g.depth;
+  if (!standing) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: g.returning || waiting }; }
 }
 
 /** Puts this dwelling's finds in its side rooms, and an unlit candle stand in every room off the first and last. */
@@ -545,6 +557,7 @@ function placeGuide(g: Game) {
 function beginNight(g: Game) {
   g.night = { ...NO_NIGHT, active: true, waveT: 4 };
   g.dusk.t = 0; g.flame = null; g.dark.t = 0;
+  endLights(g);
   g.enemies = []; g.drops = []; g.bolts = [];
   for (let i = 0; i < 6; i++) { const s = ringSpot(g, 7, 10); spawnEnemy(g, 'shade', s.x, s.z); }
   g.brother.needs = true;
@@ -885,6 +898,7 @@ export function step(g: Game, inp: Input, dt: number): void {
       // He finds himself inside. He did not walk here and could not have.
       g.depth = 7;
       g.dwelling = innermostRoom();
+      g.built = g.depth;
       g.finds = []; g.stands = []; g.seenRooms = new Set([0]);
       g.seventh = { t: SEVENTH_SECONDS, worked: false, prayed: false };
       travel(g, 'dwelling', g.dwelling.spots.wayBack);
@@ -1341,6 +1355,7 @@ export function restore(g: Game, data: unknown): boolean {
 
   g.cleared = s.cleared as number;
   g.depth = Math.min(LAST_DWELLING, g.cleared + 1);
+  g.built = 0;
   g.works = (s.works ?? 0) as number;
   g.countGiven = s.countGiven === true;
   g.servedUnseen = s.servedUnseen === true;
@@ -1374,6 +1389,7 @@ export function restore(g: Game, data: unknown): boolean {
     // Going back out in the night does not make a new dwelling, so the third has to be here already.
     g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
     g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
+    g.built = g.depth;
   }
   if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
   if (s.finished === true) { g.cleared = 7; g.ended = true; }

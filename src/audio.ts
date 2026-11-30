@@ -30,7 +30,8 @@ export const nextTrack = (scene: Scene, index: number): number =>
 const REST = 9;
 
 export interface Sound {
-  start(): void;
+  /** Call from a click. The films' sound then goes through the same volume as all the rest. */
+  start(film: HTMLMediaElement): void;
   setScene(scene: Scene): void;
   /** Hush the game's own music while a film with its own sound plays. */
   duck(on: boolean): void;
@@ -128,13 +129,14 @@ export function createSound(): Sound {
   };
 
   return {
-    start() {
+    start(film) {
       if (ctx) return;
       ctx = new AudioContext();
       // Everything that sounds goes through here, so the volume has one place to act.
       out = ctx.createGain(); out.connect(ctx.destination);
       onVolume(() => out.gain.setTargetAtTime(loudness(), ctx!.currentTime, 0.05));
       out.gain.value = loudness();
+      ctx.createMediaElementSource(film).connect(out);
       master = ctx.createGain(); master.gain.value = 0.5; master.connect(out);
       noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);

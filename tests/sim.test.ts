@@ -11,7 +11,8 @@ import credits from '../CREDITS.md?raw';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, GLIMPSE_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import hudSource from '../src/hud.ts?raw';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, READINGS, TAKEN, TRUST_SECONDS, DARK_SECONDS, GLIMPSE_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -1543,6 +1544,87 @@ describe('going back', () => {
     for (const bad of [{ places: 'x' }, { places: [1, 2] }, { places: [0, -1, 0, 0, 0, 0, 0] }, { fates: [0, 9, 0, 0, 0, 0, 0] }, { fates: {} }]) expect(restore(newGame(1), { ...old, ...bad })).toBe(false);
   });
 
+  it('comes back to the second dwelling itself while its gate waits, after a visit elsewhere, a fall or a reload', () => {
+    const waiting = () => {
+      const g = ready(1);
+      atGate(g); tap(g, { interact: true });
+      g.dusk.done = true;
+      atNarrowGate(g); g.enemies = []; tap(g);
+      expect([g.depth, g.second.reachedGate]).toEqual([2, true]);
+      const rooms = JSON.stringify(g.dwelling.rooms);
+      home(g);
+      return { g, rooms };
+    };
+    const onward = (g: Game, rooms: string) => {
+      atGate(g); tap(g);
+      tap(g, { interact: true });
+      expect([g.zone, g.depth, g.returning]).toEqual(['dwelling', 2, false]);
+      expect(JSON.stringify(g.dwelling.rooms)).toBe(rooms);
+      const ids = g.finds.map((f) => f.id);
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) expect(FIND_BY_ID.get(id)!.depth).toBe(2);
+      expect(g.dusk.done).toBe(true); // he has already been through it
+    };
+    // Straight back out: nothing is made again, so a lit candle is still lit.
+    const a = waiting();
+    a.g.stands[0].lit = true;
+    onward(a.g, a.rooms);
+    expect(a.g.stands[0].lit).toBe(true);
+    // By way of the first dwelling.
+    const b = waiting();
+    back(b.g, 1); home(b.g);
+    onward(b.g, b.rooms);
+    // By falling in the first dwelling.
+    const c = waiting();
+    back(c.g, 1);
+    c.g.player.hp = 1; c.g.player.guardT = 0; c.g.help.cd = 1e9; c.g.enemies = [];
+    spawnEnemy(c.g, 'viper', c.g.player.x + 0.8, c.g.player.z);
+    for (let i = 0; i < 1200 && c.g.zone === 'dwelling'; i++) { c.g.player.hp = Math.min(c.g.player.hp, 1); tap(c.g); }
+    expect([c.g.zone, c.g.deaths]).toEqual(['carmel', 1]);
+    onward(c.g, c.rooms);
+    // By a reload.
+    const d = waiting();
+    const h = newGame(91);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(d.g))))).toBe(true);
+    h.dark.nextT = 1e9; h.brother.needT = 600;
+    onward(h, d.rooms);
+  });
+
+  it('ends a glimpse or a quiet when he goes home or the night falls, and the creatures move again', () => {
+    const moves = (g: Game) => {
+      g.enemies = [];
+      const e = spawnEnemy(g, 'viper', g.player.x + 3, g.player.z);
+      const x = e.x, z = e.z;
+      run(g, 1);
+      return Math.hypot(e.x - x, e.z - z) > 0.1;
+    };
+    const g = inDwelling(7, 2);
+    g.countGiven = true; g.servedUnseen = true; g.dark.nextT = 1e9;
+    g.glimpse.fates[3] = 2; g.glimpse.t = GLIMPSE_SECONDS;
+    atNarrowGate(g); g.enemies = [];
+    g.seenRooms.add(g.dwelling.rooms.length - 1);
+    tap(g); tap(g, { interact: true });
+    expect(g.night.active).toBe(true);
+    expect(g.glimpse.t).toBe(0);
+    expect(g.glimpse.fates[3]).toBe(2); // it has been; it does not come again
+    expect(moves(g)).toBe(true);
+    // At home nothing moves by day, but the dark that comes back can find him there.
+    const h = ready(4);
+    atGate(h); tap(h, { interact: true });
+    h.glimpse.fates[5] = 2; h.glimpse.t = GLIMPSE_SECONDS;
+    home(h);
+    expect([h.glimpse.t, h.glimpse.fates[5]]).toEqual([0, 2]);
+    h.dark.t = 30;
+    expect(moves(h)).toBe(true);
+    const q = ready(3);
+    atGate(q); tap(q, { interact: true });
+    q.quiet = { ...q.quiet, activeT: 12, came: true };
+    home(q);
+    expect([q.quiet.activeT, q.quiet.came]).toEqual([0, true]);
+    q.dark.t = 30;
+    expect(moves(q)).toBe(true);
+  });
+
   it('teaches nothing twice: no gate, dusk, old creature, quiet or relics, and fewer creatures', () => {
     for (let depth = 1; depth <= 5; depth++) {
       const g = ready(5, 20 + depth);
@@ -1688,6 +1770,14 @@ describe('the volume', () => {
 });
 
 describe('the Spanish text', () => {
+  it('has every reading title and every label on the map', () => {
+    const labels = [...hudSource.matchAll(/mark\([^;]*, '([a-z]+)'\)/g)].map((m) => m[1]);
+    expect(labels).toContain('bench');
+    const missing = [...READINGS.map((r) => r.title as string), ...labels]
+      .filter((t) => !i18n.includes(`'${t}': `) && !i18n.includes(`"${t}": `));
+    expect(missing).toEqual([]);
+  });
+
   it('has a line for every fixed sentence the game shows', () => {
     const missing: string[] = [];
     const pieces = [', in the night.', 'one cord']; // parts of longer lines, covered by the rules with patterns

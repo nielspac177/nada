@@ -6,6 +6,11 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ## Unreleased
 
 ### Fixed
+- If the second dwelling's gate is waiting for the friar to pray, going out again always leads to that same dwelling. After a visit to the first dwelling, or a fall there, the first one's map appeared instead; after a reload, a new map did.
+- A glimpse ends when the first night falls or the friar goes home. Before, if the first night fell during a glimpse, no creature attacked all night. A quiet now also ends when he goes home.
+- The volume control now sets how loud the films are through the same mixer as the music, because iPhones ignore a volume set on the film itself. Not yet tried on an iPhone.
+- At the dawn after the first night, the Carmel shows the trace of the third dwelling at once. Before, it showed the second's until the friar went out or the page was reloaded.
+- In Spanish, four reading titles and the bench on the map were still in English.
 - A film can be skipped after one second, however long it is. Before, E did nothing for the first 13 seconds of the longest Spanish film, and the hint was small and late. The film's sound now stops when it is skipped.
 - Some ruins had no side rooms, and so nothing in them to find. Every dwelling now has at least three.
 - A first night resumed after a reload takes place in the third dwelling's plan.

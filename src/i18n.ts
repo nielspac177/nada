@@ -175,7 +175,7 @@ const ES: Record<string, string> = {
   'The candle takes.': 'La vela prende.',
   'Something old has its nest in this room.': 'Algo viejo tiene su nido en esta sala.',
   'The light is going. They are coming in from outside.': 'Se va la luz. Están entrando desde fuera.',
-  'A bell. The dusk lifts, and the gate shows again.': 'Una campana. El anochecer se levanta y la puerta vuelve a verse.',
+  'A bell. The dusk lifts, and the gate shows again.': 'Una campana. El anochecer se disipa y la puerta vuelve a verse.',
   'A small flame, low to the ground. It is moving off.': 'Una llama pequeña, a ras de suelo. Se está alejando.',
   'The flame has gone in. It will not be followed by someone still arguing.': 'La llama se ha escondido. No se deja seguir por quien todavía discute.',
   'The flame has stopped at a doorway.': 'La llama se ha detenido en una puerta.',
@@ -190,8 +190,9 @@ const ES: Record<string, string> = {
   'The thoughts have followed you home. Your brother is awake in his cell, to the north-west.': 'Los pensamientos te han seguido hasta casa. Tu hermano está despierto en su celda, al noroeste.',
   'On the sill of his cell lay a notebook with five leaves torn out.': 'En el alféizar de su celda había un cuaderno con cinco hojas arrancadas.',
   // Map labels
-  'gate': 'puerta', 'brother': 'hermano', 'store': 'despensa', 'oratory': 'oratorio', 'lectern': 'atril', 'well': 'pozo', 'cell': 'celda', 'garden': 'huerto', 'home': 'casa',
-  // Readings
+  'gate': 'puerta', 'brother': 'hermano', 'store': 'despensa', 'oratory': 'oratorio', 'lectern': 'atril', 'bench': 'banco', 'well': 'pozo', 'cell': 'celda', 'garden': 'huerto', 'home': 'casa',
+  // Readings. The same titles as in the Spanish films.
+  'The Rule': 'La Regla', 'A friendship': 'Una amistad', 'Nothing': 'Nada', "A neighbour's voice": 'La voz de un vecino',
   'The castle': 'El castillo', 'The guest': 'El huésped', 'The knock': 'La llamada', 'By love': 'Por amor',
   'Four waters': 'Cuatro aguas', 'The young man': 'El joven', 'The little way': 'El caminito', 'Two fountains': 'Dos fuentes',
   'Living water': 'Agua viva', 'Two clouds': 'Dos nubes', 'The silkworm': 'El gusano de seda', 'The grain of wheat': 'El grano de trigo',
@@ -270,7 +271,7 @@ const HOW_ES = `
   <li>Las reliquias te hacen más fuerte y te atan un cordel. La puerta solo se abre a las manos vacías.</li>
   <li>Cuando suene la campana, ve con tu hermano.</li>`;
 const KEYS_ES = `
-  <b>W A S D</b> caminar · <b>ratón</b> o <b>flechas</b> mirar · <b>rueda</b> acercar<br />
+  <b>W A S D</b> caminar · <b>ratón</b> o <b>flechas</b> mirar · <b>rueda</b> acercar o alejar<br />
   <b>clic</b> o <b>J</b> bastón, tres golpes seguidos · <b>clic derecho</b> o <b>K</b> la Palabra<br />
   <b>Q</b> invocar el Nombre, a tu alrededor · <b>Mayús</b> esquivar y <b>F</b> giro, cuando los tengas<br />
   <b>E</b> actuar · <b>R</b> quedarte quieto · <b>X</b> soltar una reliquia · <b>M</b> mapa · <b>P</b> retro<br />

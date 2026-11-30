@@ -126,7 +126,7 @@ async function main() {
   let firstFrame = true;
 
   hud.onBegin(() => {
-    started = true; sound.start();
+    started = true; sound.start(document.getElementById('film') as HTMLVideoElement);
     // A finished game opens on its ending, with the mouse left free for the form.
     if (g.ended) { hud.ending(g); return; }
     controls.lock();
@@ -210,6 +210,7 @@ async function main() {
         sound.bell(true);
         break;
       case 'dawn':
+        rebuildWorld(); // the court now shows the trace of the third dwelling
         hud.setNight(false); sound.setNight(false); sound.bell();
         sunriseT = SUNRISE; hud.sunrise();
         hud.toast('Dawn. The night has passed. The fourth dwelling lies beyond the wall.', 9);

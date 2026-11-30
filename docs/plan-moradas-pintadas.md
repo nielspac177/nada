@@ -203,7 +203,7 @@ Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario
 
 ### 5. Música: sacra y tranquila mezcladas, con volumen
 
-**Volumen: hecho el 2026-11-30.** Control en la pantalla inicial, teclas `N`, `-` y `=`, y un botón en el teléfono. Se guarda en `nada-volume`. Toda la música pasa ahora por el mezclador del navegador (`src/audio.ts`), porque los iPhone no dejan cambiar el volumen de un elemento de audio. **Nadie lo ha oído**, y no se ha probado en un iPhone. En las películas el volumen se pone en el propio vídeo, así que es posible que en un iPhone solo obedezcan al silencio.
+**Volumen: hecho el 2026-11-30.** Control en la pantalla inicial, teclas `N`, `-` y `=`, y un botón en el teléfono. Se guarda en `nada-volume`. Toda la música pasa ahora por el mezclador del navegador (`src/audio.ts`), porque los iPhone no dejan cambiar el volumen de un elemento de audio. **Nadie lo ha oído**, y no se ha probado en un iPhone. Desde la revisión con otros modelos, las películas pasan por el mismo mezclador (antes el volumen se ponía en el propio vídeo). Se midió en el navegador de escritorio sin altavoces: al bajar del 80 % al 20 %, la salida pasa de 0,57 a 0,04, y al 0 % es cero.
 
 **Música: hecha el 2026-11-30.** El dueño aprobó las cuatro primeras de la tabla ("Sí, descarga esas"). Se comprobó la suma de verificación de cada archivo. Sonoridad medida con `ebur128` (LUFS): las cuatro nuevas -23,4 a -23,5 después de igualarlas; `salve` -20,7, `dies` -24,4, `ecce` -18,8, `veni` -17,8 y `corruption` -14,3. Esta última bajó de 0,16 a 0,10 en el juego. Las listas están en `MUSIC` (`src/audio.ts`). En el navegador se vio que el laúd empieza solo después de la *Salve*; **nadie ha oído la mezcla**. Pesan unos 8 MB más, y cada pieza se carga cuando le toca.
 
@@ -231,8 +231,25 @@ Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo co
 
 ### 6. Otros modelos
 - `claudex-loop` / `codex-review`: Codex (ChatGPT) revisa este plan e inspecciona el código al final de cada etapa.
-- `agent-bridge`: Gemini Carbon critica las capturas de cada morada y el shader; GLM y Kimi reciben tareas cerradas (pruebas, revisión del español). Grok no está entre los modelos que `agent-bridge` ofrece.
+- `agent-bridge`: Gemini Carbon critica las capturas de cada morada y el shader; GLM y Kimi reciben tareas cerradas (pruebas, revisión del español). Grok está en `agent-bridge` a través de Cursor: pide confiar en la carpeta y puede cobrarse aparte, así que no se usa sin el permiso del dueño.
 - Reglas: dos agentes nunca escriben los mismos archivos; ningún modelo escribe palabras de los santos de memoria; compruebo cada resultado.
+
+**Revisión del 2026-11-30** (todo lo hecho desde `72aeac3` hasta `8bfa00d`; solo lectura; ningún modelo cambió el proyecto):
+
+| Modelo | Encargo | Resultado |
+|---|---|---|
+| Codex (gpt-6.1-sol) | El código | Pidió cambios: 4 hallazgos, los 4 válidos. No ejecutó el juego ni las pruebas. |
+| Kimi | El español | Pidió cambios: 8 hallazgos. |
+| GLM | Las pruebas | **No cuenta:** la primera vez terminó sin veredicto. Se repitió con un encargo más corto; al escribir esto no había terminado. |
+| Gemini Carbon | Las capturas y el shader | **No se hizo:** su programa le negó permiso para leer archivos. Nadie ha revisado las capturas. |
+
+- **R001 (alta), corregido.** Si la primera noche empezaba durante una iluminación, las criaturas no atacaban en toda la noche. En el Carmelo, donde las criaturas solo se mueven de noche o cuando vuelve la oscuridad, pasaba lo mismo si el fraile llegaba durante una iluminación. La quietud de la IV tenía ese mismo fallo al volver a casa, y Codex no lo había visto. `endLights` termina ambas en `travel` y en `beginNight`.
+- **R002 (media), corregido.** Con la puerta de la II a la espera, tras pasar por la I aparecía el mapa de la I, y tras recargar, uno nuevo. `built` guarda qué morada está construida de verdad. Si hay que rehacer la II, las velas se apagan, vuelve la criatura vieja y el crepúsculo no se repite.
+- **R003 (media), corregido.** El volumen de las películas. No se ha probado en un iPhone.
+- **R004 (baja), corregido.** El rastro del Carmelo al amanecer. Se vio en el navegador que el Carmelo se vuelve a construir; no hay prueba automática.
+- **Kimi, aceptado:** cuatro títulos de lecturas y el banco del mapa, y cuatro frases propias mejoradas (dos con otra redacción). Para *A neighbour's voice* se usa «La voz de un vecino», el título de la película, y no «La voz del prójimo». La prueba del español no miraba palabras sueltas ni títulos; ahora hay otra que comprueba todos los títulos y las etiquetas del mapa.
+- **Kimi, rechazado:** quitar el espacio de «80 %». La norma del español lo pide.
+- **Kimi, pendiente:** la cita del ave y el hilo le parece dudosa, aunque coincide con la fuente en línea. No se toca de memoria. Hay que compararla con una edición crítica, como todas las citas en español.
 
 ## Límites que se mantienen
 Sin barra hacia la Unión, sin final ganado por habilidad, la oración no es una técnica, las visiones no son premios, la ayuda no se invoca (`docs/design.md`). Publicar solo cuando tú lo digas.
