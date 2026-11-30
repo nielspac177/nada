@@ -112,7 +112,7 @@ async function main() {
   document.getElementById('end-again')?.addEventListener('click', startAgain);
   wireTitle(g, SAVE_KEY);
   const DWELLING = ['', 'The First Dwelling', 'The Second Dwelling', 'The Third Dwelling', 'The Fourth Dwelling', 'The Fifth Dwelling', 'The Sixth Dwelling'];
-  let world: World = buildWorld(g.level, 1, lookFor(g.level.kind, g.depth));
+  let world: World = buildWorld(g.level, 1, lookFor(g.level.kind, g.depth), g.cleared);
   stage.scene.add(world.group);
   stage.setMood('carmel', 0, true);
 
@@ -137,7 +137,7 @@ async function main() {
 
   const rebuildWorld = () => {
     world.dispose();
-    world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z), lookFor(g.level.kind, g.depth));
+    world = buildWorld(g.level, g.zone === 'carmel' ? 1 : Math.floor(g.dwelling.spots.narrowGate.x * 31 + g.dwelling.spots.narrowGate.z), lookFor(g.level.kind, g.depth), g.cleared);
     stage.scene.add(world.group);
     firstFrame = true;
   };
@@ -318,7 +318,7 @@ async function main() {
     sunriseT = Math.max(0, sunriseT - dt);
     const hour: MoodName = g.night2.active || g.dark.t > 0 ? 'night' : g.night.active || g.dusk.t > 0 ? 'nightfall'
       : sunriseT > 0 && g.zone === 'carmel' ? (sunriseT > SUNRISE * 0.6 ? 'dawn' : 'morning')
-      : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[Math.floor(g.time / 100) % HOURS.length])
+      : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[(Math.floor(g.time / 100) + g.cleared) % HOURS.length])
       : (`ruin${g.depth}` as MoodName);
     stage.setMood(hour, dt);
     world.setSky(stage.morn, stage.skyLevel, stage.skyTint);

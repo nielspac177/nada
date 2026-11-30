@@ -28,6 +28,28 @@ Lo que es de todo el juego y no de una morada (volver a las moradas, iluminacion
 
 Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
 
+**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. FALTA: los planos de la V, la VI y el final. Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
+
+Antes de este cambio, el plano no cambiaba: `generateDwelling()` no sabía en qué morada está, así que las seis salen con las mismas reglas (hasta siete salas unidas en fila, hasta cuatro laterales, las mismas arcadas). Solo cambian piedra, cristal, luz, cielo, sonido y objetos.
+
+Idea central, de Teresa: las moradas envuelven el centro como las cubiertas de un palmito, y el Rey está en medio. Que en todas se vea a lo lejos **la misma torre del palacio**, más cerca en cada una. Duda: puede leerse como una barra hacia la Unión. Para evitarlo: sin número ni distancia en pantalla, oculta en las noches, y cerca no quiere decir entrar (en VI se cierran las puertas y en VII es el Rey quien mete).
+
+| Morada | Plano (propuesta) | Imagen del texto |
+|---|---|---|
+| I | Muchas salas bajas y estrechas, pasillos torcidos | "las primeras piezas de las bajas" |
+| II | Como la I, con ventanas rotas por donde llega el sonido | los que ya oyen |
+| III | Plano recto y simétrico, salas iguales | la casa bien concertada |
+| IV | Menos salas y más anchas, en torno a las fuentes | la pila que se ensancha con el agua (en la lectura, sin comprobar en español) |
+| V | Un camino que se enrosca hacia una sala pequeña y cerrada | el capullo, "la casa a donde ha de morir" |
+| VI | Espacios altos y muy abiertos, con las demás puertas cerradas | "cerrar las puertas de las Moradas" |
+| VII (final) | Una sola pieza, con luz por dos ventanas | "dos ventanas por donde entrase gran luz" |
+
+La columna "Plano" es del juego; solo la imagen es de Teresa.
+
+En el Carmelo, hoy cambian el árbol del jardín (con el riego), las velas del hermano y la mañana al final. Propuesta: **el Carmelo no mejora, cambia lo que se ve en él.** Mismo plano y mismos trabajos. Tras cada morada, la luz cambia y queda un rastro sencillo de lo vivido (por ejemplo, el silencio tras la IV o las velas apagadas en la VI, que ya está). Ningún edificio nuevo como premio. Al final, Marta y María: el mismo patio y el mismo trabajo, con otra luz. Los rastros que no salgan de un pasaje se anotan como del juego.
+
+Cuidado técnico: cambiar el plano toca las reglas (`src/sim/dungeon.ts`) y exige pruebas de que siempre se llega a la puerta, a la salida y a cada sala lateral. El mapa no se guarda con la partida, así que las partidas viejas deberían seguir cargando (hay que comprobarlo).
+
 **Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. Las moradas V y VI ya tienen cielo, pero su piedra espera a sus pasajes.
 
 ## Contexto

@@ -105,55 +105,123 @@ export function carmelLevel(): Level {
   return { kind: 'carmel', w, h, cells, rooms: [], sides: [], sideFrom: [], spots };
 }
 
-export function generateDwelling(rng: Rng, w = 40, h = 40): Level {
-  const cells = new Uint8Array(w * h);
+/** How a dwelling is laid out. Sizes are in cells: a least size, and how much may be added. */
+interface Plan { rooms: number; size: [number, number]; side: [number, number]; crooked: boolean }
+
+// The castle's rooms lie "unas en lo alto, otras en bajo, otras a los lados" (Moradas I.1).
+// Which plan goes with which dwelling is the game's; the image each one follows is Teresa's
+// (docs/design.md). The fifth and sixth keep the old plan until they are built.
+const OLD_PLAN: Plan = { rooms: 7, size: [5, 4], side: [4, 2], crooked: false };
+const PLANS: Record<number, Plan> = {
+  1: { rooms: 7, size: [5, 2], side: [4, 1], crooked: true }, // "las primeras piezas de las bajas": small rooms, crooked ways
+  2: { rooms: 7, size: [5, 3], side: [4, 2], crooked: true },
+  4: { rooms: 4, size: [8, 3], side: [4, 2], crooked: false }, // few and wide
+};
+
+const W = 40, H = 40;
+
+/** A dwelling laid out for its depth. The same numbers always give the same place. */
+export function generateDwelling(rng: Rng, depth = 1): Level {
+  if (depth === 3) return orderedDwelling();
+  const plan = PLANS[depth] ?? OLD_PLAN;
+  // Some throws of the dice leave too few rooms, or nowhere off the road. Throw again.
+  let best = scatter(rng, plan);
+  for (let tries = 0; tries < 60 && (best.rooms.length < Math.min(plan.rooms, 5) || best.sides.length < 3); tries++) {
+    const next = scatter(rng, plan);
+    const worth = (lv: Level) => Math.min(lv.rooms.length, 4) * 10 + Math.min(lv.sides.length, 3) * 5 + lv.rooms.length;
+    if (worth(next) > worth(best)) best = next;
+  }
+  return best;
+}
+
+/** Opens a square of two cells, never the outer wall. */
+function carve(cells: Uint8Array, cx: number, cy: number) {
+  for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+    const x = cx + dx, y = cy + dy;
+    if (x > 0 && y > 0 && x < W - 1 && y < H - 1) cells[y * W + x] = FLOOR;
+  }
+}
+
+/** An L-shaped passage two cells wide: first along, then up or down. */
+function passage(cells: Uint8Array, x: number, y: number, tx: number, ty: number) {
+  while (x !== tx) { carve(cells, x, y); x += Math.sign(tx - x); }
+  while (y !== ty) { carve(cells, x, y); y += Math.sign(ty - y); }
+  carve(cells, x, y);
+}
+
+function open(cells: Uint8Array, r: Room) {
+  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) cells[y * W + x] = FLOOR;
+}
+
+function finish(cells: Uint8Array, rooms: Room[], sides: Room[], sideFrom: number[]): Level {
+  const spots = { wayBack: roomCentre(rooms[0]), narrowGate: roomCentre(rooms[rooms.length - 1]) };
+  return { kind: 'dwelling', w: W, h: H, cells, rooms, sides, sideFrom, spots };
+}
+
+function scatter(rng: Rng, plan: Plan): Level {
+  const cells = new Uint8Array(W * H);
   const rooms: Room[] = [];
   const sides: Room[] = [], sideFrom: number[] = [];
   const overlaps = (a: Room) => [...rooms, ...sides].some((b) =>
     a.x - 2 < b.x + b.w && a.x + a.w + 2 > b.x && a.y - 2 < b.y + b.h && a.y + a.h + 2 > b.y);
+  const throwRoom = ([least, more]: [number, number]): Room => {
+    const w = least + rng.int(more), h = least + rng.int(more);
+    return { x: 2 + rng.int(W - w - 4), y: 2 + rng.int(H - h - 4), w, h };
+  };
+  const middle = (r: Room) => ({ x: Math.floor(r.x + r.w / 2), y: Math.floor(r.y + r.h / 2) });
 
-  for (let tries = 0; tries < 400 && rooms.length < 7; tries++) {
-    const rw = 5 + rng.int(4), rh = 5 + rng.int(4);
-    const room = { x: 2 + rng.int(w - rw - 4), y: 2 + rng.int(h - rh - 4), w: rw, h: rh };
+  for (let tries = 0; tries < 400 && rooms.length < plan.rooms; tries++) {
+    const room = throwRoom(plan.size);
     if (!overlaps(room)) rooms.push(room);
   }
-
-  const carve = (cx: number, cy: number) => {
-    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
-      const x = cx + dx, y = cy + dy;
-      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) cells[y * w + x] = FLOOR;
-    }
-  };
-  for (const r of rooms) {
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) cells[y * w + x] = FLOOR;
+  for (const r of rooms) open(cells, r);
+  for (let i = 0; i + 1 < rooms.length; i++) {
+    const a = middle(rooms[i]), b = middle(rooms[i + 1]);
+    if (!plan.crooked) { passage(cells, a.x, a.y, b.x, b.y); continue; }
+    // A crooked way goes round by somewhere else first.
+    const bend = (v: number) => Math.min(W - 5, Math.max(3, v + rng.int(9) - 4));
+    const via = { x: bend(Math.floor((a.x + b.x) / 2)), y: bend(Math.floor((a.y + b.y) / 2)) };
+    passage(cells, a.x, a.y, via.x, via.y);
+    passage(cells, via.x, via.y, b.x, b.y);
   }
-  // Join two rooms with an L-shaped passage two cells wide.
-  const join = (a: Room, b: Room) => {
-    let x = Math.floor(a.x + a.w / 2), y = Math.floor(a.y + a.h / 2);
-    const tx = Math.floor(b.x + b.w / 2), ty = Math.floor(b.y + b.h / 2);
-    while (x !== tx) { carve(x, y); x += Math.sign(tx - x); }
-    while (y !== ty) { carve(x, y); y += Math.sign(ty - y); }
-    carve(x, y);
-  };
-  for (let i = 0; i + 1 < rooms.length; i++) join(rooms[i], rooms[i + 1]);
 
   // Side rooms: smaller, off the road, each opening from the nearest room that is
   // neither the first nor the last. They lead nowhere.
+  const reach = 16 + Math.max(0, plan.size[0] - 5) * 2; // wide rooms have centres further apart
   for (let tries = 0; tries < 300 && sides.length < 4 && rooms.length > 2; tries++) {
-    const rw = 4 + rng.int(2), rh = 4 + rng.int(2);
-    const room = { x: 2 + rng.int(w - rw - 4), y: 2 + rng.int(h - rh - 4), w: rw, h: rh };
+    const room = throwRoom(plan.side);
     if (overlaps(room)) continue;
     let from = 1, best = Infinity;
     for (let i = 1; i < rooms.length - 1; i++) {
-      const d = Math.abs(rooms[i].x + rooms[i].w / 2 - room.x - rw / 2) + Math.abs(rooms[i].y + rooms[i].h / 2 - room.y - rh / 2);
+      const d = Math.abs(rooms[i].x + rooms[i].w / 2 - room.x - room.w / 2) + Math.abs(rooms[i].y + rooms[i].h / 2 - room.y - room.h / 2);
       if (d < best) { best = d; from = i; }
     }
-    if (best > 16) continue; // too far off to be worth the walk
-    for (let y = room.y; y < room.y + rh; y++) for (let x = room.x; x < room.x + rw; x++) cells[y * w + x] = FLOOR;
-    join(rooms[from], room);
+    if (best > reach) continue; // too far off to be worth the walk
+    open(cells, room);
+    const a = middle(rooms[from]), b = middle(room);
+    passage(cells, a.x, a.y, b.x, b.y);
     sides.push(room); sideFrom.push(from);
   }
+  return finish(cells, rooms, sides, sideFrom);
+}
 
-  const spots = { wayBack: roomCentre(rooms[0]), narrowGate: roomCentre(rooms[rooms.length - 1]) };
-  return { kind: 'dwelling', w, h, cells, rooms, sides, sideFrom, spots };
+/**
+ * The third dwelling: the well-ordered house. Always the same, and the same on
+ * its left as on its right. The road parts in two, meets in the middle, and
+ * goes straight on to the gate.
+ */
+function orderedDwelling(): Level {
+  const cells = new Uint8Array(W * H);
+  const room = (x: number, y: number, size: number): Room => ({ x, y, w: size, h: size });
+  const rooms = [room(17, 31, 6), room(3, 17, 6), room(17, 17, 6), room(31, 17, 6), room(17, 3, 6)];
+  const sides = [room(4, 4, 4), room(32, 4, 4), room(10, 10, 4), room(26, 10, 4)];
+  const sideFrom = [1, 3, 2, 2];
+  for (const r of [...rooms, ...sides]) open(cells, r);
+  // Rooms an even number of cells across have their middle between two cells, and so do the passages.
+  const join = (a: Room, b: Room) => passage(cells, a.x + a.w / 2 - 1, a.y + a.h / 2 - 1, b.x + b.w / 2 - 1, b.y + b.h / 2 - 1);
+  join(rooms[0], rooms[1]); join(rooms[0], rooms[3]);
+  join(rooms[1], rooms[2]); join(rooms[3], rooms[2]);
+  join(rooms[2], rooms[4]);
+  sides.forEach((r, i) => join(rooms[sideFrom[i]], r));
+  return finish(cells, rooms, sides, sideFrom);
 }

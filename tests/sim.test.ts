@@ -66,6 +66,51 @@ describe('dwelling generation', () => {
     }
   });
 
+  it('in every dwelling, whatever its plan, every room and side room can be reached', () => {
+    for (let depth = 1; depth <= 6; depth++) for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateDwelling(makeRng(seed), depth), where = `dwelling ${depth}, seed ${seed}`;
+      expect(lv.rooms.length, where).toBeGreaterThanOrEqual(4);
+      expect(lv.sides.length, where).toBeGreaterThanOrEqual(3); // each holds two of the dwelling's finds
+      expect(lv.sideFrom.every((i) => i > 0 && i < lv.rooms.length - 1), where).toBe(true);
+      const at = (c: { x: number; z: number }) => Math.floor(c.z / CELL) * lv.w + Math.floor(c.x / CELL);
+      const seen = new Set<number>(), stack = [at(lv.spots.wayBack)];
+      while (stack.length) {
+        const i = stack.pop()!, x = i % lv.w, y = (i - x) / lv.w;
+        if (seen.has(i) || cellAt(lv, x, y) !== FLOOR) continue;
+        seen.add(i);
+        stack.push(i + 1, i - 1, i + lv.w, i - lv.w);
+      }
+      expect(seen.has(at(lv.spots.narrowGate)), where).toBe(true);
+      for (const r of [...lv.rooms, ...lv.sides]) expect(seen.has(at(roomCentre(r))), where).toBe(true);
+      // The outer wall is never broken through.
+      for (let k = 0; k < lv.w; k++) expect(cellAt(lv, k, 0) + cellAt(lv, 0, k) + cellAt(lv, k, lv.h - 1) + cellAt(lv, lv.w - 1, k), where).toBe(4 * cellAt(lv, -1, -1));
+    }
+  });
+
+  it('gives the dwellings plans that differ: low and small, then square and even, then few and wide', () => {
+    const mean = (depth: number, of: (lv: ReturnType<typeof generateDwelling>) => number) => {
+      let sum = 0;
+      for (let seed = 1; seed <= 60; seed++) sum += of(generateDwelling(makeRng(seed), depth));
+      return sum / 60;
+    };
+    const area = (lv: ReturnType<typeof generateDwelling>) => lv.rooms.reduce((a, r) => a + r.w * r.h, 0) / lv.rooms.length;
+    expect(mean(4, area)).toBeGreaterThan(mean(1, area) * 1.8);
+    expect(mean(4, (lv) => lv.rooms.length)).toBeLessThan(mean(1, (lv) => lv.rooms.length));
+    // The third is the same on its left and on its right, cell for cell.
+    const third = generateDwelling(makeRng(3), 3);
+    for (let y = 0; y < third.h; y++) for (let x = 0; x < third.w; x++) expect(cellAt(third, x, y)).toBe(cellAt(third, third.w - 1 - x, y));
+    // Its middle room, where dusk falls, is not next to the way in.
+    expect(Math.abs(third.rooms[2].y - third.rooms[0].y)).toBeGreaterThan(10);
+  });
+
+  it('a night resumed after a reload is in the third dwelling, with its plan', () => {
+    const g = nightGame(), h = newGame(99);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+    expect(h.night.active).toBe(true);
+    expect(h.depth).toBe(3);
+    expect(Array.from(h.dwelling.cells)).toEqual(Array.from(generateDwelling(makeRng(1), 3).cells));
+  });
+
   it('puts every named place of the Carmel on open floor', () => {
     const lv = carmelLevel();
     for (const name of ['gate', 'brother', 'store', 'oratory', 'cell']) {

@@ -2,7 +2,7 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
-import { color, mx_noise_float, mix, normalView, positionViewDirection, positionWorld, sin, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
+import { color, mx_noise_float, mix, normalView, normalWorld, positionViewDirection, positionWorld, sin, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
 import type { Look } from './looks';
@@ -59,7 +59,8 @@ function puffTexture(): THREE.CanvasTexture {
   return (puff = new THREE.CanvasTexture(c));
 }
 
-export function buildWorld(level: Level, seed: number, look: Look): World {
+/** `trace` is the last dwelling passed through. Only the Carmel uses it. */
+export function buildWorld(level: Level, seed: number, look: Look, trace = 0): World {
   const rng = makeRng(seed);
   const group = new THREE.Group();
   const candles: THREE.Vector3[] = [];
@@ -105,7 +106,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   const heights: number[] = [];
   const courses = walls.map(([x, y]) => {
     const edge = x === 0 || y === 0 || x === level.w - 1 || y === level.h - 1;
-    const n = carmel ? (edge ? 4 : 3) : look.ordered ? 4 : 3 + rng.int(3);
+    const n = carmel ? (edge ? 4 : 3) : look.courses[0] + rng.int(look.courses[1]);
     heights.push(n * COURSE);
     return n;
   });
@@ -120,8 +121,10 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     const bottom = grain(ix, iy + 1) + (grain(ix + 1, iy + 1) - grain(ix, iy + 1)) * sx;
     return top + (bottom - top) * sy;
   };
+  // A breach is one block gone, above the arches and under the top course.
+  const gone = (x: number, y: number, k: number, n: number) => look.breaches && n >= 5 && k === n - 2 && grain(x + 31, y + 17) > 0.45;
   const bare: boolean[] = [];
-  walls.forEach(([x, y], i) => { for (let k = 0; k < courses[i]; k++) bare.push(look.pitch > 0 && patch(x, y, k) > look.pitch); });
+  walls.forEach(([x, y], i) => { for (let k = 0; k < courses[i]; k++) if (!gone(x, y, k, courses[i])) bare.push(look.pitch > 0 && patch(x, y, k) > look.pitch); });
   const bareCount = bare.filter(Boolean).length;
   const wallMesh = new THREE.InstancedMesh(blockGeo, surface(look.wallSurface, { roughness: look.wallRoughness }), bare.length - bareCount);
   // The crystal's light is inside it: strongest where you look straight in,
@@ -139,6 +142,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   let block = 0, covered = 0, clear = 0;
   walls.forEach(([x, y], i) => {
     for (let k = 0; k < courses[i]; k++) {
+      if (gone(x, y, k, courses[i])) continue;
       dummy.position.set((x + 0.5) * CELL, -0.2 + (k + 0.5) * COURSE, (y + 0.5) * CELL);
       dummy.rotation.set(0, ((k + x + y) % 2) * Math.PI, 0);
       dummy.scale.set(1, 1, 1); dummy.updateMatrix();
@@ -202,6 +206,8 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   let crucifix: THREE.Vector3 | null = null;
   let sky: THREE.Mesh | null = null, morningSky: THREE.Mesh | null = null;
   let gateLight: THREE.Mesh | null = null, noisy: THREE.Vector3 | null = null;
+  let palace: THREE.Group | null = null;
+  const butterflies: THREE.Group[] = [];
   const ruinSky = uniform(0), smoke: THREE.Sprite[] = [];
   const recordFlames: THREE.Mesh[] = [];
   const leaves: THREE.Mesh[] = [];
@@ -243,6 +249,34 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     put(new THREE.BoxGeometry(1.6, 0.12, 0.5), wood, s.bench.x, 0.5, s.bench.z - 0.5);
     put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x - 0.65, 0.25, s.bench.z - 0.5);
     put(new THREE.BoxGeometry(0.12, 0.5, 0.45), wood, s.bench.x + 0.65, 0.25, s.bench.z - 0.5);
+    // One plain trace of the last dwelling he came through. The next takes its place:
+    // they are not kept, so they cannot be collected. None of them does anything.
+    if (trace === 1) { // a broom by his cell door: the game's own
+      put(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), wood, s.cell.x + 1.1, 0.8, s.cell.z - 1.1).rotation.z = 0.16;
+      put(new THREE.ConeGeometry(0.17, 0.42, 8), std(0xa08a4c), s.cell.x + 1.22, 0.2, s.cell.z - 1.1).rotation.z = 0.16;
+    } else if (trace === 2) { // "con lo que leen en buenos libros" (Moradas II.1)
+      for (const side of [-1, 1]) put(new THREE.BoxGeometry(0.26, 0.04, 0.34), cream, s.bench.x + 0.35 + side * 0.13, 0.6, s.bench.z - 0.5, false).rotation.z = side * 0.14;
+    } else if (trace === 3) { // the rich young man (Moradas III.1): an open chest with nothing in it
+      put(new THREE.BoxGeometry(0.9, 0.06, 0.5), wood, s.store.x - 1.5, 0.05, s.store.z - 0.6);
+      for (const side of [-1, 1]) {
+        put(new THREE.BoxGeometry(0.9, 0.42, 0.05), wood, s.store.x - 1.5, 0.23, s.store.z - 0.6 + side * 0.23);
+        put(new THREE.BoxGeometry(0.05, 0.42, 0.5), wood, s.store.x - 1.5 + side * 0.43, 0.23, s.store.z - 0.6);
+      }
+      put(new THREE.BoxGeometry(0.92, 0.5, 0.05), darkWood, s.store.x - 1.5, 0.66, s.store.z - 0.92).rotation.x = -0.25;
+    } else if (trace === 4) { // a bowl filled to the brim (Moradas IV.2)
+      put(new THREE.CylinderGeometry(0.34, 0.22, 0.2, 16), stone, s.tree.x + 1.5, 0.1, s.tree.z + 0.9);
+      put(new THREE.CircleGeometry(0.32, 16), std(0x9fc4c6, { roughness: 0.35 }), s.tree.x + 1.5, 0.205, s.tree.z + 0.9, false).rotation.x = -Math.PI / 2;
+    } else if (trace === 5) { // "una mariposica blanca muy graciosa" (Moradas V.2)
+      for (let i = 0; i < 3; i++) {
+        const b = new THREE.Group();
+        for (const side of [-1, 1]) {
+          const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.16).translate(side * 0.065, 0, 0).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: 0xf4f0e6, side: THREE.DoubleSide }));
+          b.add(wing);
+        }
+        butterflies.push(b); group.add(b);
+      }
+    }
     // The lectern: a stand, an open book, a candle to read by.
     put(new THREE.BoxGeometry(0.16, 1.1, 0.16), darkWood, s.lectern.x, 0.55, s.lectern.z);
     put(new THREE.BoxGeometry(0.7, 0.06, 0.5), wood, s.lectern.x, 1.14, s.lectern.z, false).rotation.x = 0.35;
@@ -400,6 +434,60 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
       group.add(dome);
     }
 
+    // The King's palace, on the skyline beyond the narrow gate: the same in every
+    // dwelling, and nearer in each. It is built in rinds, "como un palmito", the
+    // inmost the highest (Moradas I.2). Nothing on screen says how far it is, and it
+    // cannot be reached on foot. In the nights it is not seen.
+    if (look.palace > 0) {
+      const from = level.spots.wayBack, to = level.spots.narrowGate, off = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+      const px = (level.w * CELL) / 2 + ((to.x - from.x) / off) * look.palace, pz = (level.h * CELL) / 2 + ((to.z - from.z) / off) * look.palace;
+      const mat = new THREE.MeshBasicNodeMaterial();
+      mat.fog = false;
+      // Crystal seen through a great deal of air, and more of it near the ground.
+      const lit = normalWorld.x.mul(0.5).add(normalWorld.z.mul(0.35)).add(0.5).clamp(0, 1);
+      const crystal = mix(color(0x6f5f58), color(0xffe0aa), lit.pow(1.3)).mul(mx_noise_float(positionWorld.mul(0.22)).mul(0.3).add(0.85));
+      const clear = positionWorld.y.div(60).clamp(0, 1).mul(0.7).add(0.12).mul(0.4 + 0.6 * Math.min(1, 105 / look.palace));
+      mat.colorNode = mix(color(look.air), crystal, clear);
+      palace = new THREE.Group();
+      // The great keep in the middle, and three rings of towers round it, lower as
+      // they go out. Each tower is eight-sided, like a cut stone, with battlements.
+      const towers: [number, number, number, number][] = [[0, 0, 11, 80]]; // x, z, radius, height
+      for (const [count, ring, radius, height, vary] of [[6, 17, 5, 56, 8], [10, 29, 4.4, 38, 7], [16, 42, 4, 22, 5]]) {
+        for (let i = 0; i < count; i++) {
+          const a = ((i + (count === 10 ? 0.5 : 0)) / count) * Math.PI * 2;
+          // These do not come from the level's own dice: the palace is the same everywhere.
+          towers.push([Math.cos(a) * ring, Math.sin(a) * ring, radius, height + (((i * 7) % 5) / 4 - 0.5) * vary]);
+        }
+      }
+      const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.92, 1, 1, 8).toNonIndexed(), mat, towers.length * 2);
+      shafts.geometry.computeVertexNormals(); // flat faces
+      const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, towers.length * 8);
+      const walls8 = [[17, 30], [29, 20], [42, 11]]; // a curtain wall round each ring
+      towers.forEach(([x, z, r, h], i) => {
+        dummy.rotation.set(0, Math.PI / 8, 0);
+        dummy.position.set(x, h / 2, z); dummy.scale.set(r, h, r); dummy.updateMatrix();
+        shafts.setMatrixAt(i * 2, dummy.matrix);
+        dummy.position.set(x, h, z); dummy.scale.set(r * 1.14, r * 0.5, r * 1.14); dummy.updateMatrix();
+        shafts.setMatrixAt(i * 2 + 1, dummy.matrix);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          dummy.rotation.set(0, -a, 0);
+          dummy.position.set(x + Math.cos(a) * r * 0.94, h + r * 0.42, z + Math.sin(a) * r * 0.94);
+          dummy.scale.set(r * 0.22, r * 0.4, r * 0.42); dummy.updateMatrix();
+          teeth.setMatrixAt(i * 8 + k, dummy.matrix);
+        }
+      });
+      for (const m of [shafts, teeth]) { m.frustumCulled = false; palace.add(m); }
+      for (const [radius, height] of walls8) {
+        const rind = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 24).toNonIndexed(), mat);
+        rind.geometry.computeVertexNormals();
+        rind.position.y = height / 2;
+        palace.add(rind);
+      }
+      palace.position.set(px, 0, pz);
+      group.add(palace);
+    }
+
     // The two fountains, in a room half way along the road.
     if (look.fountains) {
       const room = level.rooms[Math.floor(level.rooms.length / 2)], c = roomCentre(room);
@@ -482,6 +570,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     group, candles, crucifix, sky, gateLight, noisy,
     setSky(morning, lvl, tint) {
       ruinSky.value = Math.max(0, lvl - 0.045); // in the nights (0.05) it all but goes out
+      if (palace) palace.visible = lvl > 0.2;
       if (!sky || !morningSky) return;
       (sky.material as THREE.MeshBasicMaterial).color.copy(tint).multiplyScalar(Math.min(1.4, lvl));
       (morningSky.material as THREE.MeshBasicMaterial).opacity = morning;
@@ -491,6 +580,13 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
     setCrystal(level) { crystalLevel.value = level; },
     drift(t, quiet, x, z) {
+      butterflies.forEach((b, i) => {
+        const a = t * (0.35 + i * 0.07) + i * 2.1, r = 1.1 + i * 0.35;
+        b.position.set(level.spots.tree.x + Math.cos(a) * r, 1.5 + Math.sin(t * 1.3 + i) * 0.35 + i * 0.2, level.spots.tree.z + Math.sin(a) * r);
+        b.rotation.y = -a;
+        const beat = 0.35 + Math.abs(Math.sin(t * 9 + i)) * 0.9;
+        b.children[0].rotation.z = beat; b.children[1].rotation.z = -beat;
+      });
       smoke.forEach((s, i) => {
         s.visible = quiet > 0.01;
         if (!s.visible) return;

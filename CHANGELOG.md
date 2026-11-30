@@ -6,6 +6,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ## Unreleased
 
 ### Fixed
+- Some ruins had no side rooms, and so nothing in them to find. Every dwelling now has at least three.
+- A first night resumed after a reload takes place in the third dwelling's plan.
 - After the narrow gate, the line "You pass through the narrow gate…" stays on screen. Before, the place name "The Carmel." replaced it at once, so a player could not tell that anything had been passed.
 - At home, the objective now says which dwelling is behind you and which one the gate opens on.
 
@@ -13,6 +15,9 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- The King's palace stands on the skyline of every dwelling, the same palace, nearer in each. It is not seen in the nights, and nothing says how far off it is.
+- The dwellings are laid out differently. I and II: small rooms and crooked ways, with breaches in the walls of II. III: square and even, the same on its left as on its right. IV: few rooms, and wide.
+- The Carmel shows one plain trace of the last dwelling you came through, and the next takes its place. The hour at home also moves on with each dwelling.
 - Every dwelling in the ruins has a painted sky of its own, made stroke by stroke when you enter: smoke and umber, turning blues, dry gold, lily greens and violets, pearl, and a torn storm. In the nights the sky all but goes out.
 - The fourth dwelling has its two fountains (*Moradas* IV.2): one fed from far off by an aqueduct, which can be heard, and one built at the spring, always full, which runs over without a sound. While the quiet lasts there is smoke with no fire to be seen.
 - The objective has a dark backing, so it can be read against a bright sky.

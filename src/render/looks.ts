@@ -35,9 +35,17 @@ export interface Look {
   sky: number;
   /** The two fountains of the fourth dwelling. */
   fountains: boolean;
+  /** Courses of stone in the walls: the least, and how many more there may be. */
+  courses: readonly [number, number];
+  /** Blocks missing high in the walls, where sound comes in. */
+  breaches: boolean;
+  /** How far off the King's palace stands, from the middle of the dwelling. */
+  palace: number;
+  /** The colour of the air between here and there: the fog of this dwelling's mood (stage.ts). */
+  air: number;
 }
 
-const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false };
+const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false, courses: [3, 3] as const, breaches: false, palace: 0, air: 0 };
 const CARMEL: Look = { floor: [1.0, 0.84, 0.68], wall: [1.0, 0.9, 0.78], wallSurface: 'white_rough_plaster', trim: 0xd8c4a8, niche: 0x4a3d33, ...PLAIN };
 const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurface: 'medieval_blocks_05', trim: 0x55586a, niche: 0x0c0d11, ...PLAIN };
 
@@ -53,6 +61,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 const FIRST: Look = {
   floor: [0.46, 0.38, 0.3], wall: [0.17, 0.15, 0.14], wallSurface: 'medieval_blocks_05',
   trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false,
+  courses: [3, 1], breaches: false, palace: 245, air: 0x3a2718, // "las primeras piezas de las bajas"
 };
 
 // The second dwelling, from Moradas II.1 (checked the same way):
@@ -61,7 +70,8 @@ const FIRST: Look = {
 //   still there; these souls only "algún rato" get clear of the vipers.
 // What marks this dwelling in the text is hearing, not sight, and that is
 // done in sound (main.ts). How much more crystal shows is the game's guess.
-const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2 };
+// The breaches in its walls, for the sound to come in by, are the game's.
+const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2, courses: [4, 2], breaches: true, palace: 215, air: 0x2c4a68 };
 
 // The third dwelling, from Moradas III.1 (checked the same way, except that
 // "muy concertadas" could not be found in the Spanish scan; the English is there):
@@ -74,6 +84,7 @@ const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2 };
 const THIRD: Look = {
   floor: [0.8, 0.72, 0.58], wall: [0.9, 0.83, 0.7], wallSurface: 'medieval_blocks_05',
   trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.98, pitch: 0.56, crystal: 0xffc070, glow: 0.7, ordered: true, sky: 3, fountains: false,
+  courses: [4, 1], breaches: false, palace: 185, air: 0x8f7850,
 };
 
 // The fourth dwelling, from Moradas IV.1-2 (checked the same way):
@@ -89,10 +100,11 @@ const THIRD: Look = {
 const FOURTH: Look = {
   floor: [0.66, 0.68, 0.66], wall: [0.74, 0.76, 0.74], wallSurface: 'medieval_blocks_05',
   trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.8, pitch: 0.48, crystal: 0xffd9a8, glow: 0.6, ordered: false, sky: 4, fountains: true,
+  courses: [3, 2], breaches: false, palace: 155, air: 0x6c7a80,
 };
 
 /** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
-const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, { ...RUIN, sky: 5 }, { ...RUIN, sky: 6 }];
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, { ...RUIN, sky: 5, palace: 135, air: 0x8c8c92 }, { ...RUIN, sky: 6, palace: 118, air: 0x344450 }];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;

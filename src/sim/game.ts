@@ -269,7 +269,7 @@ function newDwelling(g: Game) {
   g.sixth = { seen: g.sixth.seen, nextT: g.rng.range(20, 50), activeT: 0, spot: null, seekT: 0 };
   // The second dwelling is the same place each time: the friar has to come back to it.
   const sameAgain = g.depth === 2 && g.second.reachedGate;
-  if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)));
+  if (!sameAgain) g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)), g.depth);
   g.seenRooms = new Set([0]);
   g.enemies = []; g.drops = [];
   if (!sameAgain) { furnish(g); g.dusk = { t: 0, waveT: 0, wave: 0, done: false }; }
@@ -1226,7 +1226,10 @@ export function restore(g: Game, data: unknown): boolean {
   g.vision.seen = s.visionSeen === true;
   g.vision.hunting = s.visionHunting === true;
   // A night in progress is still night on return: he wakes at home, and his brother is awake too.
-  if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true; }
+  if (s.night === true && g.cleared === 2) { g.night = { ...NO_NIGHT, active: true, t: WATCH_SECONDS }; g.brother.needs = true;
+    // Going back out in the night does not make a new dwelling, so the third has to be here already.
+    g.dwelling = generateDwelling(makeRng(g.rng.int(1e9)), g.depth);
+  }
   if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
   if (s.finished === true) { g.cleared = 7; g.ended = true; }
   return true;

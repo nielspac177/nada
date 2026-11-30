@@ -357,6 +357,31 @@ The silent basin is always full. It does not fill as the player goes on, because
 
 The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V) and El Greco (VI). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.
 
+### The shape of the castle (built 2026-11-30, owner's decision)
+
+| What the player sees | Where it comes from |
+|---|---|
+| One palace on the skyline of every dwelling, nearer in each; rings of towers, the inmost the highest | "poné los ojos en el centro, que es la pieza ú palacio, á donde está el rey, y considerad como un palmito" (Moradas I.2, checked in Spanish). Rooms "unas en lo alto, otras en bajo, otras á los lados; y en el centro y mitad de todas éstas tiene la más principal" (I.1, checked). |
+| I: small rooms and crooked ways | "entran en las primeras piezas de las bajas" (I.1, checked). Crooked is the game's. |
+| II: the same, with breaches in the walls | the game's own, for the sound that comes in (II.1) |
+| III: square, even, the same on both sides | the well-ordered household (III.1; see that dwelling's table) |
+| IV: few rooms, and wide | the game's, after the basin that grows as it fills (IV.3 in the ledger, English only, not checked by Claude) |
+| That the palace can be seen from outside at all, its battlements, its colour | the game's own |
+
+**It must not become a bar toward union.** The palace has no number, no name on the map and no distance on screen. It is hidden at dusk, in both nights and when the dark returns. It cannot be reached on foot. Being near is not being let in: "por diligencias que nosotros hagamos, no podemos entrar" (V.1, said of the cellar; checked in Spanish). It moves with the dwelling, never with anything the player does inside one. If players come to read it as a score, take it out.
+
+### What changes in the Carmel (built 2026-11-30)
+
+The house does not improve. Its plan and its work stay the same. After each dwelling there is one plain trace, and the next one takes its place, so they cannot be collected. None does anything. The hour at home also moves on by one with each dwelling.
+
+| After | Trace | Where it comes from |
+|---|---|---|
+| I | a broom by his cell | the game's own |
+| II | an open book on the bench | "lo que leen en buenos libros" (II.1, checked) |
+| III | an open chest with nothing in it | the rich young man (III.1). The empty chest is the game's, and shows what he would not do. |
+| IV | a bowl filled to the brim | the basin at the spring (IV.2). The bowl is the game's. |
+| V | three white butterflies by the tree | "una mariposica blanca muy graciosa" (V.2, checked). She writes of one; three is the game's. |
+
 ### Invented so far, to be checked against the ledger
 
 These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:
