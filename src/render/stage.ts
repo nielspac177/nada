@@ -31,7 +31,7 @@ const MOODS: Record<MoodName, Mood> = {
   ruin2: { bg: 0x0c1830, fog: 0x2c4a68, density: 0.021, hemi: 2.2, light: 1.3, lightColor: 0xa8c0ff, sky: 0.62, skyTint: 0xffffff, morn: 0 },
   ruin3: { bg: 0x4a3c24, fog: 0x8f7850, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0.36, skyTint: 0xffffff, morn: 0 },
   ruin4: { bg: 0x22303a, fog: 0x6c7a80, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0.4, skyTint: 0xffffff, morn: 0 },
-  ruin5: { bg: 0x4a4c54, fog: 0x8c8c92, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0.36, skyTint: 0xffffff, morn: 0 },
+  ruin5: { bg: 0x4a3f3c, fog: 0x7c6c68, density: 0.014, hemi: 1.8, light: 1.4, lightColor: 0xffeed8, sky: 0.36, skyTint: 0xffffff, morn: 0 },
   ruin6: { bg: 0x10161e, fog: 0x344450, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xdfe6ff, sky: 0.8, skyTint: 0xffffff, morn: 0 },
   ruin7: { bg: 0x8a7858, fog: 0xa08a64, density: 0.008, hemi: 1.0, light: 0.9, lightColor: 0xffe6b8, sky: 0.5, skyTint: 0xffffff, morn: 0 },
 };

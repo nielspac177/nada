@@ -22,6 +22,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - At home, the objective now says which dwelling is behind you and which one the gate opens on.
 
 ### Changed
+- The fifth dwelling is no longer a white haze. Its sky has gold, rose and blue in it, the air is warmer and the light softer, so the crystal, the palace and the silk can be told apart.
 - The game opens with a sharp picture, so that the paint and the cut of the crystal can be seen. Before, it opened in retro mode: a small picture, 420 points on its shorter side, with large hard pixels. `P` still turns that on. There is a limit to how fine the picture is, lower on phones. If the game runs slowly it draws a smaller picture by itself, and goes back if that does not help.
 - The moon is a crescent and no longer an egg, and stars, eddies and brush strokes keep their shape all over the sky: they are now measured on the dome and not on the flat canvas.
 - The pitch of the first two dwellings is still black, but wet. It catches a little of the sky, so the arches under it can be made out.

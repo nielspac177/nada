@@ -116,8 +116,8 @@ const FOURTH: Look = {
 // is seen in the Carmel. Pale stone, and how much crystal shows, are the game's.
 const FIFTH: Look = {
   floor: [0.78, 0.75, 0.7], wall: [0.86, 0.84, 0.8], wallSurface: 'medieval_blocks_05',
-  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.12, pitch: 0, clear: 0.72, crystal: 0xffe6c2, glow: 0.45, ordered: false, sky: 5, fountains: false, silk: true,
-  courses: [5, 1], breaches: false, palace: 135, air: 0x8c8c92,
+  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.12, pitch: 0, clear: 0.72, crystal: 0xffdcae, glow: 0.4, ordered: false, sky: 5, fountains: false, silk: true,
+  courses: [5, 1], breaches: false, palace: 135, air: 0x7c6c68,
 };
 
 // The sixth dwelling, from Moradas VI (checked the same way):

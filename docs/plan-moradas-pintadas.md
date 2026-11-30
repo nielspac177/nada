@@ -271,7 +271,9 @@ Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo co
 
 **Medido en este Mac** (WebGPU, 2,79 millones de píxeles, con resplandor, mediana de 14 fotogramas hasta que la GPU termina): I 4,8 ms, III 6,0 y VI 4,2. Con la resolución del modo retro (0,22 millones): 2,1 en las tres. Para que three.js vuelva a dibujar la escena en cada medida hay que avanzar `nodeFrame`; la primera prueba no lo hizo y no vale.
 
-**Comprobado:** en el navegador, I, II, III, VI y VII, y los tres cielos del Carmelo; la II y la VI también con WebGL2 (`?webgl=1`). **Sin comprobar:** la IV y la V con los cambios nuevos, las noches de las ruinas, el rendimiento con WebGL2, un teléfono de verdad y un equipo modesto. **Sin cambiar:** la transparencia entre muros y las demás propuestas de Carbon. Las capturas de la IV y la V siguen siendo antiguas.
+**Comprobado:** en el navegador, I, II, III, VI y VII, y los tres cielos del Carmelo; la II y la VI también con WebGL2 (`?webgl=1`). **Sin comprobar:** el rendimiento con WebGL2, un teléfono de verdad y un equipo modesto. **Sin cambiar:** la transparencia entre muros y las demás propuestas de Carbon.
+
+**La IV, la V y las noches, vistas el 2026-11-30** en el navegador con WebGPU, sin errores. La IV (las dos fuentes, el humo de la quietud y el palacio) y la segunda noche (el tronco con agua) están bien. En la primera noche, el cielo se miró antes de terminar de oscurecerse. **La V se veía blanca y gris, como un castillo de hielo**, lo que había dicho Carbon: se cambió la paleta del cielo (oro, rosa y azul, a la manera de las catedrales de Monet), el aire (`air` y `fog` tienen que ser del mismo color), la luz y el brillo del cristal. Los colores son del juego, no de Teresa. La puerta de vuelta sigue muy brillante. `morada-5-dentro.jpg` y las demás capturas antiguas que no se han cambiado siguen siendo de antes.
 
 ## Límites que se mantienen
 Sin barra hacia la Unión, sin final ganado por habilidad, la oración no es una técnica, las visiones no son premios, la ayuda no se invoca (`docs/design.md`). Publicar solo cuando tú lo digas.

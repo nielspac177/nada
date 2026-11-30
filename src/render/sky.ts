@@ -83,9 +83,9 @@ const STYLES: Record<number, SkyStyle> = {
   // IV. Greens, violets and rose, soft as if seen in water, after Monet's lilies.
   4: { bands: [[206, 168, 178], [150, 170, 178], [104, 150, 150], [78, 112, 150]], clouds: [[230, 196, 190], [140, 186, 160], [160, 140, 190], [214, 214, 196]], cover: 0.55,
     long: 74, wide: 15, lean: 0.03, wander: 0.5, eddies: [], broken: 26 },
-  // V. Pearl and pale gold, small touches, after Monet's cathedral.
-  5: { bands: [[222, 208, 190], [206, 206, 208], [178, 190, 206], [152, 168, 192]], clouds: [[236, 226, 206], [196, 186, 204], [206, 214, 218]], cover: 0.5,
-    long: 44, wide: 14, lean: 0.5, wander: 0.7, eddies: [], broken: 18 },
+  // V. Gold, rose and blue in small touches, after Monet's cathedral.
+  5: { bands: [[240, 190, 130], [226, 172, 158], [166, 158, 200], [104, 138, 196]], clouds: [[250, 216, 150], [222, 150, 150], [160, 150, 206], [130, 172, 210]], cover: 0.55,
+    long: 50, wide: 12, lean: 0.5, wander: 0.7, eddies: [], broken: 24 },
   // VI. A torn storm, cold green-black and white, after El Greco's Toledo.
   6: { bands: [[96, 114, 124], [58, 76, 92], [34, 46, 66], [20, 26, 44]], clouds: [[196, 206, 206], [122, 140, 152], [26, 34, 50], [70, 92, 96]], cover: 0.62,
     long: 150, wide: 17, lean: -0.75, wander: 0.5, broken: 16,
