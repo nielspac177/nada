@@ -12,6 +12,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ### Changed
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
+- The ruins by day are brighter. They were shown darker than their own nights, and the friar was hard to see among the creatures.
+
 ### Added
 - `?mute=1` in the address opens the game with no sound.
 - A licence: MIT for the code, CC BY 4.0 for the game's own writing and art.

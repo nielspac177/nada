@@ -16,7 +16,7 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 
 | Morada | Estado |
 |---|---|
-| I | Aspecto hecho (brea sobre cristal, tierra en los ojos). Falta el paso 3: jugarla entera. |
+| I | **Cerrada el 2026-11-29**, con límites: recorrida por el navegador en un mapa (semilla 7): sala con seis víboras, lectura de una inscripción y vista de la puerta estrecha. No la ha jugado una persona de principio a fin. |
 | II | Pendiente |
 | III y la primera noche | Pendiente |
 | IV | Pendiente |

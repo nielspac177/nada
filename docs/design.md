@@ -297,6 +297,17 @@ What this means in practice:
 4. **A painter is a manner, not a meaning.** The dwellings may be painted after Zurbarán or Monet; what is in the picture still comes from the text.
 5. **When the text and a nice idea disagree, the text wins.**
 
+### The first dwelling (built 2026-11-29)
+
+| What the player sees | Where it comes from |
+|---|---|
+| Walls black and shining, like tar | "quitar esta pez de este cristal"; "un paño muy negro" over a crystal in the sun (Moradas I.2) |
+| A little amber crystal showing through, lit from inside | the sun at the centre "no pierde su resplandor"; "no llega casi nada la luz que sale del palacio donde está el Rey" (I.2) |
+| Specks and half-closed lids over the screen, which nothing clears | "llevase tierra en los ojos, que casi no los pudiese abrir" (I.2) |
+| Vipers | "culebras y víboras y cosas emponzoñosas" in the first rooms (I.2, per the ledger; this row not re-checked by Claude) |
+| Dark earth floor; amber as the colour of the light | the game's own. Teresa names no colour for the light. |
+| The light falls from the narrow gate | the game's own, in keeping with the light coming from the King's palace |
+
 ### Invented so far, to be checked against the ledger
 
 These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:

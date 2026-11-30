@@ -322,8 +322,9 @@ async function main() {
     const burn = g.night2.active ? 0.1 + Math.pow(g.night2.t / (NIGHT2_SECONDS - FILM_SECONDS), 3) * 6 : 0;
     const lit = (g.quiet.activeT > 0 || g.sixth.activeT > 0) && g.zone === 'dwelling';
     // Dusk and the nights are dark, but there is fighting in them, so the eye is given a little more.
+    // By day the ruins are given more than the Carmel too: they were darker than their own nights, and the friar was lost among the creatures.
     const exposure = g.night2.active ? (g.night2.fightT > 0 ? 2.1 : burn) : lit ? 1.8 : g.dusk.t > 0 ? 2.8 : g.night.active && g.zone === 'dwelling' ? 2.3 : g.dark.t > 0 ? 2.0
-      : 1.1 + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
+      : (g.zone === 'dwelling' ? 1.7 : 1.1) + (sunriseT > 0 ? 0.9 * Math.sin(Math.PI * (1 - sunriseT / SUNRISE)) : 0);
     stage.renderer.toneMappingExposure += (exposure - stage.renderer.toneMappingExposure) * (1 - Math.exp(-0.8 * dt));
 
     // The light always comes from the gate ahead (or the west, at home).

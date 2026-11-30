@@ -46,7 +46,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 // The floor is dark earth. That much is the game's, not a quotation.
 const FIRST: Look = {
   floor: [0.34, 0.27, 0.2], wall: [0.075, 0.065, 0.06], wallSurface: 'medieval_blocks_05',
-  trim: 0x12100e, niche: 0x040404, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.95,
+  trim: 0x12100e, niche: 0x040404, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7,
 };
 
 /** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
