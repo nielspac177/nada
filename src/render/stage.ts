@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
-export type MoodName = 'carmel' | 'blue' | 'dawn' | 'day' | 'morning' | 'night'
+export type MoodName = 'carmel' | 'blue' | 'dawn' | 'day' | 'morning' | 'night' | 'nightfall'
   | 'ruin1' | 'ruin2' | 'ruin3' | 'ruin4' | 'ruin5' | 'ruin6';
 interface Mood {
   bg: number; fog: number; density: number; hemi: number; light: number; lightColor: number;
@@ -21,6 +21,10 @@ const MOODS: Record<MoodName, Mood> = {
   day: { bg: 0x6f7480, fog: 0x8a8f98, density: 0.008, hemi: 1.9, light: 3.0, lightColor: 0xfff2dc, sky: 1, skyTint: 0xffffff, morn: 1 },
   morning: { bg: 0x8a8590, fog: 0x8f8a92, density: 0.008, hemi: 2.0, light: 3.2, lightColor: 0xfff0d8, sky: 1, skyTint: 0xffffff, morn: 1 },
   night: { bg: 0x010103, fog: 0x020308, density: 0.045, hemi: 0.4, light: 0.5, lightColor: 0x8090b0, sky: 0.05, skyTint: 0x8090b0, morn: 0 },
+  // The first night is nightfall, "prima noche, que es cuando se acaba de carecer del objeto de las cosas"
+  // (Ascent I.2.5): not black, but a grey in which things fade from sight a few paces off.
+  // The black one above is midnight, which John keeps for the second.
+  nightfall: { bg: 0x0c0d12, fog: 0x171920, density: 0.075, hemi: 1.0, light: 0.55, lightColor: 0x97a0b8, sky: 0.05, skyTint: 0x8090b0, morn: 0 },
   ruin1: { bg: 0x060504, fog: 0x0d0a07, density: 0.019, hemi: 2.3, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
   ruin2: { bg: 0x03050c, fog: 0x08142e, density: 0.021, hemi: 2.2, light: 1.3, lightColor: 0xa8c0ff, sky: 0, skyTint: 0xffffff, morn: 0 },
   ruin3: { bg: 0x1a1408, fog: 0x4a3a12, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0, skyTint: 0xffffff, morn: 0 },

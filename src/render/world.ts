@@ -2,7 +2,7 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
-import { color, mx_noise_float, normalView, positionViewDirection, positionWorld } from 'three/tsl';
+import { color, mx_noise_float, normalView, positionViewDirection, positionWorld, uniform } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
 import type { Look } from './looks';
@@ -17,6 +17,8 @@ export interface World {
   gateLight: THREE.Mesh | null;
   setRecord(lit: number): void;
   setGarden(waterings: number): void;
+  /** How much of the crystal's light is seen: 1 by day, almost none in the nights. */
+  setCrystal(level: number): void;
   dispose(): void;
 }
 
@@ -86,7 +88,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   const heights: number[] = [];
   const courses = walls.map(([x, y]) => {
     const edge = x === 0 || y === 0 || x === level.w - 1 || y === level.h - 1;
-    const n = carmel ? (edge ? 4 : 3) : 3 + rng.int(3);
+    const n = carmel ? (edge ? 4 : 3) : look.ordered ? 4 : 3 + rng.int(3);
     heights.push(n * COURSE);
     return n;
   });
@@ -108,12 +110,13 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
   // The crystal's light is inside it: strongest where you look straight in,
   // fading toward the edges, with slow veins through it. So it changes as the
   // friar walks past, which a flat glowing slab does not.
+  const crystalLevel = uniform(1);
   let crystalMesh: THREE.InstancedMesh | null = null;
   if (bareCount > 0) {
     const mat = new THREE.MeshStandardNodeMaterial({ color: 0x2c2822, roughness: 0.06 });
     const straightIn = normalView.dot(positionViewDirection).clamp(0, 1).pow(1.6).mul(0.8).add(0.2);
     const veins = mx_noise_float(positionWorld.mul(1.4)).mul(0.5).add(0.5).mul(0.85).add(0.3);
-    mat.emissiveNode = color(look.crystal).mul(look.glow).mul(straightIn).mul(veins);
+    mat.emissiveNode = color(look.crystal).mul(look.glow).mul(crystalLevel).mul(straightIn).mul(veins);
     crystalMesh = new THREE.InstancedMesh(blockGeo, mat, bareCount);
   }
   let block = 0, covered = 0, clear = 0;
@@ -325,7 +328,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
       const z0 = room.y * CELL + 0.7, z1 = (room.y + room.h) * CELL - 0.7;
       candleAt(x0 + 0.9, 1.15, z0 + 0.9); candleAt(x1 - 0.9, 1.15, z1 - 0.9);
       if (rng.chance(0.5)) candleAt(x1 - 0.9, 1.15, z0 + 0.9);
-      for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) columns.push([cx, cz, rng.chance(0.45) ? rng.range(1, 3.4) : 5.2]);
+      for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) columns.push([cx, cz, !look.ordered && rng.chance(0.45) ? rng.range(1, 3.4) : 5.2]);
     }
     // Iron stands under the candles, and columns in the corners, many broken.
     const stands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.09, 1.15, 6), std(0x0c0c0e, { roughness: 0.5 }), candles.length);
@@ -334,7 +337,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
       dummy.position.set(c.x, 0.575, c.z); dummy.updateMatrix();
       stands.setMatrixAt(i, dummy.matrix);
     });
-    const colMat = std(0x34363f);
+    const colMat = std(look.ordered ? look.trim : 0x34363f);
     const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.34, 1, 9), colMat, columns.length);
     const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), colMat, columns.length * 2);
     columns.forEach(([cx, cz, h], i) => {
@@ -352,8 +355,10 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     });
     for (const m of [stands, shafts, blocks]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
     // Rubble
-    const rubble = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std(0x1a1b20), 160);
-    for (let i = 0; i < 160; i++) {
+    const scraps = look.ordered ? 1 : 160;
+    const rubble = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std(0x1a1b20), scraps);
+    rubble.visible = !look.ordered;
+    for (let i = 0; i < scraps; i++) {
       const [fx, fy] = floors[rng.int(floors.length)];
       dummy.position.set((fx + rng.next()) * CELL, 0.05, (fy + rng.next()) * CELL);
       dummy.rotation.set(rng.range(-0.4, 0.4), rng.range(0, 3), rng.range(-0.4, 0.4));
@@ -404,6 +409,7 @@ export function buildWorld(level: Level, seed: number, look: Look): World {
     setRecord(lit) { recordFlames.forEach((f, i) => { f.visible = i < lit; }); },
     // The only thing work earns: the tree fills out, slowly.
     setGarden(n) { leaves.forEach((m) => m.scale.setScalar(Math.min(1.45, 0.8 + 0.08 * n))); },
+    setCrystal(level) { crystalLevel.value = level; },
     dispose() {
       group.traverse((o) => {
         const m = o as THREE.Mesh;

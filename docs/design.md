@@ -323,6 +323,20 @@ All passages checked by Claude against the 1910 Spanish text and the Stanbrook E
 
 The fighting effects are kept in the first dwelling although its souls "do not hear": the sound before a blow helps the player, and taking it away would punish him for a symbol.
 
+### The third dwelling and the first night (built 2026-11-29)
+
+| What the player sees | Where it comes from |
+|---|---|
+| Walls of one height, every column whole, no rubble | these souls are "well-ordered in their conversation and dress, and those who own a household govern it well" (Interior Castle III.1.8, Stanbrook; the Spanish «muy concertadas» is in the ledger but Claude could not find it in the scan) |
+| Pale, dry, dusty stone; no tar | "las grandes sequedades en la oración" (Moradas III.1); the vermin are "de las primeras piezas" (III.1) |
+| The count of good works and the creature that feeds on it (already in the game) | "no bastó á el mancebo, cuando le dijo el Señor, que si quería ser perfeto" (III.1): the rich young man who keeps something back |
+| First night: grey, things fading a few paces off | "prima noche, que es cuando se acaba de carecer del objeto de las cosas" (Ascent I.2.5, from the ledger) |
+| First night: the crystal's light almost gone | "God turns all this light of theirs into darkness, and shuts against them the door and the source of the sweet spiritual water" (Dark Night I.8.3, checked on CCEL) |
+| Drops, numbers and recovery withdrawn in the night (already in the game) | the same passage: what they "were tasting in God whensoever and for as long as they desired" is taken away |
+| Clean masonry over the crystal; how much crystal shows; the golden cast | the game's own |
+
+**Open, for the owner.** Teresa says the vermin belong to the first rooms and are left behind here. The game still puts ten vipers in a room of the third dwelling. Changing what comes at the friar here is a change to the rules, not to the picture, so it was left alone.
+
 ### Invented so far, to be checked against the ledger
 
 These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:

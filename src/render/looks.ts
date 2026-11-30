@@ -29,9 +29,11 @@ export interface Look {
   /** The light inside the bare crystal, and how strong it is. */
   crystal: number;
   glow: number;
+  /** Everything in its place: walls of one height, no column broken, no rubble on the floor. */
+  ordered: boolean;
 }
 
-const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0 };
+const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0, ordered: false };
 const CARMEL: Look = { floor: [1.0, 0.84, 0.68], wall: [1.0, 0.9, 0.78], wallSurface: 'white_rough_plaster', trim: 0xd8c4a8, niche: 0x4a3d33, ...PLAIN };
 const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurface: 'medieval_blocks_05', trim: 0x55586a, niche: 0x0c0d11, ...PLAIN };
 
@@ -46,7 +48,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 // The floor is dark earth. That much is the game's, not a quotation.
 const FIRST: Look = {
   floor: [0.46, 0.38, 0.3], wall: [0.17, 0.15, 0.14], wallSurface: 'medieval_blocks_05',
-  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7,
+  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7, ordered: false,
 };
 
 // The second dwelling, from Moradas II.1 (checked the same way):
@@ -57,8 +59,21 @@ const FIRST: Look = {
 // done in sound (main.ts). How much more crystal shows is the game's guess.
 const SECOND: Look = { ...FIRST, pitch: 0.56 };
 
+// The third dwelling, from Moradas III.1 (checked the same way, except that
+// "muy concertadas" could not be found in the Spanish scan; the English is there):
+// - these souls are "well-ordered in their conversation and dress, and those
+//   who own a household govern it well": so nothing here is broken or out of place;
+// - "las grandes sequedades en la oración": dry, pale, dusty stone, no tar, no damp;
+// - the vermin are "de las primeras piezas": the pitch of the first rooms is gone.
+// What covers the crystal now is clean masonry: a well-kept wall is still a wall.
+// That reading, and how much crystal shows, are the game's.
+const THIRD: Look = {
+  floor: [0.8, 0.72, 0.58], wall: [0.9, 0.83, 0.7], wallSurface: 'medieval_blocks_05',
+  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.98, pitch: 0.56, crystal: 0xffc070, glow: 0.7, ordered: true,
+};
+
 /** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
-const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, RUIN, RUIN, RUIN, RUIN];
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, RUIN, RUIN, RUIN];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;

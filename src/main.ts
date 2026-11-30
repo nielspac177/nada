@@ -143,7 +143,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0, cannonT = 6;
+  let hitStop = 0, shake = 0, cannonT = 6, crystalSeen = 1;
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
   let sunriseT = 0, passedGate = false;
@@ -307,9 +307,12 @@ async function main() {
     // In the sixth dwelling even the one record is taken away for a while.
     world.setRecord(g.cleared === 5 ? 0 : Math.max(0, g.brother.tended - g.brother.neglected));
     world.setGarden(g.home.garden);
+    // In the nights the light is still there and is not seen: "oscuréceles Dios toda esta luz" (Dark Night I.8.3).
+    crystalSeen += ((g.night2.active || g.dark.t > 0 ? 0.03 : g.night.active || g.dusk.t > 0 ? 0.12 : 1) - crystalSeen) * (1 - Math.exp(-0.6 * dt));
+    world.setCrystal(crystalSeen);
     // The hour: night in the nights, a slow round of four hours at home, and one fixed, odd hour for each dwelling.
     sunriseT = Math.max(0, sunriseT - dt);
-    const hour: MoodName = g.night.active || g.night2.active || g.dusk.t > 0 || g.dark.t > 0 ? 'night'
+    const hour: MoodName = g.night2.active || g.dark.t > 0 ? 'night' : g.night.active || g.dusk.t > 0 ? 'nightfall'
       : sunriseT > 0 && g.zone === 'carmel' ? (sunriseT > SUNRISE * 0.6 ? 'dawn' : 'morning')
       : g.zone === 'carmel' ? (g.cleared >= 6 ? 'morning' : HOURS[Math.floor(g.time / 100) % HOURS.length])
       : (`ruin${g.depth}` as MoodName);
