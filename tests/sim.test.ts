@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/sim/rng';
-import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, roomCentre } from '../src/sim/dungeon';
+import { CELL, FLOOR, cellAt, carmelLevel, generateDwelling, pathBetween, roomCentre } from '../src/sim/dungeon';
 import { FINDS, FIND_BY_ID, HIS_LEAVES, THOUGHTS_DRY } from '../src/sim/finds';
 import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
@@ -101,6 +101,29 @@ describe('dwelling generation', () => {
     for (let y = 0; y < third.h; y++) for (let x = 0; x < third.w; x++) expect(cellAt(third, x, y)).toBe(cellAt(third, third.w - 1 - x, y));
     // Its middle room, where dusk falls, is not next to the way in.
     expect(Math.abs(third.rooms[2].y - third.rooms[0].y)).toBeGreaterThan(10);
+  });
+
+  it('winds the fifth dwelling inward to a small closed room, less than forty seconds\' walk away', () => {
+    const walk = (lv: ReturnType<typeof generateDwelling>) => pathBetween(lv, lv.spots.wayBack, lv.spots.narrowGate).length;
+    const pace = stats(newGame(1)).speed; // a winding road is long, and nearly nothing happens on this one
+    const ways = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const lv = generateDwelling(makeRng(seed), 5);
+      ways.add(Array.from(lv.cells).join(''));
+      const last = lv.rooms[lv.rooms.length - 1];
+      expect(last.w * last.h).toBe(Math.min(...lv.rooms.map((r) => r.w * r.h)));
+      // Every room on the road has to be walked through: there is no way to cut across.
+      const steps = lv.rooms.map((r) => pathBetween(lv, lv.spots.wayBack, roomCentre(r)).length);
+      expect([...steps].sort((x, y) => x - y)).toEqual(steps);
+      // The way into the last room is in line with the gate, so the camera behind the friar is not against a wall.
+      const gx = Math.round(lv.spots.narrowGate.x / CELL), below = last.y + last.h + 1;
+      expect([gx - 2, gx - 1, gx, gx + 1].map((x) => cellAt(lv, x, below) === FLOOR)).toEqual([false, true, true, false]);
+      // It ends near the middle, having begun near the edge.
+      const off = (c: { x: number; z: number }) => Math.hypot(c.x / CELL - lv.w / 2, c.z / CELL - lv.h / 2);
+      expect(off(lv.spots.narrowGate)).toBeLessThan(off(lv.spots.wayBack) / 2);
+      expect((walk(lv) * CELL) / pace).toBeLessThan(40);
+    }
+    expect(ways.size).toBe(2); // it winds one way or the other
   });
 
   it('a night resumed after a reload is in the third dwelling, with its plan', () => {

@@ -35,6 +35,8 @@ export interface Look {
   sky: number;
   /** The two fountains of the fourth dwelling. */
   fountains: boolean;
+  /** The silk of the fifth dwelling, and the cocoon round its last room. */
+  silk: boolean;
   /** Courses of stone in the walls: the least, and how many more there may be. */
   courses: readonly [number, number];
   /** Blocks missing high in the walls, where sound comes in. */
@@ -45,7 +47,7 @@ export interface Look {
   air: number;
 }
 
-const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false, courses: [3, 3] as const, breaches: false, palace: 0, air: 0 };
+const PLAIN = { wallRoughness: 0.92, pitch: 0, crystal: 0, glow: 0, ordered: false, sky: 0, fountains: false, silk: false, courses: [3, 3] as const, breaches: false, palace: 0, air: 0 };
 const CARMEL: Look = { floor: [1.0, 0.84, 0.68], wall: [1.0, 0.9, 0.78], wallSurface: 'white_rough_plaster', trim: 0xd8c4a8, niche: 0x4a3d33, ...PLAIN };
 const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurface: 'medieval_blocks_05', trim: 0x55586a, niche: 0x0c0d11, ...PLAIN };
 
@@ -60,7 +62,7 @@ const RUIN: Look = { floor: [0.5, 0.5, 0.58], wall: [0.55, 0.57, 0.66], wallSurf
 // The floor is dark earth. That much is the game's, not a quotation.
 const FIRST: Look = {
   floor: [0.46, 0.38, 0.3], wall: [0.17, 0.15, 0.14], wallSurface: 'medieval_blocks_05',
-  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false,
+  trim: 0x2a2520, niche: 0x070606, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7, ordered: false, sky: 1, fountains: false, silk: false,
   courses: [3, 1], breaches: false, palace: 245, air: 0x3a2718, // "las primeras piezas de las bajas"
 };
 
@@ -83,7 +85,7 @@ const SECOND: Look = { ...FIRST, pitch: 0.56, sky: 2, courses: [4, 2], breaches:
 // That reading, and how much crystal shows, are the game's.
 const THIRD: Look = {
   floor: [0.8, 0.72, 0.58], wall: [0.9, 0.83, 0.7], wallSurface: 'medieval_blocks_05',
-  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.98, pitch: 0.56, crystal: 0xffc070, glow: 0.7, ordered: true, sky: 3, fountains: false,
+  trim: 0xc4b392, niche: 0x4a3f33, wallRoughness: 0.98, pitch: 0.56, crystal: 0xffc070, glow: 0.7, ordered: true, sky: 3, fountains: false, silk: false,
   courses: [4, 1], breaches: false, palace: 185, air: 0x8f7850,
 };
 
@@ -99,12 +101,26 @@ const THIRD: Look = {
 // Pale stone, and how much crystal shows, are the game's.
 const FOURTH: Look = {
   floor: [0.66, 0.68, 0.66], wall: [0.74, 0.76, 0.74], wallSurface: 'medieval_blocks_05',
-  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.8, pitch: 0.48, crystal: 0xffd9a8, glow: 0.6, ordered: false, sky: 4, fountains: true,
+  trim: 0xa9b0aa, niche: 0x2c3634, wallRoughness: 0.8, pitch: 0.48, crystal: 0xffd9a8, glow: 0.6, ordered: false, sky: 4, fountains: true, silk: false,
   courses: [3, 2], breaches: false, palace: 155, air: 0x6c7a80,
 };
 
+// The fifth dwelling, from Moradas V.2 (checked the same way):
+// - the worm "comienza á labrar la seda, y edificar la casa á donde ha de morir.
+//   Esta casa querría dar á entender aquí, que es Cristo";
+// - "El es la morada".
+// So there is silk along the road and a cocoon round the last room. It is whole
+// from the start: nothing the player does spins it, or it would be a bar. There
+// is no butterfly here. It comes out afterwards ("sale del mesmo capucho"), and
+// is seen in the Carmel. Pale stone, and how much crystal shows, are the game's.
+const FIFTH: Look = {
+  floor: [0.78, 0.75, 0.7], wall: [0.86, 0.84, 0.8], wallSurface: 'medieval_blocks_05',
+  trim: 0xcdc6b6, niche: 0x5a554e, wallRoughness: 0.85, pitch: 0.44, crystal: 0xffe6c2, glow: 0.45, ordered: false, sky: 5, fountains: false, silk: true,
+  courses: [3, 2], breaches: false, palace: 135, air: 0x8c8c92,
+};
+
 /** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
-const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, { ...RUIN, sky: 5, palace: 135, air: 0x8c8c92 }, { ...RUIN, sky: 6, palace: 118, air: 0x344450 }];
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, THIRD, FOURTH, FIFTH, { ...RUIN, sky: 6, palace: 118, air: 0x344450 }];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;

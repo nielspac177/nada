@@ -2,7 +2,7 @@
 // each drawn as many copies of one shape, which is what keeps it fast.
 
 import * as THREE from 'three/webgpu';
-import { color, mx_noise_float, mix, normalView, normalWorld, positionViewDirection, positionWorld, sin, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
+import { color, mx_noise_float, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv as uvNode, vec2, vec3 } from 'three/tsl';
 import { CELL, FLOOR, WALL, cellAt, roomCentre, type Level } from '../sim/dungeon';
 import { makeRng } from '../sim/rng';
 import type { Look } from './looks';
@@ -534,6 +534,61 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
         s.visible = false;
         smoke.push(s); group.add(s);
       }
+    }
+
+    // Silk: threads hung across the rooms, more of them further in, and a cocoon
+    // round the last room. Light catches it; it has none of its own.
+    if (look.silk) {
+      const thread = new THREE.MeshStandardNodeMaterial({ color: 0xf6efdf, roughness: 0.35, emissive: 0x8a7f68, emissiveIntensity: 0.25, transparent: true, depthWrite: false });
+      // Threads near the eye fade out: the camera passes through them, and they must never hide the friar.
+      thread.opacityNode = smoothstep(7, 13, positionView.z.negate());
+      const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), mid = new THREE.Vector3(), along = new THREE.Vector3();
+      const strands: THREE.Matrix4[] = [];
+      const strand = (from: THREE.Vector3, to: THREE.Vector3, thick: number) => {
+        along.subVectors(to, from);
+        const length = along.length();
+        dummy.position.addVectors(from, to).multiplyScalar(0.5);
+        dummy.quaternion.setFromUnitVectors(up, along.divideScalar(length));
+        dummy.scale.set(thick, length, thick); dummy.updateMatrix();
+        strands.push(dummy.matrix.clone());
+      };
+      level.rooms.slice(0, -1).forEach((room, index) => {
+        const c = roomCentre(room), half = (room.w * CELL) / 2;
+        const onEdge = (out: THREE.Vector3) => {
+          const t = rng.range(-half, half), side = rng.int(4), h = rng.range(3.4, 4.6);
+          out.set(c.x + (side < 2 ? t : side === 2 ? half : -half), h, c.z + (side === 0 ? half : side === 1 ? -half : t));
+        };
+        for (let i = 0; i < 5 + index * 6; i++) {
+          onEdge(a); onEdge(b);
+          if (a.distanceTo(b) < 3) continue;
+          // It hangs a little, but never low enough to cross the friar's face.
+          mid.addVectors(a, b).multiplyScalar(0.5); mid.y -= Math.min(0.9, a.distanceTo(b) * 0.09);
+          strand(a, mid, 0.018); strand(mid, b, 0.018);
+        }
+      });
+      const threads = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 4, 1, true), thread, Math.max(1, strands.length));
+      threads.count = strands.length;
+      strands.forEach((m, i) => threads.setMatrixAt(i, m));
+      threads.frustumCulled = false;
+      group.add(threads);
+
+      // The cocoon: loops of thread wound every way round one shape, open enough to see through.
+      const c = roomCentre(level.rooms[level.rooms.length - 1]), turns = 90;
+      const cocoon = new THREE.Group();
+      const loops = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.0036, 4, 72), thread, turns);
+      for (let i = 0; i < turns; i++) {
+        dummy.position.set(0, 0, 0);
+        dummy.scale.setScalar(rng.range(0.96, 1.04));
+        dummy.rotation.set(rng.range(0, Math.PI), rng.range(0, Math.PI * 2), rng.range(0, Math.PI)); dummy.updateMatrix();
+        loops.setMatrixAt(i, dummy.matrix);
+      }
+      loops.frustumCulled = false;
+      cocoon.add(loops);
+      // Wider than the room and higher than the gate's piers, and half of it under the floor.
+      cocoon.scale.set(6.4, 10.5, 6.4);
+      cocoon.position.set(c.x, 0.5, c.z);
+      group.add(cocoon);
+      dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
     }
 
     // The way back: a plain doorway with the Carmel's warm light in it.

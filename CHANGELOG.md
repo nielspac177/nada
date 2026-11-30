@@ -15,6 +15,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- The fifth dwelling is one road that winds inward to a small room inside a cocoon of silk (*Moradas* V.2). Nothing the player does spins it. It takes about 35 seconds to walk, about twice as long as before.
 - The King's palace stands on the skyline of every dwelling, the same palace, nearer in each. It is not seen in the nights, and nothing says how far off it is.
 - The dwellings are laid out differently. I and II: small rooms and crooked ways, with breaches in the walls of II. III: square and even, the same on its left as on its right. IV: few rooms, and wide.
 - The Carmel shows one plain trace of the last dwelling you came through, and the next takes its place. The hour at home also moves on with each dwelling.

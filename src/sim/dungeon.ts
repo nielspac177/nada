@@ -110,7 +110,8 @@ interface Plan { rooms: number; size: [number, number]; side: [number, number]; 
 
 // The castle's rooms lie "unas en lo alto, otras en bajo, otras a los lados" (Moradas I.1).
 // Which plan goes with which dwelling is the game's; the image each one follows is Teresa's
-// (docs/design.md). The fifth and sixth keep the old plan until they are built.
+// (docs/design.md). The third and fifth have functions of their own below. The sixth
+// keeps the old plan until it is built.
 const OLD_PLAN: Plan = { rooms: 7, size: [5, 4], side: [4, 2], crooked: false };
 const PLANS: Record<number, Plan> = {
   1: { rooms: 7, size: [5, 2], side: [4, 1], crooked: true }, // "las primeras piezas de las bajas": small rooms, crooked ways
@@ -123,6 +124,7 @@ const W = 40, H = 40;
 /** A dwelling laid out for its depth. The same numbers always give the same place. */
 export function generateDwelling(rng: Rng, depth = 1): Level {
   if (depth === 3) return orderedDwelling();
+  if (depth === 5) return woundDwelling(rng.int(2) === 1);
   const plan = PLANS[depth] ?? OLD_PLAN;
   // Some throws of the dice leave too few rooms, or nowhere off the road. Throw again.
   let best = scatter(rng, plan);
@@ -202,6 +204,25 @@ function scatter(rng: Rng, plan: Plan): Level {
     passage(cells, a.x, a.y, b.x, b.y);
     sides.push(room); sideFrom.push(from);
   }
+  return finish(cells, rooms, sides, sideFrom);
+}
+
+/**
+ * The fifth dwelling: one road that winds inward, as thread is wound, to a
+ * small closed room. It winds one way or the other, and is otherwise the same.
+ */
+function woundDwelling(mirrored: boolean): Level {
+  const cells = new Uint8Array(W * H);
+  const room = (x: number, y: number, size: number): Room => ({ x: mirrored ? W - x - size : x, y, w: size, h: size });
+  const rooms = [room(10, 27, 5), room(25, 27, 5), room(25, 7, 5), room(10, 7, 5), room(10, 19, 5), room(18, 13, 4)];
+  const sides = [room(33, 19, 4), room(33, 11, 4), room(3, 14, 4), room(17, 34, 4)];
+  const sideFrom = [1, 2, 3, 1];
+  for (const r of [...rooms, ...sides]) open(cells, r);
+  // A room four cells across has its middle between two cells, and the passage, two wide, is centred on it.
+  const middle = (r: Room) => ({ x: Math.ceil(r.x + r.w / 2) - 1, y: Math.ceil(r.y + r.h / 2) - 1 });
+  const join = (a: Room, b: Room) => { const p = middle(a), q = middle(b); passage(cells, p.x, p.y, q.x, q.y); };
+  for (let i = 0; i + 1 < rooms.length; i++) join(rooms[i], rooms[i + 1]);
+  sides.forEach((r, i) => join(rooms[sideFrom[i]], r));
   return finish(cells, rooms, sides, sideFrom);
 }
 

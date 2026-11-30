@@ -20,7 +20,7 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 | II | **Cerrada el 2026-11-29**, con límites: vista en el navegador (semilla 7): sala con ocho víboras y la puerta que no se mueve. El sonido (canto que vuelve, artillería lejana) **no lo ha oído nadie**: yo pruebo en silencio. |
 | III y la primera noche | **Cerrada el 2026-11-29**, con límites: vistas en el navegador (semilla 7), una sala de día y una de noche. La guardia de tres minutos no la ha jugado nadie. Queda una pregunta abierta para el dueño: el texto dice que las sabandijas quedan atrás, y el juego pone diez víboras por sala. |
 | IV | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) las dos fuentes y el humo, con la quietud puesta a mano desde el depurador. El sonido del agua **no lo ha oído nadie**. Se puede caminar a través de las pilas (no tienen choque). |
-| V | Pendiente |
+| V | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) la entrada, dos salas, el pasillo y el capullo por dentro y por fuera. Nadie la ha jugado. Son unos 35 segundos a pie desde la entrada hasta la puerta, casi sin nada que pase en el camino; puede hacerse largo. |
 | VI y la segunda noche | Pendiente |
 | VII (el final) | Pendiente |
 
@@ -28,7 +28,7 @@ Lo que es de todo el juego y no de una morada (volver a las moradas, iluminacion
 
 Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
 
-**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. FALTA: los planos de la V, la VI y el final. Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
+**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. El plano de la V se hizo después, el mismo día. FALTA: los planos de la VI y el final. Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
 
 Antes de este cambio, el plano no cambiaba: `generateDwelling()` no sabía en qué morada está, así que las seis salen con las mismas reglas (hasta siete salas unidas en fila, hasta cuatro laterales, las mismas arcadas). Solo cambian piedra, cristal, luz, cielo, sonido y objetos.
 
@@ -50,7 +50,7 @@ En el Carmelo, hoy cambian el árbol del jardín (con el riego), las velas del h
 
 Cuidado técnico: cambiar el plano toca las reglas (`src/sim/dungeon.ts`) y exige pruebas de que siempre se llega a la puerta, a la salida y a cada sala lateral. El mapa no se guarda con la partida, así que las partidas viejas deberían seguir cargando (hay que comprobarlo).
 
-**Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. Las moradas V y VI ya tienen cielo, pero su piedra espera a sus pasajes.
+**Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. La morada VI ya tiene cielo, pero su piedra espera a sus pasajes.
 
 ## Contexto
 

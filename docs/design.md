@@ -353,6 +353,21 @@ Checked by Claude against the 1910 Spanish scan, except where it says otherwise.
 
 The silent basin is always full. It does not fill as the player goes on, because that would be a bar toward union. The smoke follows the quiet, which no key brings. Neither fountain does anything for the friar.
 
+### The fifth dwelling (built 2026-11-30)
+
+Checked by Claude against the 1910 Spanish scan.
+
+| What the player sees | Where it comes from |
+|---|---|
+| Silk across the rooms, and a cocoon round the last one | "comienza á labrar la seda, y edificar la casa á donde ha de morir. Esta casa querría dar á entender aquí, que es Cristo" (Moradas V.2); "El es la morada" (V.2) |
+| The narrow gate stands inside the cocoon | the game's own placing. The house where the worm dies is the way on. |
+| The gate stays shut until the difficult brother has been served (already in the game) | the love of neighbour, "la más cierta señal" (V.3); weaving is "quitando nuestro amor propio y nuestra voluntad" (V.2) |
+| No creature gets in (already in the game) | "they cannot enter the fifth mansion" (V.1, from the ledger, English only, not re-checked). The "lagartijillas" of V.1 are said of the prayer before this one, so there are none here. |
+| No butterfly here. White butterflies are seen afterwards, in the Carmel | it "sale del mesmo capucho" (V.2): it comes out once the worm has died |
+| A road that winds inward, the shape and whiteness of the cocoon, pale stone, how much crystal shows | the game's own |
+
+**The cocoon stands for Christ, so it is not a thing to be worked.** It is whole from the first visit. No key, count or service adds a thread to it. Mulberry leaves and entering "without a door" are in the ledger in English, but Claude did not find them in the scan, and they are not used.
+
 ### The painted skies (2026-11-30, owner's request)
 
 The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V) and El Greco (VI). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.
