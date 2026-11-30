@@ -90,6 +90,9 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   const crystalLevel = uniform(1), ruinSky = uniform(0);
   const crystal = (options: Partial<CrystalOptions> = {}) => crystalMaterial(look, { light: crystalLevel, sky: ruinSky, ...options });
   const glassy = look.sky > 0, earthen = look.pitch > 0;
+  const wallCrystal = glassy ? crystal({ through: true }) : null;
+  /** Cut like a stone: every face flat. */
+  const facets = (geo: THREE.BufferGeometry) => { const g = geo.toNonIndexed(); g.computeVertexNormals(); return g; };
 
   // Floor and walls
   const floors: [number, number][] = [], walls: [number, number][] = [];
@@ -126,7 +129,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
   // A breach is one block gone, above the arches and under the top course.
   const grain = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7 + seed * 0.013) * 43758.5453; return v - Math.floor(v); };
   const gone = (x: number, y: number, k: number, n: number) => look.breaches && n >= 5 && k === n - 2 && grain(x + 31, y + 17) > 0.45;
-  const wallMesh = new THREE.InstancedMesh(blockGeo, glassy ? crystal() : surface(look.wallSurface, { roughness: look.wallRoughness }), courses.reduce((a, n) => a + n, 0));
+  const wallMesh = new THREE.InstancedMesh(blockGeo, glassy ? wallCrystal! : surface(look.wallSurface, { roughness: look.wallRoughness }), courses.reduce((a, n) => a + n, 0));
   let block = 0;
   walls.forEach(([x, y], i) => {
     for (let k = 0; k < courses[i]; k++) {
@@ -140,6 +143,42 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     }
   });
   wallMesh.count = block;
+  if (glassy) {
+    // Each stretch of wall ends in a cut crown, broad and low, like the top of a set stone.
+    // No spires: it is not a castle of ice.
+    const crowns = new THREE.InstancedMesh(facets(new THREE.CylinderGeometry(CELL * 0.36, CELL * Math.SQRT1_2, 0.75, 4).rotateY(Math.PI / 4)), wallCrystal!, walls.length);
+    walls.forEach(([x, y], i) => {
+      dummy.position.set((x + 0.5) * CELL, heights[i] - 0.2 + 0.375, (y + 0.5) * CELL);
+      dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      crowns.setMatrixAt(i, dummy.matrix);
+    });
+    crowns.castShadow = true; crowns.renderOrder = -1;
+    group.add(crowns);
+    // Above the arches the blocks are dressed in diamond points, as on some old Castilian fronts.
+    const points: [number, number, number, number][] = [];
+    walls.forEach(([x, y], i) => {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (cellAt(level, x + dx, y + dy) !== FLOOR) continue;
+        for (let k = 3; k < courses[i]; k++) {
+          if (gone(x, y, k, courses[i])) continue;
+          for (const side of [-1, 1]) points.push([
+            (x + 0.5 + dx * 0.5) * CELL + dy * side * CELL * 0.25, -0.2 + (k + 0.5) * COURSE,
+            (y + 0.5 + dy * 0.5) * CELL + dx * side * CELL * 0.25, Math.atan2(dx, dy)]);
+        }
+      }
+    });
+    if (points.length) {
+      const cone = facets(new THREE.ConeGeometry(COURSE * Math.SQRT1_2 * 0.97, 0.5, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2).translate(0, 0, 0.25));
+      const pointed = new THREE.InstancedMesh(cone, wallCrystal!, points.length);
+      points.forEach(([x, y, z, turn], i) => {
+        dummy.position.set(x, y, z); dummy.rotation.set(0, turn, 0); dummy.updateMatrix();
+        pointed.setMatrixAt(i, dummy.matrix);
+      });
+      pointed.renderOrder = -1;
+      group.add(pointed);
+    }
+    wallMesh.renderOrder = -1; // before the silk, the smoke and the sparks, which may be in front of it
+  }
   wallMesh.castShadow = true; wallMesh.receiveShadow = true;
   group.add(wallMesh);
 
@@ -151,9 +190,9 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     faces.push({ x: (x + 0.5 + dx * 0.5) * CELL, z: (y + 0.5 + dy * 0.5) * CELL, rot: dx ? Math.PI / 2 : 0, nx: dx, nz: dy });
   }
   const trimMat = glassy ? crystal({ cut: 2.4 }) : surface('white_rough_plaster', { color: look.trim });
-  const nicheMat = glassy ? crystal({ tone: 0.3, cut: 0.6, side: THREE.DoubleSide }) : std(look.niche, { side: THREE.DoubleSide });
-  const pilasters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 2.7, 0.22), trimMat, faces.length * 2);
-  const arches = new THREE.InstancedMesh(new THREE.TorusGeometry(1.2, 0.15, 5, 10, Math.PI), trimMat, faces.length);
+  const nicheMat = glassy ? crystal({ tone: 0.3, cut: 0.6, through: true, side: THREE.DoubleSide }) : std(look.niche, { side: THREE.DoubleSide });
+  const pilasters = new THREE.InstancedMesh(glassy ? facets(new THREE.CylinderGeometry(0.19, 0.19, 2.7, 6)) : new THREE.BoxGeometry(0.32, 2.7, 0.22), trimMat, faces.length * 2);
+  const arches = new THREE.InstancedMesh(glassy ? facets(new THREE.TorusGeometry(1.2, 0.18, 4, 7, Math.PI)) : new THREE.TorusGeometry(1.2, 0.15, 5, 10, Math.PI), trimMat, faces.length);
   const niches = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 2.7, 0.05), nicheMat, faces.length);
   const nicheTops = new THREE.InstancedMesh(new THREE.CircleGeometry(1.06, 10, 0, Math.PI), nicheMat, faces.length);
   faces.forEach((f, i) => {
@@ -172,6 +211,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     dummy.position.set(f.x + f.nx * 0.045, 2.5, f.z + f.nz * 0.045); dummy.updateMatrix();
     nicheTops.setMatrixAt(i, dummy.matrix);
   });
+  if (glassy) niches.renderOrder = nicheTops.renderOrder = -1;
   for (const m of [pilasters, arches, niches, nicheTops]) { m.receiveShadow = true; group.add(m); }
 
   if (carmel) {
@@ -375,8 +415,8 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
       stands.setMatrixAt(i, dummy.matrix);
     });
     const colMat = glassy ? crystal({ cut: 1.8 }) : std(0x34363f);
-    const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.34, 1, 9), colMat, columns.length);
-    const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), colMat, columns.length * 2);
+    const shafts = new THREE.InstancedMesh(facets(new THREE.CylinderGeometry(0.3, 0.36, 1, 6)), colMat, columns.length);
+    const blocks = new THREE.InstancedMesh(facets(new THREE.CylinderGeometry(0.66, 0.46, 0.34, 6)), colMat, columns.length * 2);
     columns.forEach(([cx, cz, h], i) => {
       dummy.rotation.set(0, 0, 0);
       dummy.position.set(cx, h / 2, cz); dummy.scale.set(1, h, 1); dummy.updateMatrix();
@@ -393,7 +433,7 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     for (const m of [stands, shafts, blocks]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
     // Rubble
     const scraps = look.ordered ? 1 : 160;
-    const rubble = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std(0x1a1b20), scraps);
+    const rubble = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassy ? crystal({ cut: 2.4 }) : std(0x1a1b20), scraps);
     rubble.visible = !look.ordered;
     for (let i = 0; i < scraps; i++) {
       const [fx, fy] = floors[rng.int(floors.length)];
@@ -609,17 +649,18 @@ export function buildWorld(level: Level, seed: number, look: Look, trace = 0): W
     }
 
     // The way back: a plain doorway with the Carmel's warm light in it.
-    const w = level.spots.wayBack;
-    put(new THREE.BoxGeometry(0.35, 3, 0.35), stone, w.x - 1, 1.5, w.z - 1.6);
-    put(new THREE.BoxGeometry(0.35, 3, 0.35), stone, w.x + 1, 1.5, w.z - 1.6);
-    put(new THREE.BoxGeometry(2.4, 0.35, 0.35), stone, w.x, 3.1, w.z - 1.6);
+    const w = level.spots.wayBack, frame = glassy ? crystal({ cut: 1.6 }) : stone;
+    put(new THREE.BoxGeometry(0.35, 3, 0.35), frame, w.x - 1, 1.5, w.z - 1.6);
+    put(new THREE.BoxGeometry(0.35, 3, 0.35), frame, w.x + 1, 1.5, w.z - 1.6);
+    put(new THREE.BoxGeometry(2.4, 0.35, 0.35), frame, w.x, 3.1, w.z - 1.6);
     put(new THREE.PlaneGeometry(1.65, 2.9), glow(new THREE.Color(1.5, 0.8, 0.35)), w.x, 1.45, w.z - 1.6, false);
 
     // The narrow gate: two great piers and a slit of light between them.
     const n = level.spots.narrowGate;
     const last = roomCentre(level.rooms[level.rooms.length - 1]);
-    put(new THREE.BoxGeometry(1.6, 9, 1.2), std(0x101116), last.x - 1.15, 4.5, n.z - 2.2);
-    put(new THREE.BoxGeometry(1.6, 9, 1.2), std(0x101116), last.x + 1.15, 4.5, n.z - 2.2);
+    const pier = glassy ? crystal({ tone: 0.65, cut: 0.9 }) : std(0x101116);
+    put(new THREE.BoxGeometry(1.6, 9, 1.2), pier, last.x - 1.15, 4.5, n.z - 2.2);
+    put(new THREE.BoxGeometry(1.6, 9, 1.2), pier, last.x + 1.15, 4.5, n.z - 2.2);
     gateLight = put(new THREE.PlaneGeometry(0.7, 8.6), glow(new THREE.Color(4, 3.3, 2.2)), n.x, 4.3, n.z - 2.2, false);
   }
 

@@ -100,8 +100,8 @@ export function paintSky(depth: number): THREE.CanvasTexture {
       const which = Math.min(style.clouds.length - 1, Math.floor(noise(x, y + 3, 9) * 1.3 * style.clouds.length));
       c = mix(c, style.clouds[which], Math.min(0.9, (cloud - edge) * 4));
     }
-    // Below the horizon it sinks into shadow; the walls nearly always hide it.
-    return y > HORIZON ? mix(c, [10, 10, 14], Math.min(1, (y - HORIZON) * 6)) : c;
+    // Below the horizon it dims, but not to black: it can be seen through the clearer walls.
+    return y > HORIZON ? mix(c, mix([0, 0, 0], style.bands[0], 0.45), Math.min(1, (y - HORIZON) * 6)) : c;
   };
 
   const angleAt = (x: number, y: number): number => {

@@ -21,14 +21,14 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 | III y la primera noche | **Cerrada el 2026-11-29**, con límites: vistas en el navegador (semilla 7), una sala de día y una de noche. La guardia de tres minutos no la ha jugado nadie. Queda una pregunta abierta para el dueño: el texto dice que las sabandijas quedan atrás, y el juego pone diez víboras por sala. |
 | IV | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) las dos fuentes y el humo, con la quietud puesta a mano desde el depurador. El sonido del agua **no lo ha oído nadie**. Se puede caminar a través de las pilas (no tienen choque). |
 | V | **Cerrada el 2026-11-30**, con límites: vistas en el navegador (semilla 7) la entrada, dos salas, el pasillo y el capullo por dentro y por fuera. Nadie la ha jugado. Son unos 35 segundos a pie desde la entrada hasta la puerta, casi sin nada que pase en el camino; puede hacerse largo. |
-| VI y la segunda noche | Pendiente |
+| VI y la segunda noche | **Cerradas el 2026-11-30**, con límites: vistas en el navegador (semilla 7) la entrada, una sala, el éxtasis completo y cuatro momentos del madero, con los tiempos puestos a mano desde el depurador. Nadie las ha jugado, y la lucha de cinco minutos sigue sin jugarse. Nadie ha oído el canto del éxtasis. |
 | VII (el final) | Pendiente |
 
 Lo que es de todo el juego y no de una morada (volver a las moradas, iluminaciones, éxtasis entre las noches, música y volumen, pincelada, espejos) se hace después de recorrer las siete, salvo que una morada lo necesite antes.
 
 Hecho ya, fuera de las moradas: el aviso de la puerta estrecha, la licencia y el repositorio, y `?mute=1` en la dirección para abrir el juego en silencio.
 
-**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. El plano de la V se hizo después, el mismo día. FALTA: los planos de la VI y el final. Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
+**Arquitectura y avance (2026-11-30). El dueño dijo: "Sí, con la torre". HECHO: el palacio en el horizonte de las seis moradas, los planos de la I a la IV, y el rastro y la hora en el Carmelo. El plano de la V se hizo después, el mismo día. El plano de la VI se hizo después, el mismo día. FALTA: el final (VII). Lo que sigue es la propuesta tal como se aprobó; la torre terminó siendo un palacio de muchas torres.** "Como se diferencia la arquitectura de cada morada? para dar la sensación de que el jugador va avanzando? y quizá también cambios en el Carmel?"
 
 Antes de este cambio, el plano no cambiaba: `generateDwelling()` no sabía en qué morada está, así que las seis salen con las mismas reglas (hasta siete salas unidas en fila, hasta cuatro laterales, las mismas arcadas). Solo cambian piedra, cristal, luz, cielo, sonido y objetos.
 
@@ -51,6 +51,8 @@ En el Carmelo, hoy cambian el árbol del jardín (con el riego), las velas del h
 Cuidado técnico: cambiar el plano toca las reglas (`src/sim/dungeon.ts`) y exige pruebas de que siempre se llega a la puerta, a la salida y a cada sala lateral. El mapa no se guarda con la partida, así que las partidas viejas deberían seguir cargando (hay que comprobarlo).
 
 **Cielos pintados (pedido del 2026-11-30, hecho).** "puedes ponerle cielo a las ruinas? como cielos de pintura, o impresionistas como van gogh o monet". Están en `src/render/sky.ts`: se pintan en el momento, sin imágenes descargadas. I Goya, II Van Gogh, III–V Monet, VI El Greco. Son manera, no contenido: sin sol, luna ni estrellas. La morada VI ya tiene cielo, pero su piedra espera a sus pasajes.
+
+**Todo de cristal (2026-11-30, hecho).** "Se puede hacer que las ruinas parezcan como hechas de cristal en todas las moradas? como dice teresa" y "more like a crystal architecture too, and also, as we progress in the dwellings, a more transparent, like water almost". El material está en `src/render/crystal.ts`. La claridad de cada morada es `clear` en `looks.ts`: 0, 0.15, 0.3, 0.52, 0.72 y 0.9. Medido en esta computadora a 1920×1080, sin el resplandor final: Carmelo 2,3 ms por cuadro, I 2,9, III 3,1 y VI 3,5 (antes de afinar por última vez la forma de los muros). Sin medir en una computadora modesta ni en un teléfono.
 
 ## Contexto
 

@@ -368,6 +368,42 @@ Checked by Claude against the 1910 Spanish scan.
 
 **The cocoon stands for Christ, so it is not a thing to be worked.** It is whole from the first visit. No key, count or service adds a thread to it. Mulberry leaves and entering "without a door" are in the ledger in English, but Claude did not find them in the scan, and they are not used.
 
+### Crystal throughout (2026-11-30, owner's request)
+
+This replaces what the tables above say about bare blocks, masonry and how much crystal shows.
+
+| What the player sees | Where it comes from |
+|---|---|
+| Walls, arches, columns, doorways and rubble are all crystal | "un castillo todo de diamante ú muy claro cristal" (Moradas I.1, checked in Spanish) |
+| In I and II, pitch lies over it as a black coat with ragged edges; from III on there is none | "quitar esta pez de este cristal" (I.2, checked). How much lies where is the game's. |
+| Warm light inside, the same under the pitch | the sun "no pierde su resplandor" (I.2, checked). Its warmth is the game's. |
+| In I and II the floor is earth; from III on it is crystal | the game's own |
+| **The crystal is clearer in each dwelling, until it is almost like water** | **the owner's wish, not Teresa's.** She does not say how clear each dwelling is. It goes with the light reaching further the nearer one is, but she says that only of the first dwellings and, the other way round, of the seventh. |
+| Diamond points, cut crowns, six-sided columns | the game's own. Diamond points are a way of dressing stone, used on some old Castilian fronts (from general knowledge, not looked up). No spires and no cold blue: it must not be a castle of ice. |
+
+**It must not become a bar toward union.** How clear the crystal is depends on the dwelling alone and on nothing the player does, and the nights put its light out wherever they fall.
+
+### The sixth dwelling, the rapture and the second night (built 2026-11-30)
+
+| What the player sees | Where it comes from |
+|---|---|
+| The crystal brightens now and then, with no sound | "á manera de una cometa que pasa de presto, ó un trueno, anque no se oye ruido" (Moradas VI.2, checked in Spanish) |
+| A spark that comes and goes out | "en este fuego del brasero encendido, que es mi Dios, saltaba alguna centella" (VI.2, checked). That it goes out is in the ledger in English only. |
+| The rapture: nothing answers the player | "manda el Esposo cerrar las puertas de las Moradas, y an las del Castillo y cerca" (VI.4, checked) |
+| The sight goes up and the body stays | "vuelo del espíritu le llamo yo", "un movimiento tan acelerado del alma" (VI.5, checked). That the view rises toward the palace is the game's. |
+| "Your hands are cold." | "se enfrían las manos y el cuerpo" (VI.4, checked) |
+| Chant (*Veni Sancte Spiritus*) while it lasts; eighteen seconds | the game's own |
+| It comes between the two nights, and never after the second | John: raptures cease in those "purified by the second night of the spirit" (Dark Night II.1.2, checked on CCEL) |
+| Second night: the log | fire "begins to dry it", causing it "to shed the water"; makes it "black, dark and unsightly"; "begins to kindle it externally"; "at last transforms it into itself" (Dark Night II.10.1, tr. Peers, checked on CCEL). He also says it gives off a bad smell. There is no smoke in that passage, so there is none here. |
+| The gate's light is out in the second night | the soul feels God has "flung it into darkness" (Dark Night II.6.2, from the ledger) |
+| Wide rooms under high walls, the cold cast, where the log lies | the game's own |
+
+**The rapture is not a reward.** It comes at most once in the whole game, at a hidden time, and a player may finish without it. It waits while he is looking for lights, while the dark is down and while any creature is near. It gives no strength, no find and no mark, and is saved only so that it cannot come twice. It cannot be skipped. Where the system asks for less motion, the view hardly rises.
+
+**The log answers to nothing he does.** It goes on with the night: it dries and blackens through the struggle, and kindles once the struggle is over, whether he fought to the end or trusted. Trusting ends the struggle sooner, so the log then blackens quickly.
+
+**For a Carmelite:** whether the rapture may be shown this way, and whether the log and the friar may stand side by side, since in John the log is the soul.
+
 ### The painted skies (2026-11-30, owner's request)
 
 The skies of the ruins are a manner of painting and mean nothing. They are painted by the game (`src/render/sky.ts`) after Goya (I), Van Gogh (II), Monet (III, IV, V) and El Greco (VI). No painting is copied or loaded. They have no sun, moon or stars: in Teresa the light comes from the centre of the castle, and a sun overhead would say otherwise. In the nights they all but go out.

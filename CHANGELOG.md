@@ -15,6 +15,10 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- The ruins are crystal throughout, cut like a stone, with the painted sky in its facets. In the first two dwellings pitch lies over it in ragged black coats. The crystal is clearer in each dwelling, until one sees through the walls almost as through water.
+- The sixth dwelling has a plan of its own, wide under high walls, with sparks that go out and flashes that make no sound (*Moradas* VI.2).
+- Once in the game, in the sixth dwelling, the friar may be caught up for a short time. It cannot be brought on, nothing answers the player while it lasts, and it gives nothing. Where the system asks for less motion, the view hardly moves.
+- In the second night a log lies by the gate. It sheds its water, turns black, kindles from outside and becomes fire (*Dark Night* II.10.1). The gate's light is out that night.
 - The fifth dwelling is one road that winds inward to a small room inside a cocoon of silk (*Moradas* V.2). Nothing the player does spins it. It takes about 35 seconds to walk, about twice as long as before.
 - The King's palace stands on the skyline of every dwelling, the same palace, nearer in each. It is not seen in the nights, and nothing says how far off it is.
 - The dwellings are laid out differently. I and II: small rooms and crooked ways, with breaches in the walls of II. III: square and even, the same on its left as on its right. IV: few rooms, and wide.
