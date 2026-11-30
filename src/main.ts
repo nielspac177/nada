@@ -143,7 +143,7 @@ async function main() {
   };
 
   // A kill holds the world for a moment; a heavy blow shakes the view a little. Kept small on purpose.
-  let hitStop = 0, shake = 0;
+  let hitStop = 0, shake = 0, cannonT = 6;
   // The sunrise that ends a night: the sky goes from dawn to morning and the light swells and settles.
   const SUNRISE = 40;
   let sunriseT = 0, passedGate = false;
@@ -379,6 +379,14 @@ async function main() {
     calmFor = g.enemies.some((e) => e.kind !== 'shade') ? 0 : calmFor + dt;
     if (started) {
       sound.setScene(g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
+      // Moradas I.2 and II.1: in the first dwelling they "son como mudos, que no oyen"; in the second
+      // "andan los golpes y la artillería de manera, que no lo puede el alma dejar de oir".
+      const day = g.zone === 'dwelling' && !g.night.active && !g.night2.active;
+      sound.setDeaf(day && g.depth === 1);
+      if (day && g.depth === 2 && (cannonT -= dt) <= 0) {
+        cannonT = 5 + Math.random() * 11;
+        sound.cannon(); shake = Math.max(shake, 0.05);
+      }
       sound.update(dt);
     }
 

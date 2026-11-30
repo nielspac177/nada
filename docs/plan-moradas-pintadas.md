@@ -17,7 +17,7 @@ Se avanza **una morada a la vez, en orden**, y no se pasa a la siguiente hasta c
 | Morada | Estado |
 |---|---|
 | I | **Cerrada el 2026-11-29**, con límites: recorrida por el navegador en un mapa (semilla 7): sala con seis víboras, lectura de una inscripción y vista de la puerta estrecha. No la ha jugado una persona de principio a fin. |
-| II | Pendiente |
+| II | **Cerrada el 2026-11-29**, con límites: vista en el navegador (semilla 7): sala con ocho víboras y la puerta que no se mueve. El sonido (canto que vuelve, artillería lejana) **no lo ha oído nadie**: yo pruebo en silencio. |
 | III y la primera noche | Pendiente |
 | IV | Pendiente |
 | V | Pendiente |

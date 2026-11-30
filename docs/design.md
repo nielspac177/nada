@@ -308,6 +308,21 @@ What this means in practice:
 | Dark earth floor; amber as the colour of the light | the game's own. Teresa names no colour for the light. |
 | The light falls from the narrow gate | the game's own, in keeping with the light coming from the King's palace |
 
+### The second dwelling (built 2026-11-29)
+
+All passages checked by Claude against the 1910 Spanish text and the Stanbrook English.
+
+| What the player sees or hears | Where it comes from |
+|---|---|
+| In the first dwelling no chant is heard; here it is | "los primeros son como mudos, que no oyen"; these "entienden los llamamientos que les hace el Señor" (Moradas II.1) |
+| The Carmel's bell reaching into the ruins; go home, pray, come back (already in the game) | the calls come "con palabras que oyen á gente buena, ú sermones, ú con lo que leen en buenos libros… ú enfermedades, trabajos" (II.1). A bell is the game's stand-in for these ordinary calls. |
+| Far cannon, and the ground shaking a little | "andan los golpes y la artillería de manera, que no lo puede el alma dejar de oir" (II.1) |
+| More bare crystal than in the first dwelling | "como van entrando más cerca de donde está, su Majestad es muy buen vecino" (II.1). How much more is the game's guess. |
+| The friar's staff ends in a cross (already in the game) | "no hay mejores armas que las de la cruz" (II.1) |
+| The blue cast of the light | the game's own. Teresa names no colour here. |
+
+The fighting effects are kept in the first dwelling although its souls "do not hear": the sound before a blow helps the player, and taking it away would punish him for a symbol.
+
 ### Invented so far, to be checked against the ledger
 
 These came from Claude or from the owner's requests, not from a checked passage. Each is to be matched to a passage, changed, or kept and marked as the game's own:

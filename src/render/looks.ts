@@ -49,8 +49,16 @@ const FIRST: Look = {
   trim: 0x12100e, niche: 0x040404, wallRoughness: 0.32, pitch: 0.7, crystal: 0xffc070, glow: 0.7,
 };
 
+// The second dwelling, from Moradas II.1 (checked the same way):
+// - "como van entrando más cerca de donde está, su Majestad es muy buen
+//   vecino": nearer the centre, so more of the crystal is bare. The pitch is
+//   still there; these souls only "algún rato" get clear of the vipers.
+// What marks this dwelling in the text is hearing, not sight, and that is
+// done in sound (main.ts). How much more crystal shows is the game's guess.
+const SECOND: Look = { ...FIRST, pitch: 0.56 };
+
 /** Index 0 is unused; 1 to 6 are the dwellings. The others keep the old grey until their passages are checked. */
-const DWELLINGS: Look[] = [RUIN, FIRST, RUIN, RUIN, RUIN, RUIN, RUIN];
+const DWELLINGS: Look[] = [RUIN, FIRST, SECOND, RUIN, RUIN, RUIN, RUIN];
 
 export function lookFor(kind: 'carmel' | 'dwelling', depth: number): Look {
   return kind === 'carmel' ? CARMEL : DWELLINGS[depth] ?? RUIN;
