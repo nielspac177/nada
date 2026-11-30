@@ -558,6 +558,56 @@ describe('the fourth and fifth dwellings', () => {
     expect([h.zone, h.cleared, h.ended, h.brother.needs]).toEqual(['carmel', 6, false, true]);
   });
 
+  it('remembers on the last morning which of the two is done, and water for the garden is work as well', () => {
+    const morning = () => { const g = newGame(3); g.cleared = 6; g.brother.needs = true; g.dark.nextT = 1e9; return g; };
+    const reload = (g: Game) => {
+      const h = newGame(9);
+      expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
+      h.dark.nextT = 1e9;
+      return h;
+    };
+    const sit = (g: Game) => {
+      const b = g.carmel.spots.brother;
+      g.player.praying = false; g.player.x = b.x; g.player.z = b.z;
+      run(g, TEND_SECONDS + 0.5, { interactHeld: true });
+    };
+    const standUp = (g: Game) => run(g, 0.5, { moveX: 1 });
+    // Work, reload, prayer.
+    const a = morning();
+    sit(a);
+    expect([a.seventh.worked, a.seventh.prayed, a.ended]).toEqual([true, false, false]);
+    const a2 = reload(a);
+    expect([a2.seventh.worked, a2.seventh.prayed, a2.ended]).toEqual([true, false, false]);
+    expect(a2.brother.needs).toBe(false); // he has been sat with: he does not call again at once
+    expect(objective(a2)).toMatch(/Kneel/);
+    pray(a2); standUp(a2);
+    expect(a2.ended).toBe(true);
+    // Prayer, reload, work.
+    const b = morning();
+    pray(b); standUp(b);
+    const b2 = reload(b);
+    expect([b2.seventh.worked, b2.seventh.prayed, b2.ended]).toEqual([false, true, false]);
+    expect(b2.brother.needs).toBe(true);
+    sit(b2);
+    expect(b2.ended).toBe(true);
+    // The garden is work too.
+    const c = morning();
+    c.brother.needs = false;
+    pray(c); standUp(c);
+    c.home.carryingWater = true;
+    const t = c.carmel.spots.tree;
+    c.player.x = t.x; c.player.z = t.z;
+    tap(c); tap(c, { interact: true });
+    expect([c.seventh.worked, c.ended]).toEqual([true, true]);
+    // A save from before this was kept, and bad ones.
+    const old = JSON.parse(JSON.stringify(snapshot(morning()))); delete old.worked; delete old.prayed;
+    const o = newGame(4);
+    expect(restore(o, old)).toBe(true);
+    expect([o.seventh.worked, o.seventh.prayed]).toEqual([false, false]);
+    expect(restore(newGame(4), { ...old, worked: 1 })).toBe(false);
+    expect(restore(newGame(4), { ...old, prayed: 'yes' })).toBe(false);
+  });
+
   it('shows two unasked lights in the sixth dwelling, never more, and they change nothing', () => {
     const g = inDwelling(7, 5);
     const before = JSON.stringify([g.player.hp, g.player.spirit, g.relics, g.cleared, g.works]);
@@ -1518,14 +1568,16 @@ describe('going back', () => {
     atGate(g); tap(g, { interact: true });
     const first = Array.from(g.dwelling.cells), rooms = JSON.stringify(g.dwelling.rooms);
     home(g);
-    g.cleared = 1;
+    g.cleared = 1; g.openT = 33; g.places[2] = 12345;
     for (let visit = 0; visit < 2; visit++) {
       back(g, 1);
+      run(g, 0.5);
       expect(JSON.stringify(g.dwelling.rooms)).toBe(rooms);
       const opened = new Set(g.dwelling.sealed!.cells);
       first.forEach((c, i) => { if (!opened.has(i)) expect(g.dwelling.cells[i]).toBe(c); });
       home(g);
     }
+    expect([g.cleared, g.openT, g.places[2]]).toEqual([1, 33, 12345]);
     const h = newGame(77);
     expect(restore(h, JSON.parse(JSON.stringify(snapshot(g))))).toBe(true);
     h.dark.nextT = 1e9;
@@ -1588,6 +1640,15 @@ describe('going back', () => {
     expect(restore(h, JSON.parse(JSON.stringify(snapshot(d.g))))).toBe(true);
     h.dark.nextT = 1e9; h.brother.needT = 600;
     onward(h, d.rooms);
+  });
+
+  it('furnishes the third dwelling again when its night goes on after a reload', () => {
+    const h = newGame(12);
+    expect(restore(h, JSON.parse(JSON.stringify(snapshot(nightGame()))))).toBe(true);
+    expect([h.night.active, h.depth]).toEqual([true, 3]);
+    expect(h.stands.length).toBeGreaterThan(0);
+    expect(h.finds.length).toBeGreaterThan(0);
+    for (const f of h.finds) expect(FIND_BY_ID.get(f.id)!.depth).toBe(3);
   });
 
   it('ends a glimpse or a quiet when he goes home or the night falls, and the creatures move again', () => {
@@ -1678,7 +1739,12 @@ describe('going back', () => {
       back(g, depth);
       const news = g.finds.filter((f) => FIND_BY_ID.get(f.id)!.again);
       expect(news.length, `dwelling ${depth}`).toBeGreaterThan(0);
-      for (const f of news) expect(cellAt(g.dwelling, Math.floor(f.x / CELL), Math.floor(f.z / CELL))).toBe(FLOOR);
+      const rm = g.dwelling.sealed!.room;
+      for (const f of news) {
+        const x = Math.floor(f.x / CELL), y = Math.floor(f.z / CELL);
+        expect(cellAt(g.dwelling, x, y)).toBe(FLOOR);
+        expect([x >= rm.x, x < rm.x + rm.w, y >= rm.y, y < rm.y + rm.h], `dwelling ${depth} ${f.id}`).toEqual([true, true, true, true]);
+      }
     }
   });
 

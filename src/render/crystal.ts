@@ -63,9 +63,9 @@ export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 
   // The cut edges are always about a pixel wide, however near, and fade out far off.
   const edgeOf = (c: typeof cellA) => {
     const part = fract(c), near = min(part, part.oneMinus()), d = min(near.x, min(near.y, near.z));
-    return smoothstep(fwidth(c.x).add(fwidth(c.y)).mul(0.6), 0, d);
+    return smoothstep(0, fwidth(c.x).add(fwidth(c.y)).mul(0.6).max(1e-5), d).oneMinus();
   };
-  const close = smoothstep(22, 5, positionView.z.negate());
+  const close = smoothstep(5, 22, positionView.z.negate()).oneMinus();
   const ridge = tone < 0.6 ? float(0) : edgeOf(cellA).add(edgeOf(cellB).mul(0.5)).mul(close);
 
   // What is seen inside, bent differently by each facet. Glass is dark within and bright on its faces.
@@ -99,9 +99,11 @@ export function crystalMaterial(look: Look, { light, sky, seen: glimpse, tone = 
     : vec3(0);
   if (seen) mat.transparent = true; // only so that it is drawn after the copy; it still hides what is behind it
 
-  mat.normalNode = normalize(mix(facet, normalWorld, tar)).transformDirection(cameraViewMatrix);
-  mat.colorNode = mix(body.mul(tone * 0.8 * (seen ? 1 - 0.85 * clear : 1)), color(0x0d0b0a), float(1).sub(bare));
-  mat.roughnessNode = mix(float(tone < 0.6 ? Math.max(0.5, look.wallRoughness) : look.wallRoughness), float(0.3), tar); // a polished floor flares
+  // In a glimpse the cut of the stone shows where the pitch was, and not only its light.
+  const coat = float(1).sub(bare);
+  mat.normalNode = normalize(mix(facet, normalWorld, coat)).transformDirection(cameraViewMatrix);
+  mat.colorNode = mix(body.mul(tone * 0.8 * (seen ? 1 - 0.85 * clear : 1)), color(0x0d0b0a), coat);
+  mat.roughnessNode = mix(float(tone < 0.6 ? Math.max(0.5, look.wallRoughness) : look.wallRoughness), float(0.3), coat); // a polished floor flares
   mat.emissiveNode = glow.mul(glimpse.mul(1.5).add(seen ? 1 - 0.5 * clear : 1)).add(edge).add(shine.mul((0.35 + 0.65 * tone) * (seen ? 1 - 0.35 * clear : 1))).add(behind).mul(bare);
   return mat;
 }

@@ -6,6 +6,10 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ## Unreleased
 
 ### Fixed
+- On the last morning, reloading no longer forgets whether the friar has already worked or prayed.
+- If the page is reloaded during the first night, the third dwelling keeps its side-room finds and its candle stands. Candles already lit come back unlit.
+- In a glimpse, the crystal that was under the pitch shows its cut faces. Before, it showed its light but stayed flat.
+- Two edge calculations in the crystal could look wrong on devices without WebGPU. Not yet tried on one.
 - If the second dwelling's gate is waiting for the friar to pray, going out again always leads to that same dwelling. After a visit to the first dwelling, or a fall there, the first one's map appeared instead; after a reload, a new map did.
 - A glimpse ends when the first night falls or the friar goes home. Before, if the first night fell during a glimpse, no creature attacked all night. A quiet now also ends when he goes home.
 - The volume control now sets how loud the films are through the same mixer as the music, because iPhones ignore a volume set on the film itself. Not yet tried on an iPhone.

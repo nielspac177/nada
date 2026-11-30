@@ -1302,6 +1302,7 @@ export interface Save {
   rapture?: boolean;
   places?: number[];
   fates?: number[];
+  worked?: boolean; prayed?: boolean;
 }
 export const snapshot = (g: Game): Save => ({
   cleared: Math.min(g.cleared, LAST_DWELLING), finished: g.ended && g.cleared >= 7, night: g.night.active,
@@ -1315,6 +1316,7 @@ export const snapshot = (g: Game): Save => ({
   found: [...g.found],
   rapture: g.rapture.done,
   places: [...g.places], fates: [...g.glimpse.fates],
+  worked: g.seventh.worked, prayed: g.seventh.prayed,
 });
 
 const STATS = ['staff', 'word', 'vigor', 'haste', 'solace'];
@@ -1339,7 +1341,7 @@ export function restore(g: Game, data: unknown): boolean {
     || !whole(s.neglected ?? 0, 9999) || !whole(s.garden ?? 0, 9999) || !whole(s.served ?? 0, ASKS.length)
     || !whole(s.lights ?? 0, 2) || !whole(s.read ?? 0, READINGS.length)) return false;
   if (![s.finished, s.night, s.countGiven, s.servedUnseen, s.reachedGate, s.prayedAfter,
-    s.needs, s.guideSilent, s.visionSeen, s.visionHunting, s.rapture].every(flag)) return false;
+    s.needs, s.guideSilent, s.visionSeen, s.visionHunting, s.rapture, s.worked, s.prayed].every(flag)) return false;
   const seconds = (n: unknown) => n === undefined || (typeof n === 'number' && n >= 0 && n <= 600);
   if (!seconds(s.needT) || !seconds(s.waitT) || !whole(s.guideIgnored ?? 0, 3)) return false;
   // Older saves could hold a timer a hair below zero; that only means it has run out.
@@ -1390,8 +1392,13 @@ export function restore(g: Game, data: unknown): boolean {
     g.places[g.depth] ||= 1 + g.rng.int(1e9 - 1);
     g.dwelling = generateDwelling(makeRng(g.places[g.depth]), g.depth);
     g.built = g.depth;
+    furnish(g);
   }
-  if (g.cleared === 6) { g.brother.needs = true; g.brother.waitT = 0; }
+  if (g.cleared === 6) {
+    // On the last morning, whichever of the two he has done stays done.
+    g.seventh.worked = s.worked === true; g.seventh.prayed = s.prayed === true;
+    if (!g.seventh.worked) { g.brother.needs = true; g.brother.waitT = 0; }
+  }
   if (s.finished === true) { g.cleared = 7; g.ended = true; }
   return true;
 }

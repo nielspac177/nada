@@ -240,8 +240,8 @@ Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo co
 |---|---|---|
 | Codex (gpt-6.1-sol) | El código | Pidió cambios: 4 hallazgos, los 4 válidos. No ejecutó el juego ni las pruebas. |
 | Kimi | El español | Pidió cambios: 8 hallazgos. |
-| GLM | Las pruebas | **No cuenta:** la primera vez terminó sin veredicto. Se repitió con un encargo más corto; al escribir esto no había terminado. |
-| Gemini Carbon | Las capturas y el shader | **No se hizo:** su programa le negó permiso para leer archivos. Nadie ha revisado las capturas. |
+| GLM | Las pruebas | Dos intentos **no cuentan**: gastó en razonar el límite de 32 000 tokens de respuesta (`finish=length`). Dividido en tres encargos pequeños sobre `bc309c0`: aprobó uno con 3 hallazgos leves y pidió cambios en los otros dos, 8 hallazgos en total. |
+| Gemini Carbon | Las capturas y el shader | El primer intento **no cuenta**: no puede listar carpetas y no tenía los nombres de las capturas. No le faltaba ningún permiso para el juego; solo se le negó un archivo ajeno. Con la lista de nombres y los mismos permisos vio las 28 y pidió cambios: 7 hallazgos. Se compararon cinco de sus descripciones con las imágenes y coinciden. |
 
 - **R001 (alta), corregido.** Si la primera noche empezaba durante una iluminación, las criaturas no atacaban en toda la noche. En el Carmelo, donde las criaturas solo se mueven de noche o cuando vuelve la oscuridad, pasaba lo mismo si el fraile llegaba durante una iluminación. La quietud de la IV tenía ese mismo fallo al volver a casa, y Codex no lo había visto. `endLights` termina ambas en `travel` y en `beginNight`.
 - **R002 (media), corregido.** Con la puerta de la II a la espera, tras pasar por la I aparecía el mapa de la I, y tras recargar, uno nuevo. `built` guarda qué morada está construida de verdad. Si hay que rehacer la II, las velas se apagan, vuelve la criatura vieja y el crepúsculo no se repite.
@@ -250,6 +250,15 @@ Descartadas: la zarabanda de Casals (viene de un CD restaurado en 2000 y solo co
 - **Kimi, aceptado:** cuatro títulos de lecturas y el banco del mapa, y cuatro frases propias mejoradas (dos con otra redacción). Para *A neighbour's voice* se usa «La voz de un vecino», el título de la película, y no «La voz del prójimo». La prueba del español no miraba palabras sueltas ni títulos; ahora hay otra que comprueba todos los títulos y las etiquetas del mapa.
 - **Kimi, rechazado:** quitar el espacio de «80 %». La norma del español lo pide.
 - **Kimi, pendiente:** la cita del ave y el hilo le parece dudosa, aunque coincide con la fuente en línea. No se toca de memoria. Hay que compararla con una edición crítica, como todas las citas en español.
+
+- **GLM, corregido:** `worked` y `prayed` se guardan (última mañana); `restore` amuebla la III en la primera noche. Se reforzaron las pruebas de la habitación tapiada (al sacar los textos de ella a propósito, falla), del camino siguiente y del final (recarga entre trabajo y oración, y riego del huerto).
+- **GLM, rechazado:** la iluminación de la III tras recargar de noche (de noche no llega, y `newDwelling` la prepara al volver) y la quietud al caer la noche (solo hay quietud en la IV, donde no empieza ninguna noche).
+- **GLM, decisión del dueño:** al recargar en la primera noche se salta lo que quede de la vigilia. El código lo hace a propósito.
+- **Carbon, corregido:** durante una iluminación, el relieve y el brillo del cristal siguen ahora a lo que se ve (`coat`) y no a la pez; visto en la I en el navegador, con WebGPU. Dos `smoothstep` tenían los límites al revés, y eso no está definido en WebGL2; **no se ha probado en WebGL2**.
+- **Carbon, confirmado y pendiente de que elija el dueño:** el modo retro viene activado (420 píxeles en el lado corto); la luna sale con forma de huevo; los remolinos del cielo no se corrigen por la altura de la cúpula; la pez es una mancha negra sin relieve; el palacio es liso y opaco; el cielo de la VII es apagado; la luz de la puerta de vuelta solo se ve por delante; en `carmelo-noche-oscura.jpg` se pisan los pensamientos, y en `cristal-6.jpg` el nombre de la morada casi no se lee sobre la torre.
+- **Carbon, ya conocido:** a través de un muro no se ven otros muros (está anotado en `crystal.ts`). Su arreglo puede hacer el cristal menos transparente, y el dueño lo pidió casi como agua: hay que probarlo antes.
+- **Carbon, sin comprobar:** los demás cambios de aspecto que propone (brillo, ondas del suelo, pinceladas, color de la II y la V) y sus estimaciones de rendimiento.
+- **Límite de la revisión de Carbon:** 13 de las 28 capturas son de antes del cristal (`cielo-*`, `palacio-*`, `morada-1-*`, `morada-4-*`, `morada-5-*`). Lo que dice de sus muros y bloques puede no valer ya, y no se le avisó.
 
 ## Límites que se mantienen
 Sin barra hacia la Unión, sin final ganado por habilidad, la oración no es una técnica, las visiones no son premios, la ayuda no se invoca (`docs/design.md`). Publicar solo cuando tú lo digas.
