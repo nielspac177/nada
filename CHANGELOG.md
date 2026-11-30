@@ -6,6 +6,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 ## Unreleased
 
 ### Fixed
+- A film can be skipped after one second, however long it is. Before, E did nothing for the first 13 seconds of the longest Spanish film, and the hint was small and late. The film's sound now stops when it is skipped.
 - Some ruins had no side rooms, and so nothing in them to find. Every dwelling now has at least three.
 - A first night resumed after a reload takes place in the third dwelling's plan.
 - After the narrow gate, the line "You pass through the narrow gate…" stays on screen. Before, the place name "The Carmel." replaced it at once, so a player could not tell that anything had been passed.
@@ -15,6 +16,8 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
+- Calmer music takes turns with the chant: lute pieces from books of 1533 and 1536 with the *Salve Regina* at home; in the ruins, lute, cello and, now and then, the *Dies irae*, with a silence between pieces. While the friar prays there is only chant. The battle music is softer.
+- Skip and Next buttons over the films. At the lectern, Next (or X) goes on to the next reading.
 - A volume control: a slider on the first screen, `-` and `=` to make it softer or louder while playing, `N` to turn the sound off and back on, and a Sound button on phones. It is remembered, and it covers everything, films included. The sound starts somewhat softer than before.
 - The Carmel has a starry night over it, painted after Van Gogh in a composition of its own, with painted hills round the house. After each dark night, and on the last morning, the same wind turns to sunrise. While it is dark in the Carmel the sky is black and dull red, without a star, and closes in over the court.
 - The seventh dwelling. After the second night the friar finds himself in one clear room with no door, where light from two windows becomes one (*Moradas* VII.2). He can only walk. Then the bell rings and he is at home. Light rain falls on the well that morning.

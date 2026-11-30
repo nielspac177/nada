@@ -2,16 +2,32 @@
 // chant and one battle piece, streamed as it plays and faded by scene.
 // Sources and licences: CREDITS.md.
 
-export type Scene = 'carmel' | 'ruins' | 'combat' | 'night' | 'dawn';
+export type Scene = 'carmel' | 'prayer' | 'ruins' | 'combat' | 'night' | 'dawn';
 
-// file, volume (the recordings differ a lot in loudness), and whether it repeats
-const TRACKS: Record<Scene, { file: string; volume: number; loop: boolean }> = {
-  carmel: { file: 'salve', volume: 0.8, loop: true },
-  ruins: { file: 'dies', volume: 0.3, loop: true },
-  combat: { file: 'corruption', volume: 0.16, loop: true },
-  night: { file: 'ecce', volume: 0.22, loop: false },
-  dawn: { file: 'veni', volume: 0.5, loop: false },
+interface Track { file: string; volume: number }
+/**
+ * What plays where. The recordings differ a lot in loudness, so each has its own
+ * volume (measured: see docs/plan-moradas-pintadas.md).
+ * round: one piece after another, with a silence between them, and then again.
+ * loop: one piece over and over. once: one piece, one time.
+ */
+export const MUSIC: Record<Scene, { mode: 'round' | 'loop' | 'once'; tracks: Track[] }> = {
+  // Chant and lute take turns at home. While he prays there is only the chant.
+  carmel: { mode: 'round', tracks: [{ file: 'salve', volume: 0.8 }, { file: 'adieu', volume: 0.85 }, { file: 'elslein', volume: 0.85 }] },
+  prayer: { mode: 'loop', tracks: [{ file: 'salve', volume: 0.8 }] },
+  // Calm pieces, and the chant now and then. None of it is heard in the first dwelling.
+  ruins: { mode: 'round', tracks: [{ file: 'priamell', volume: 0.42 }, { file: 'sarabande', volume: 0.4 }, { file: 'dies', volume: 0.3 }] },
+  combat: { mode: 'loop', tracks: [{ file: 'corruption', volume: 0.1 }] },
+  night: { mode: 'once', tracks: [{ file: 'ecce', volume: 0.22 }] },
+  dawn: { mode: 'once', tracks: [{ file: 'veni', volume: 0.5 }] },
 };
+
+/** The piece that comes after this one. */
+export const nextTrack = (scene: Scene, index: number): number =>
+  MUSIC[scene].mode === 'round' ? (index + 1) % MUSIC[scene].tracks.length : index;
+
+/** Seconds of silence between two pieces of a round. */
+const REST = 9;
 
 export interface Sound {
   start(): void;
@@ -70,20 +86,25 @@ export function createSound(): Sound {
   let scene: Scene | null = null, ducked = false, deaf = false;
   // Each track fades through a gain of its own and not through the element's volume,
   // which iPhones do not let a page change.
-  const players = new Map<Scene, HTMLAudioElement>();
-  const fades = new Map<Scene, { gain: GainNode; level: number }>();
+  // One player for each recording, so that a piece used in two places goes on without a break.
+  const players = new Map<string, { a: HTMLAudioElement; gain: GainNode; level: number }>();
+  const at: Record<Scene, number> = { carmel: 0, prayer: 0, ruins: 0, combat: 0, night: 0, dawn: 0 };
+  let rest = 0;
+  const current = (s: Scene) => MUSIC[s].tracks[at[s]];
   const player = (s: Scene) => {
-    let a = players.get(s);
-    if (!a) {
-      a = new Audio(`${import.meta.env.BASE_URL}audio/${TRACKS[s].file}.mp3`);
-      a.loop = TRACKS[s].loop; a.preload = 'auto';
+    const { file } = current(s);
+    let p = players.get(file);
+    if (!p) {
+      const a = new Audio(`${import.meta.env.BASE_URL}audio/${file}.mp3`);
+      a.preload = 'auto';
       const gain = ctx!.createGain();
       gain.gain.value = 0;
       ctx!.createMediaElementSource(a).connect(gain).connect(out);
-      fades.set(s, { gain, level: 0 });
-      players.set(s, a);
+      p = { a, gain, level: 0 };
+      players.set(file, p);
     }
-    return a;
+    p.a.loop = MUSIC[s].mode === 'loop';
+    return p.a;
   };
 
   const tone = (freq: number, dur: number, gain: number, type: OscillatorType = 'sine', slideTo?: number) => {
@@ -120,11 +141,11 @@ export function createSound(): Sound {
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       // Go silent when the page is hidden (another app, another tab, a locked phone).
       const quiet = () => {
-        if (document.hidden) { for (const a of players.values()) a.pause(); void ctx?.suspend(); }
-        else { void ctx?.resume(); if (scene) player(scene).play().catch(() => {}); }
+        if (document.hidden) { for (const { a } of players.values()) a.pause(); void ctx?.suspend(); }
+        else { void ctx?.resume(); if (scene && rest <= 0 && !player(scene).ended) player(scene).play().catch(() => {}); }
       };
       document.addEventListener('visibilitychange', quiet);
-      window.addEventListener('pagehide', () => { for (const a of players.values()) a.pause(); void ctx?.suspend(); });
+      window.addEventListener('pagehide', () => { for (const { a } of players.values()) a.pause(); void ctx?.suspend(); });
       // Falling water: the same noise, looped and softened. Silent until a fountain is near.
       water = ctx.createGain(); water.gain.value = 0; water.connect(master);
       const fall = ctx.createBufferSource(), soft = ctx.createBiquadFilter();
@@ -140,24 +161,38 @@ export function createSound(): Sound {
     setScene(next) {
       if (!ctx || next === scene) return;
       scene = next;
+      rest = 0;
       const a = player(next);
-      if (!TRACKS[next].loop) a.currentTime = 0;
+      if (MUSIC[next].mode === 'once') a.currentTime = 0;
       a.play().catch(() => {});
     },
     duck(on) { ducked = on; if (ctx) drone.gain.linearRampToValueAtTime(on ? 0 : 0.05, ctx.currentTime + 2); },
     // Slow fades: chant has no beat to cut on.
     update(dt) {
-      for (const [s, a] of players) {
-        const unheard = deaf && (s === 'ruins' || s === 'combat' || s === 'dawn');
-        const goal = s === scene && !ducked && !unheard ? TRACKS[s].volume : 0;
-        const rate = s === 'combat' && goal > 0 ? 1.5 : 0.4;
-        const f = fades.get(s)!;
-        f.level = Math.min(1, Math.max(0, f.level + Math.sign(goal - f.level) * Math.min(Math.abs(goal - f.level), rate * TRACKS[s].volume * dt)));
-        f.gain.gain.value = f.level;
+      const unheard = deaf && (scene === 'ruins' || scene === 'combat' || scene === 'dawn');
+      const playing = scene && !ducked && !unheard ? current(scene) : null;
+      for (const [file, p] of players) {
+        const goal = playing?.file === file ? playing.volume : 0;
+        const full = goal || 0.5;
+        const rate = scene === 'combat' && goal > 0 ? 1.5 : 0.4;
+        p.level = Math.min(1, Math.max(0, p.level + Math.sign(goal - p.level) * Math.min(Math.abs(goal - p.level), rate * full * dt)));
+        p.gain.gain.value = p.level;
         if (document.hidden) continue;
-        if (goal === 0 && f.level === 0 && !a.paused) a.pause();
-        // A track that has played to its end stays ended; only an interrupted one is picked up again.
-        else if (goal > 0 && a.paused && !a.ended && s === scene) a.play().catch(() => {});
+        if (goal === 0 && p.level === 0 && !p.a.paused) p.a.pause();
+        // A piece that has played to its end stays ended; only an interrupted one is picked up again.
+        else if (goal > 0 && p.a.paused && !p.a.ended && rest <= 0) p.a.play().catch(() => {});
+      }
+      // In a round, a silence and then the next piece, from its beginning.
+      if (scene && playing && MUSIC[scene].mode === 'round' && !document.hidden) {
+        if (rest > 0) {
+          rest -= dt;
+          if (rest <= 0) {
+            at[scene] = nextTrack(scene, at[scene]);
+            const a = player(scene);
+            a.currentTime = 0;
+            a.play().catch(() => {});
+          }
+        } else if (player(scene).ended) rest = REST;
       }
     },
     swing: (heavy = false) => heavy ? hiss(0.3, 0.35, 500) : hiss(0.18, 0.25, 900),

@@ -47,9 +47,9 @@ the word NADA and a Begin button.
 | right-click or K | the Word, from a distance |
 | Q | call on the Name, all round you |
 | Shift, F | side-step and sweep, once the friar has learned them |
-| E | act (open, read, tend) |
+| E | act (open, read, tend); skip a film |
 | R | be still |
-| X | lay a relic down |
+| X | lay a relic down; at the lectern, the next reading |
 | M | map |
 | N | sound on or off |
 | - and = | softer, louder |

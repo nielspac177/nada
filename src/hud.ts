@@ -25,7 +25,7 @@ export interface Hud {
   setRapture(on: boolean): void;
   setVision(on: boolean): void;
   /** Show one of the drawn films by name, or null to fade it out. */
-  film(name: string | null, skippable?: boolean): void;
+  film(name: string | null, skippable?: boolean, more?: boolean): void;
   /** Seconds the film has left, 'over' if it ended or failed, or null while it is still loading. */
   filmState(): number | 'over' | null;
   onBegin(fn: () => void): void;
@@ -41,6 +41,14 @@ export function createHud(): Hud {
   const map = el<HTMLCanvasElement>('map'), pen = map.getContext('2d')!;
   const seen = new WeakMap<Level, Uint8Array>();
   let frame = 0;
+  // The buttons over a film do what their keys do.
+  for (const [id, code] of [['film-skip', 'KeyE'], ['film-next', 'KeyX']]) {
+    const button = el(id);
+    button.addEventListener('click', () => {
+      button.blur(); // or the space bar would press it again
+      for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code }));
+    });
+  }
   // The sound: a slider on the first screen, and keys (or a button, on a phone) while playing.
   const slider = el<HTMLInputElement>('volume'), soundNote = el('sound-note'), soundButton = el('t-sound');
   let noteTimer = 0, first = true;
@@ -227,11 +235,12 @@ export function createHud(): Hud {
       if (!Number.isFinite(film.duration) || film.readyState < 2) return null;
       return film.duration - film.currentTime;
     },
-    film(name, skippable = true) {
+    film(name, skippable = true, more = false) {
+      el('film-next').hidden = !more;
       const film = el<HTMLVideoElement>('film');
       el('film-hint').classList.toggle('show', name !== null && skippable);
       root.classList.toggle('vision', name !== null); // bars, map and direction step back while a film shows
-      if (name === null) { film.classList.remove('show'); setTimeout(() => { if (!film.classList.contains('show')) film.pause(); }, 2600); return; }
+      if (name === null) { film.classList.remove('show'); setTimeout(() => { if (!film.classList.contains('show')) film.pause(); }, 700); return; }
       // The Spanish films sit in their own folder, with the same names.
       const path = `vision/${lang === 'es' ? 'es/' : ''}${name}.mp4`;
       if (!film.src.endsWith(path)) film.src = `${import.meta.env.BASE_URL}${path}`;

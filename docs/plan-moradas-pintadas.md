@@ -202,7 +202,11 @@ Pendiente: buscar "espejo" en las *Moradas* y en la *Vida*, y leer el comentario
 
 **Volumen: hecho el 2026-11-30.** Control en la pantalla inicial, teclas `N`, `-` y `=`, y un botón en el teléfono. Se guarda en `nada-volume`. Toda la música pasa ahora por el mezclador del navegador (`src/audio.ts`), porque los iPhone no dejan cambiar el volumen de un elemento de audio. **Nadie lo ha oído**, y no se ha probado en un iPhone. En las películas el volumen se pone en el propio vídeo, así que es posible que en un iPhone solo obedezcan al silencio.
 
-**Música: falta que el dueño elija.** Candidatas con la licencia leída en su ficha el 2026-11-30; no se ha descargado ninguna:
+**Música: hecha el 2026-11-30.** El dueño aprobó las cuatro primeras de la tabla ("Sí, descarga esas"). Se comprobó la suma de verificación de cada archivo. Sonoridad medida con `ebur128` (LUFS): las cuatro nuevas -23,4 a -23,5 después de igualarlas; `salve` -20,7, `dies` -24,4, `ecce` -18,8, `veni` -17,8 y `corruption` -14,3. Esta última bajó de 0,16 a 0,10 en el juego. Las listas están en `MUSIC` (`src/audio.ts`). En el navegador se vio que el laúd empieza solo después de la *Salve*; **nadie ha oído la mezcla**. Pesan unos 8 MB más, y cada pieza se carga cuando le toca.
+
+**Vídeos (pedido del 2026-11-30, hecho).** "que se skippen los videos, o se pase al siguiente video cuando estamos viendos los videos cerca a lecter". `E` o "Saltar" a partir del primer segundo; en el atril, `X` o "Siguiente". El fuego del final de la segunda noche sigue sin poder saltarse, porque allí el diseño quita el control al jugador; queda a decisión del dueño.
+
+Candidatas que se revisaron, con la licencia leída en su ficha:
 
 | Pieza | Intérprete | Licencia | Ficha |
 |---|---|---|---|

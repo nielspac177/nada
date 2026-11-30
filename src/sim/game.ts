@@ -120,6 +120,8 @@ export interface Game {
   dark: { nextT: number; t: number };
   /** The lectern: which reading comes next, how many have been read, and the one showing now. */
   reading: { next: number; read: number; active: number; film: string | null };
+  /** How long the film now showing has been up. */
+  filmT: number;
   /** Help that comes unasked when he is overwhelmed. No key brings it and nothing shows when it is due. */
   help: { cd: number; activeT: number };
   gateWarnT: number; prompt: string; events: Ev[];
@@ -180,6 +182,8 @@ export const openReadings = (g: Game) => READINGS.filter((r) => g.cleared >= r.a
 export const NIGHT2_SECONDS = 70;
 /** Length of each drawn film, with its music and its explanation. */
 export const FILM_SECONDS = 46;
+/** A film cannot be left before this, or the press that opened it would close it. */
+const FILM_LEAST = 1;
 /** What the difficult brother asks for, in turn, and what he says afterwards. */
 export const ASKS = [
   { need: 'water', ask: 'He wants water from the well.', after: 'He says you were slow.' },
@@ -251,6 +255,7 @@ export function newGame(seed: number): Game {
     night2: { active: false, t: 0, fightT: 0, falls: 0, trustT: 0 },
     dark: { nextT: 200, t: 0 },
     reading: { next: 0, read: 0, active: 0, film: null },
+    filmT: 0,
     help: { cd: 30, activeT: 0 },
     gateWarnT: 0, prompt: '', events: [],
   };
@@ -509,6 +514,17 @@ function beginNight(g: Game) {
   g.events.push({ type: 'night' });
 }
 
+/** Opens the lectern's next reading. */
+function startReading(g: Game) {
+  const open = openReadings(g);
+  g.reading.film = open[g.reading.next % open.length].id;
+  g.reading.active = FILM_SECONDS;
+  g.reading.next = (g.reading.next + 1) % open.length;
+  g.reading.read = Math.min(open.length, g.reading.read + 1);
+  g.filmT = 0;
+  g.events.push({ type: 'read' });
+}
+
 function beginPrayer(g: Game) {
   if (g.cleared === 6) g.seventh.prayed = true;
   const v = g.vision;
@@ -618,10 +634,7 @@ function interactions(g: Game, inp: Input, dt: number) {
           g.shelf = (g.shelf + 1) % kept.length;
           g.events.push({ type: 'find', id: kept[g.shelf].id });
         } else if (inp.interact) {
-          g.reading.film = pick.id; g.reading.active = FILM_SECONDS;
-          g.reading.next = (g.reading.next + 1) % open.length;
-          g.reading.read = Math.min(open.length, g.reading.read + 1);
-          g.events.push({ type: 'read' });
+          startReading(g);
         }
       }
     } else if (near(g, s.well, 2.4)) {
@@ -751,14 +764,20 @@ export function step(g: Game, inp: Input, dt: number): void {
   if (g.ended) return;
   g.time += dt;
   g.prompt = '';
-  // While a film plays the world stands still. After a few seconds E lets the player move on.
+  // While a film plays the world stands still. After a moment E leaves it, however long it
+  // is, and at the lectern X goes on to the next reading.
   for (const film of [g.vision, g.sixth, g.reading] as { active?: number; activeT?: number }[]) {
     const left = film.active ?? film.activeT ?? 0;
     if (left <= 0) continue;
-    const next = inp.interact && left < FILM_SECONDS - 3 ? 0 : left - dt;
+    g.filmT += dt;
+    const may = g.filmT > FILM_LEAST;
+    if (may && inp.layDown && !inp.interact && film === g.reading && openReadings(g).length > 1) { startReading(g); return; }
+    const next = inp.interact && may ? 0 : left - dt;
     if (film.active !== undefined) film.active = next; else film.activeT = next;
+    if (next <= 0) g.filmT = 0;
     return;
   }
+  g.filmT = 0;
   // While he is caught up the world stands still and nothing he presses is heard:
   // "manda el Esposo cerrar las puertas de las Moradas" (Moradas VI.4).
   if (g.rapture.t > 0) {

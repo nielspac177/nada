@@ -35,9 +35,10 @@ const ES: Record<string, string> = {
   'Leave a name in the book of the Carmel, if you like.': 'Deja un nombre en el libro del Carmelo, si quieres.',
   'Walk the road again from the first dwelling': 'Recorrer el camino otra vez desde la primera morada',
   'The game ends here. It can only picture the road; no one walks it by playing.': 'El juego termina aquí. Solo puede dibujar el camino; nadie lo recorre jugando.',
-  'E, or the Act button, to go on': 'E, o el botón Actuar, para seguir',
-  'Music: Petits Chanteurs de Passy (CC BY-SA 3.0), Membeth (public domain), Kevin MacLeod (incompetech.com, CC BY 4.0). Textures: Poly Haven (CC0). Full credits in CREDITS.md.':
-    'Música: Petits Chanteurs de Passy (CC BY-SA 3.0), Membeth (dominio público), Kevin MacLeod (incompetech.com, CC BY 4.0). Texturas: Poly Haven (CC0). Créditos completos en CREDITS.md.',
+  'Skip': 'Saltar',
+  'Next': 'Siguiente',
+  'Music: Petits Chanteurs de Passy and John Michel (CC BY-SA 3.0), Christian Velascovazquez, Talitha-Cumi Witmer and Leon Jänicke for E-LAUTE (CC BY-SA 4.0), Membeth (public domain), Kevin MacLeod (incompetech.com, CC BY 4.0). Textures: Poly Haven (CC0). Full credits in CREDITS.md.':
+    'Música: Petits Chanteurs de Passy y John Michel (CC BY-SA 3.0), Christian Velascovazquez, Talitha-Cumi Witmer y Leon Jänicke para E-LAUTE (CC BY-SA 4.0), Membeth (dominio público), Kevin MacLeod (incompetech.com, CC BY 4.0). Texturas: Poly Haven (CC0). Créditos completos en CREDITS.md.',
   'Left thumb walks. Drag anywhere else to look. The buttons do the rest.': 'El pulgar izquierdo camina. Arrastra en cualquier otro sitio para mirar. Los botones hacen lo demás.',
   // Touch buttons
   'Staff': 'Bastón', 'Word': 'Palabra', 'Act': 'Actuar', 'Still': 'Quieto', 'Lay down': 'Soltar', 'Name': 'Nombre', 'Step': 'Paso', 'Sweep': 'Giro',

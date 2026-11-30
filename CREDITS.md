@@ -13,7 +13,7 @@ All from [Poly Haven](https://polyhaven.com), released under CC0 (public domain)
 
 ## Music
 
-Files are in `public/audio/`. All were retrieved on 2026-11-28 and re-encoded to MP3; nothing else was changed.
+Files are in `public/audio/`. The first five were retrieved on 2026-11-28 and re-encoded to MP3; nothing else was changed. The last four were retrieved on 2026-11-30, re-encoded to MP3, brought to one loudness, and given a short fade at each end.
 
 | File | Work and performer | Source | Licence |
 |---|---|---|---|
@@ -22,6 +22,10 @@ Files are in `public/audio/`. All were retrieved on 2026-11-28 and re-encoded to
 | `ecce.mp3` | *Ecce lignum Crucis*, sung by Membeth | https://commons.wikimedia.org/wiki/File:Ecce.lignum.Crucis.ogg | Public domain (released by the singer) |
 | `veni.mp3` | *Veni Sancte Spiritus*, sung by Membeth | https://commons.wikimedia.org/wiki/File:Veni.sancte.spiritus.ogg | Public domain (released by the singer) |
 | `corruption.mp3` | "Corruption" Kevin MacLeod (incompetech.com) | https://incompetech.com | Licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
+| `adieu.mp3` | *Adiu mes amours*, lute (New_1536-6, no. 77), Christian Velascovazquez, E-LAUTE project | https://doi.org/10.48436/fhdqa-5zq12 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); this MP3 is shared under the same licence |
+| `elslein.mp3` | *Elßle liebes Elselein*, lute (Ger_1533-1, no. 34), Talitha-Cumi Witmer, E-LAUTE project | https://doi.org/10.48436/mtf97-p8r03 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); this MP3 is shared under the same licence |
+| `priamell.mp3` | *Das erst Priamell*, lute (Jud_1523-2, no. 19), Leon Jänicke, E-LAUTE project | https://doi.org/10.48436/q84xc-z1g93 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); this MP3 is shared under the same licence |
+| `sarabande.mp3` | J. S. Bach, Cello Suite no. 1 (BWV 1007), *Sarabande*, John Michel | https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-J_S_BACH_CELLO_SUITE_1_in_G_Sarabande.ogg | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); this MP3 is shared under the same licence |
 
 ## Drawings, films and skies
 

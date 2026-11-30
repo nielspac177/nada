@@ -6,7 +6,7 @@ import { createFinds } from './render/finds';
 import * as THREE from 'three/webgpu';
 import './style.css';
 import { startLanguage, tr } from './i18n';
-import { RAPTURE_SECONDS, NIGHT2_FIGHT, ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
+import { openReadings, RAPTURE_SECONDS, NIGHT2_FIGHT, ASKS, FILM_SECONDS, canDodge, canSweep, NIGHT2_SECONDS, decodeSave, endFilm, holdFilm, encodeSave, idleInput, newGame, restore, snapshot, step, type Ev, type Game } from './sim/game';
 import { REMOTE, readBook, signBook } from './book';
 import { isFloor } from './sim/dungeon';
 import { QUOTES } from './sim/quotes';
@@ -417,7 +417,7 @@ async function main() {
     // Music follows the scene. Battle music lingers a few seconds after the last creature falls.
     calmFor = g.enemies.some((e) => e.kind !== 'shade') ? 0 : calmFor + dt;
     if (started) {
-      sound.setScene(g.rapture.t > 0 || g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? 'carmel' : calmFor < 4 ? 'combat' : 'ruins');
+      sound.setScene(g.rapture.t > 0 || g.ended || g.cleared >= 6 ? 'dawn' : g.night.active || g.night2.active ? 'night' : g.zone === 'carmel' ? (g.player.praying ? 'prayer' : 'carmel') : calmFor < 4 ? 'combat' : 'ruins');
       // Moradas I.2 and II.1: in the first dwelling they "son como mudos, que no oyen"; in the second
       // "andan los golpes y la artillería de manera, que no lo puede el alma dejar de oir".
       const day = g.zone === 'dwelling' && !g.night.active && !g.night2.active;
@@ -436,7 +436,7 @@ async function main() {
       : g.vision.active > 0 ? 'john'
       : g.sixth.activeT > 0 && g.zone === 'dwelling' ? (g.sixth.seen === 1 ? 'teresa' : 'window')
       : g.night2.active && g.night2.t > NIGHT2_SECONDS - FILM_SECONDS ? 'fire' : null;
-    if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active); sound.duck(film !== null); }
+    if (film !== filmNow) { filmNow = film; hud.film(film, !g.night2.active, g.reading.active > 0 && openReadings(g).length > 1); sound.duck(film !== null); }
     // The picture, not the game clock, decides when a film is over: slow loading must not cut it short.
     if (filmNow && !g.night2.active) {
       const state = hud.filmState();

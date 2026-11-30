@@ -6,11 +6,12 @@ import findsEs from '../src/sim/finds.es.ts?raw';
 import { rollDrop, rollRelic } from '../src/sim/loot';
 import { guideTurned, newGuide, stepGuide, APPEAR_SECONDS, COOLDOWN_SECONDS } from '../src/sim/guide';
 import { cleanName } from '../src/book';
-import { readVolume, USUAL_VOLUME } from '../src/audio';
+import { MUSIC, nextTrack, readVolume, USUAL_VOLUME } from '../src/audio';
+import credits from '../CREDITS.md?raw';
 import i18n from '../src/i18n.ts?raw';
 import gameSource from '../src/sim/game.ts?raw';
 import mainSource from '../src/main.ts?raw';
-import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
+import { decodeSave, encodeSave, endFilm, holdFilm, idleInput, openReadings, newGame, DUSK_SECONDS, NIGHT2_FIGHT, NIGHT2_SECONDS, TAKEN, TRUST_SECONDS, DARK_SECONDS, RAPTURE_SECONDS, SEVENTH_SECONDS, WATCH_SECONDS, objective, restore, snapshot, spawnEnemy, stats, step, strike, TEND_SECONDS, type Game, type Input } from '../src/sim/game';
 
 const run = (g: Game, seconds: number, inp: Partial<Input> = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) step(g, { ...idleInput(), ...inp }, 1 / 60);
@@ -810,12 +811,56 @@ describe('the films', () => {
     spawnEnemy(g, 'viper', g.player.x + 1, g.player.z);
     g.sixth.activeT = 46;
     const hp = g.player.hp;
-    run(g, 2, { interact: true });
-    expect(g.sixth.activeT).toBeGreaterThan(40); // too soon to skip
+    run(g, 0.5, { interact: true });
+    expect(g.sixth.activeT).toBeGreaterThan(40); // the press that opened it must not close it
+    run(g, 1);
     expect(g.player.hp).toBe(hp); // nothing strikes him meanwhile
-    run(g, 2);
     tap(g, { interact: true });
     expect(g.sixth.activeT).toBeLessThanOrEqual(0);
+  });
+
+  it('can be skipped after one second however long the film is, every time', () => {
+    for (const long of [20, 46, 56, 300]) {
+      const g = newGame(2);
+      const l = g.carmel.spots.lectern;
+      for (let again = 0; again < 2; again++) {
+        g.player.x = l.x + 1; g.player.z = l.z;
+        tap(g, { interact: true });
+        expect(g.reading.active).toBeGreaterThan(0);
+        for (let i = 0; i < 30; i++) { holdFilm(g, long); tap(g, { interact: true }); }
+        expect(g.reading.active, `${long} s, too soon`).toBeGreaterThan(0);
+        for (let i = 0; i < 45; i++) { holdFilm(g, long); tap(g); }
+        tap(g, { interact: true });
+        expect(g.reading.active, `${long} s`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  it('goes on to the next reading at the lectern with X, round and round, and nowhere else', () => {
+    const g = newGame(2);
+    const l = g.carmel.spots.lectern;
+    g.player.x = l.x + 1; g.player.z = l.z;
+    tap(g, { interact: true });
+    const seen = [g.reading.film];
+    tap(g, { layDown: true });
+    expect(g.reading.film).toBe(seen[0]); // not in the first second
+    for (let i = 0; i < openReadings(g).length; i++) {
+      for (let k = 0; k < 75; k++) { holdFilm(g, 56); tap(g); }
+      g.events = [];
+      tap(g, { layDown: true });
+      expect(g.reading.active).toBeGreaterThan(0);
+      expect(types(g)).toContain('read');
+      seen.push(g.reading.film);
+    }
+    expect(new Set(seen).size).toBe(openReadings(g).length);
+    expect(seen[seen.length - 1]).toBe(seen[0]);
+    // Visions are not a list to go through.
+    const v = newGame(2);
+    v.vision.active = 46;
+    run(v, 2);
+    tap(v, { layDown: true });
+    expect(v.vision.active).toBeGreaterThan(40);
+    expect(v.reading.active).toBeLessThanOrEqual(0);
   });
 });
 
@@ -1418,6 +1463,31 @@ describe('trust, and the dark that comes back', () => {
     expect(types(g)).toContain('darkLifts');
     expect(g.enemies).toHaveLength(0);
     expect(g.dark.nextT).toBeGreaterThan(100);
+  });
+});
+
+describe('the music', () => {
+  const files = Object.keys(import.meta.glob('../public/audio/*.mp3')).map((f) => f.replace(/^.*\/|\.mp3$/g, ''));
+  const used = new Set(Object.values(MUSIC).flatMap((m) => m.tracks.map((t) => t.file)));
+
+  it('has every piece it names, uses every piece it has, and credits them all', () => {
+    expect([...used].sort()).toEqual([...files].sort());
+    for (const f of used) expect(credits, f).toContain(`\`${f}.mp3\``);
+  });
+
+  it('mixes calm music with the chant at home and in the ruins, and keeps to chant in prayer', () => {
+    const names = (s: keyof typeof MUSIC) => MUSIC[s].tracks.map((t) => t.file);
+    expect(names('prayer')).toEqual(['salve']);
+    expect(names('carmel')).toContain('salve');
+    expect(names('carmel').length).toBeGreaterThan(1);
+    expect(names('ruins')).toContain('dies');
+    expect(names('ruins').filter((f) => f !== 'dies').length).toBeGreaterThan(1);
+    // A round goes through all of it and starts again; anything else stays where it is.
+    let i = 0;
+    const heard = names('carmel').map(() => { const f = names('carmel')[i]; i = nextTrack('carmel', i); return f; });
+    expect(heard).toEqual(names('carmel'));
+    expect(i).toBe(0);
+    expect(nextTrack('night', 0)).toBe(0);
   });
 });
 

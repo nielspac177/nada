@@ -30,8 +30,9 @@ Third-party material keeps its own licence. [CREDITS.md](CREDITS.md) lists
 each item with its source. In particular:
 
 - **Music** in `public/audio/` and under the films. Some of it is public
-  domain, some is CC BY 4.0, and `salve.mp3` is CC BY-SA 3.0, which asks that
-  changed versions be shared under the same licence.
+  domain and some is CC BY 4.0. Five recordings (`salve`, `sarabande`, `adieu`,
+  `elslein` and `priamell`) are CC BY-SA, 3.0 or 4.0, which asks that changed
+  versions be shared under the same licence.
 - **Textures** in `public/textures/`, from Poly Haven, are CC0.
 - **The words of St Teresa of Ávila, St John of the Cross and the author of
   *The Cloud of Unknowing*.** The originals are in the public domain. The
