@@ -13,7 +13,7 @@ The live site follows the `main` branch; there are no numbered releases yet.
 - The first dwelling no longer looks like the others. Its walls are crystal covered in pitch, with a little light showing where the pitch has not reached, and there is earth in the friar's eyes: both from St Teresa's *Moradas* I.2.
 
 - The first dwelling has no chant in it, only the sounds of the fight: the souls there "son como mudos, que no oyen" (*Moradas* II.1). In the second dwelling the chant is heard again, with far artillery, and more of the crystal is bare.
-- The ruins by day are brighter. They were shown darker than their own nights, and the friar was hard to see among the creatures.
+- The ruins are properly lit. They were shown darker than their own nights. Now the shadows keep their detail, the fog is thinner so the next room can be seen, and a soft light goes with the friar so he and the creatures round him can always be made out.
 
 ### Added
 - `?mute=1` in the address opens the game with no sound.

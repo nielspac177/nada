@@ -21,12 +21,12 @@ const MOODS: Record<MoodName, Mood> = {
   day: { bg: 0x6f7480, fog: 0x8a8f98, density: 0.008, hemi: 1.9, light: 3.0, lightColor: 0xfff2dc, sky: 1, skyTint: 0xffffff, morn: 1 },
   morning: { bg: 0x8a8590, fog: 0x8f8a92, density: 0.008, hemi: 2.0, light: 3.2, lightColor: 0xfff0d8, sky: 1, skyTint: 0xffffff, morn: 1 },
   night: { bg: 0x010103, fog: 0x020308, density: 0.045, hemi: 0.4, light: 0.5, lightColor: 0x8090b0, sky: 0.05, skyTint: 0x8090b0, morn: 0 },
-  ruin1: { bg: 0x060504, fog: 0x0d0a07, density: 0.03, hemi: 1.25, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin2: { bg: 0x03050c, fog: 0x08142e, density: 0.034, hemi: 0.85, light: 1.3, lightColor: 0xa8c0ff, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin3: { bg: 0x1a1408, fog: 0x4a3a12, density: 0.03, hemi: 1.1, light: 2.6, lightColor: 0xffd070, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin4: { bg: 0x061210, fog: 0x123a36, density: 0.03, hemi: 1.0, light: 1.4, lightColor: 0xbfffe8, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin5: { bg: 0x30323a, fog: 0x6a6c74, density: 0.022, hemi: 1.6, light: 1.8, lightColor: 0xffffff, sky: 0, skyTint: 0xffffff, morn: 0 },
-  ruin6: { bg: 0x0c0616, fog: 0x2a1040, density: 0.034, hemi: 0.9, light: 1.5, lightColor: 0xff9ad8, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin1: { bg: 0x060504, fog: 0x0d0a07, density: 0.019, hemi: 2.3, light: 1.5, lightColor: 0xffd9a0, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin2: { bg: 0x03050c, fog: 0x08142e, density: 0.021, hemi: 2.2, light: 1.3, lightColor: 0xa8c0ff, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin3: { bg: 0x1a1408, fog: 0x4a3a12, density: 0.019, hemi: 2.3, light: 2.6, lightColor: 0xffd070, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin4: { bg: 0x061210, fog: 0x123a36, density: 0.019, hemi: 2.3, light: 1.4, lightColor: 0xbfffe8, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin5: { bg: 0x30323a, fog: 0x6a6c74, density: 0.014, hemi: 2.4, light: 1.8, lightColor: 0xffffff, sky: 0, skyTint: 0xffffff, morn: 0 },
+  ruin6: { bg: 0x0c0616, fog: 0x2a1040, density: 0.021, hemi: 2.2, light: 1.5, lightColor: 0xff9ad8, sky: 0, skyTint: 0xffffff, morn: 0 },
 };
 
 export interface Stage {
@@ -35,6 +35,7 @@ export interface Stage {
   camera: THREE.PerspectiveCamera;
   light: THREE.DirectionalLight;
   candleLights: THREE.PointLight[];
+  fill: THREE.PointLight;
   skyLevel: number;
   skyTint: THREE.Color;
   morn: number;
@@ -71,7 +72,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   camera.fov = camera.aspect < 1 ? 78 : 55;
   camera.updateProjectionMatrix();
 
-  const hemi = new THREE.HemisphereLight(0x7d74a6, 0x2e241b, 1);
+  const hemi = new THREE.HemisphereLight(0x8f88b4, 0x5a4a3a, 1);
   scene.add(hemi);
 
   // The one light. It is always there; nothing the friar does produces it.
@@ -90,6 +91,11 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
     scene.add(p);
   }
 
+  // A soft light that goes with the friar, so that he and what is next to him can
+  // always be seen, in shadow too. It means nothing; it is there for the player's eyes.
+  const fill = new THREE.PointLight(0xffe2c0, 0, 20, 1.4);
+  scene.add(fill);
+
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const colour = scenePass.getTextureNode('output');
@@ -106,7 +112,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
 
   const tmp = new THREE.Color();
   const stage: Stage = {
-    renderer, scene, camera, light, candleLights,
+    renderer, scene, camera, light, candleLights, fill,
     skyLevel: 1,
     skyTint: new THREE.Color(0xffffff),
     morn: 0,

@@ -337,6 +337,10 @@ async function main() {
     stage.light.position.set(p.x + lx * 26, 17, p.z + lz * 26);
     stage.light.target.position.set(p.x, 0, p.z);
 
+    stage.fill.position.set(p.x, 3.4, p.z);
+    const fillGoal = g.zone !== 'dwelling' ? 0 : g.night2.active ? 0 : g.night.active || g.dusk.t > 0 ? 9 : 16;
+    stage.fill.intensity += (fillGoal - stage.fill.intensity) * (1 - Math.exp(-1.5 * dt));
+
     // Lend the four real lights to the candles nearest the friar.
     const nearest = world.candles
       .map((c) => ({ c, d: (c.x - p.x) ** 2 + (c.z - p.z) ** 2 }))
